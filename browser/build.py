@@ -32,4 +32,5 @@ source = (root / 'browser/worker.js').read_text().replace('__TETRISBOT_WASM__',b
 (out / 'tetrisbot.js').write_text(source)
 print('Worker:',out / 'tetrisbot.js',len(raw),'wasm bytes')
 adapter = (root / 'browser/guest.js').read_text()
+adapter = adapter.replace('__OBSERVE_SEATS__', (root / 'browser/observe.js').read_text())
 (out / 'guest.js').write_text(adapter.replace('__WORKER_SOURCE__', json.dumps(source)))

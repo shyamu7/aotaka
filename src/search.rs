@@ -2,8 +2,34 @@
 use crate::{Board, Piece, Spin, Weights, moves, rules::Chain};
 use std::{cmp::Reverse, collections::HashSet};
 
+mod book;
 mod cache;
+mod graph;
+mod nnue;
+pub(crate) mod tree;
+
+pub(crate) mod live;
+mod rescue;
+mod value;
+
+fn thread_count() -> usize {
+    #[cfg(not(target_arch = "wasm32"))]
+    if rayon::current_thread_index().is_some() {
+        return rayon::current_num_threads();
+    }
+    1
+}
+
+#[derive(Default)]
+struct Extra<'a> {
+    draws: &'a [Piece],
+    planner: Option<&'a mut live::Planner>,
+}
 mod pc;
+#[cfg(test)]
+mod survival;
+mod tactics;
+mod tempo;
 
 const ATTACK: bool = cfg!(feature = "attack");
 
@@ -40,6 +66,7 @@ struct State {
 
 #[derive(Clone, Copy)]
 struct Node {
+    route: tactics::Route,
     state: State,
     first: usize,
     reward: i32,
@@ -282,19 +309,36 @@ fn safety_margin(board: &Board, pending: u32) -> i32 {
     (14 - peak - pending.min(40) as i32).clamp(0, 6)
 }
 
-fn advance(
+fn advance(s: State, piece: Piece, cells: &[(u8, u8); 4], spin: Spin, w: &Weights) -> (State, i32) {
+    let (state, gain, _) = transition(s, piece, cells, spin, w);
+    (state, gain)
+}
+fn transition(
+    s: State,
+    piece: Piece,
+    cells: &[(u8, u8); 4],
+    spin: Spin,
+    w: &Weights,
+) -> (State, i32, i32) {
+    let (after, gain, sent, _) = transition_at(s, piece, cells, spin, w, 0);
+    (after, gain, sent)
+}
+
+fn transition_at(
     mut s: State,
     piece: Piece,
     cells: &[(u8, u8); 4],
     spin: Spin,
     w: &Weights,
-) -> (State, i32) {
+    deferred: u32,
+) -> (State, i32, i32, u64) {
     // Fade efficiency bonuses as the spawn area becomes crowded. A hard
     // height cutoff used to make spending a T suddenly cheap after a rise.
-    let space = safety_margin(&s.board, s.pending);
+    let space = safety_margin(&s.board, s.pending.saturating_sub(deferred));
     let streak = s.chain.streak;
     let had_b2b = s.chain.b2b;
-    let lines = s.board.lock_cells(cells);
+    let rows = s.board.lock_rows(cells);
+    let lines = rows.count_ones() as u8;
     let a = s.chain.score(lines, spin, s.board == Board::default());
     let cancelled = (a.total() as u32).min(s.pending);
     s.pending -= cancelled;
@@ -350,13 +394,32 @@ fn advance(
     }
     reward += 40 * cancelled as i32;
     // Once garbage rises, later plies cannot cancel it. No hidden holes.
-    if lines == 0 && s.pending != 0 {
-        let risk = s.pending.min(40) as i32;
+    if lines == 0 && s.pending > deferred {
+        let risk = (s.pending - deferred).min(40) as i32;
         let center = *heights(&s.board)[3..7].iter().max().unwrap();
         reward -= risk * 50 + 400 * (center + risk - 17).max(0);
-        s.pending = 0;
+        s.pending = deferred;
     }
-    (s, reward)
+    (s, reward, i32::from(a.total()) - cancelled as i32, rows)
+}
+
+// On a synchronous lock, all previously queued packets are due. A clear
+// blocks insertion. For <=20 lines the unknown holes are below spawn height.
+// Beyond 20 the spawn row itself has at most one empty cell.
+fn blocked_after_rise(state: &State, due: u32, next: Option<Piece>) -> bool {
+    let rise = if state.chain.streak == 0 { due } else { 0 };
+    if rise > 20 {
+        return true;
+    }
+    if rise == 0 {
+        return state.board.0[3..7].iter().any(|v| v >> 20 != 0)
+            && next.is_some_and(|p| !moves::can_spawn(&state.board, p));
+    }
+    if state.board.0.iter().any(|v| v >> (40 - rise) != 0) {
+        return true;
+    }
+    let shifted = Board(state.board.0.map(|col| col << rise));
+    next.is_some_and(|p| !moves::can_spawn(&shifted, p))
 }
 
 const TOP_OUT: i32 = -1_000_000;
@@ -493,41 +556,70 @@ pub(crate) fn with_bag(
     held: Option<Piece>,
     chain: Chain,
     pending: u32,
-    mut config: Config,
+    config: Config,
 ) -> Option<Decision> {
-    if !ATTACK
-        && config.depth == 6
-        && queue.len() == 6
-        && let Some(last) = bag.forced()
-    {
-        let mut known = [last; 7];
-        known[..6].copy_from_slice(queue);
-        config.depth += 1;
-        return suggest(board, &known, held, chain, pending, config);
-    }
-    // Only rerank when every final path consumed the full preview. With
-    // empty hold, paths can consume different numbers of pieces.
-    let mut draws = [Piece::I; 3];
-    let mut count = 0;
-    for p in bag.draws() {
-        if count == draws.len() {
-            return suggest(board, queue, held, chain, pending, config);
-        }
-        draws[count] = p;
-        count += 1;
-    }
-    if !ATTACK
-        && config.depth == 6
-        && queue.len() == 6
-        && held.is_some()
-        && count >= 2
-        && safety_margin(board, pending) > 0
-    {
-        return search(board, queue, held, chain, pending, config, &draws[..count]);
-    }
-    suggest(board, queue, held, chain, pending, config)
+    search_bag(bag, board, queue, held, chain, pending, config, None)
 }
 
+#[allow(clippy::too_many_arguments)]
+fn search_bag(
+    bag: crate::supply::Bag,
+    board: &Board,
+    queue: &[Piece],
+    held: Option<Piece>,
+    chain: Chain,
+    pending: u32,
+    mut config: Config,
+    planner: Option<&mut live::Planner>,
+) -> Option<Decision> {
+    let extended = planner.is_some();
+    // Plain TBP and legacy duels use a transient graph in a worker pool.
+    // Match their original forecast policy and preserve the caller's weights.
+    let mut temporary;
+    let planner = if !extended && thread_count() > 1 {
+        temporary = live::Planner::new(live::Style::Fixed, config.weights);
+        Some(&mut temporary)
+    } else {
+        planner
+    };
+    let mut known = [Piece::I; 7];
+    let mut draws = [Piece::I; 7];
+    let mut count = 0;
+    let mut visible = queue;
+    if !ATTACK && config.depth == 6 && queue.len() == 6 {
+        if let Some(last) = bag.forced() {
+            known[..6].copy_from_slice(queue);
+            known[6] = last;
+            visible = &known;
+            config.depth += 1;
+        } else if held.is_some() && (!extended || pending == 0) && safety_margin(board, pending) > 0
+        {
+            // Every path consumes exactly six visible pieces. An empty reserve
+            // makes the first hidden piece path-dependent, so skip speculation.
+            for p in bag.draws() {
+                draws[count] = p;
+                count += 1;
+            }
+            if !extended && count > 3 {
+                count = 0;
+            }
+        }
+    }
+    search(
+        board,
+        visible,
+        held,
+        chain,
+        pending,
+        config,
+        Extra {
+            draws: &draws[..count],
+            planner,
+        },
+    )
+}
+
+#[cfg(test)]
 pub(crate) fn suggest(
     board: &Board,
     queue: &[Piece],
@@ -536,7 +628,27 @@ pub(crate) fn suggest(
     pending: u32,
     config: Config,
 ) -> Option<Decision> {
-    search(board, queue, held, chain, pending, config, &[])
+    search(board, queue, held, chain, pending, config, Extra::default())
+}
+
+fn choices(s: State, queue: &[Piece]) -> impl Iterator<Item = (bool, State, Piece, bool)> {
+    let current = queue[s.cursor];
+    let swapped = s.held.or_else(|| queue.get(s.cursor + 1).copied());
+    [(false, Some(current)), (true, swapped)]
+        .into_iter()
+        .filter_map(move |(hold, piece)| {
+            let piece = piece?;
+            if hold && piece == current {
+                return None;
+            }
+            let mut after = s;
+            after.cursor += 1 + usize::from(hold && s.held.is_none());
+            if hold {
+                after.held = Some(current);
+            }
+            let has_t = after.held == Some(Piece::T) || queue[after.cursor..].contains(&Piece::T);
+            Some((hold, after, piece, has_t))
+        })
 }
 
 fn search(
@@ -546,7 +658,7 @@ fn search(
     chain: Chain,
     pending: u32,
     config: Config,
-    draws: &[Piece],
+    mut extra: Extra,
 ) -> Option<Decision> {
     if !moves::can_spawn(board, *queue.first()?) {
         return None;
@@ -558,23 +670,111 @@ fn search(
             .saturating_sub(usize::from(held.is_none()))
             .max(1),
     );
+    let initial = State {
+        board: *board,
+        held,
+        chain,
+        pending,
+        cursor: 0,
+    };
     let mut nodes = 0;
-    // Do not let a multi-step perfect clear shortcut preempt a live combo.
-    if !ATTACK
-        && chain.streak < 4
-        && pending == 0
-        && let Some(pc) = pc::find(board, queue, held, horizon, &mut nodes)
+    if !ATTACK {
+        let specialized = extra
+            .planner
+            .as_ref()
+            .is_some_and(|p| matches!(p.style, live::Style::Tempo | live::Style::Pc));
+        if specialized {
+            if let Some(limits) = extra.planner.as_mut()?.pc_limits.take()
+                && let Some(_left) = pc::first_target(board, horizon)
+            {
+                let mut solve =
+                    || pc::bounded(board, queue, held, horizon, &mut nodes, Some(limits));
+                // One-lock finishes cost less than scheduling two tasks.
+                #[cfg(not(target_arch = "wasm32"))]
+                if _left > 1 && thread_count() > 1 {
+                    let (backup, pc) = rayon::join(
+                        || beam_search(initial, queue, config, horizon, 0, &mut extra),
+                        solve,
+                    );
+                    extra.planner.as_mut()?.pc_selected = pc.is_some();
+                    let total = nodes + backup.as_ref().map_or(0, |d| d.nodes);
+                    return pc.or(backup).map(|d| Decision { nodes: total, ..d });
+                }
+                if let Some(pc) = solve() {
+                    extra.planner.as_mut()?.pc_selected = true;
+                    return Some(pc);
+                }
+            }
+        } else if chain.streak < 4
+            && pending == 0
+            && let Some(pc) = pc::find(board, queue, held, horizon, &mut nodes)
+        {
+            return Some(pc);
+        }
+    }
+    beam_search(initial, queue, config, horizon, nodes, &mut extra)
+}
+
+fn beam_search(
+    initial: State,
+    queue: &[Piece],
+    config: Config,
+    horizon: usize,
+    mut nodes: usize,
+    extra: &mut Extra,
+) -> Option<Decision> {
+    let draws = extra.draws;
+    let pending = initial.pending;
+    let tempo = extra
+        .planner
+        .as_ref()
+        .is_some_and(|p| p.style == live::Style::Tempo);
+    let coach = extra
+        .planner
+        .as_ref()
+        .is_some_and(|p| p.style == live::Style::Coach);
+    let protect = !ATTACK
+        && extra
+            .planner
+            .as_ref()
+            .is_some_and(|p| p.style == live::Style::Chain);
+    let bank = extra.planner.as_ref().is_some_and(|p| p.bank);
+    let app = extra.planner.as_ref().is_some_and(|p| {
+        matches!(
+            p.style,
+            live::Style::App | live::Style::Power | live::Style::Chain
+        ) && tactics::app_window(&initial.board, pending, initial.chain.streak, p.last_threat)
+    });
+    let dynamic = coach
+        || extra.planner.as_ref().is_some_and(|p| {
+            matches!(
+                p.style,
+                live::Style::Tactics | live::Style::App | live::Style::Power | live::Style::Chain
+            )
+        });
+    let threat = extra.planner.as_ref().map_or([0; 3], |p| p.last_threat);
+    let mut witness = Vec::new();
+    if dynamic
+        && !ATTACK
+        && let Some(limits) = extra.planner.as_mut()?.pc_limits.take()
     {
-        return Some(pc);
+        pc::with_route(
+            &initial.board,
+            queue,
+            initial.held,
+            horizon,
+            &mut nodes,
+            Some(limits),
+            &mut witness,
+        );
     }
     let mut beam = vec![Node {
-        state: State {
-            board: *board,
-            held,
-            cursor: 0,
-            chain,
-            pending,
+        route: if dynamic {
+            tactics::Route::start(&initial.board)
+        } else {
+            Default::default()
         },
+        state: initial,
         first: 0,
         reward: 0,
         inputs: 0,
@@ -586,34 +786,119 @@ fn search(
     for ply in 0..horizon {
         next.clear();
         let mut best = None;
+        let mut best_route = tactics::Route::default();
+        let deferred = extra.planner.as_mut().map_or(0, |p| {
+            p.graph.deferred = p.deferred[ply];
+            p.graph.deferred
+        });
+        let pressure = extra.planner.as_ref().map_or(0, |p| p.pressure);
+        let neural = if ply + 1 == horizon {
+            extra.planner.as_ref().map_or(0, |p| p.neural())
+        } else {
+            0
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        if ply > 0
+            && let Some(p) = extra.planner.as_mut()
+            && p.threads > 1
+            && (p.expired()
+                || !p
+                    .graph
+                    .prepare(&beam, queue, &config.weights, neural, p.deadline))
+        {
+            return decision;
+        }
         for parent in &beam {
+            if ply > 0 && extra.planner.as_ref().is_some_and(|p| p.expired()) {
+                return decision;
+            }
             let s = parent.state;
-            let current = queue[s.cursor];
-            let swapped = s.held.or_else(|| queue.get(s.cursor + 1).copied());
-            for (hold, piece) in [(false, Some(current)), (true, swapped)] {
-                let Some(piece) = piece else { continue };
-                if hold && piece == current {
-                    continue;
-                }
-                let mut after = s;
-                after.cursor += 1 + usize::from(hold && s.held.is_none());
-                if hold {
-                    after.held = Some(current);
-                }
-                let has_t =
-                    after.held == Some(Piece::T) || queue[after.cursor..].contains(&Piece::T);
-                let mut visit = |state: State, gain: i32, terrain: i32, first, inputs| {
+            for (hold, after, piece, has_t) in choices(s, queue) {
+                let mut visit = |state: State,
+                                 gain: i32,
+                                 terrain: i32,
+                                 sent: i32,
+                                 rows: u64,
+                                 spin: Spin,
+                                 first,
+                                 inputs| {
                     nodes += 1;
 
+                    let (state, gain, sent) = if protect {
+                        parent
+                            .route
+                            .correct_clear(&s, state, gain, sent, rows, spin)
+                    } else {
+                        (state, gain, sent)
+                    };
                     // Prefer a realized attack to a similar one far in the preview.
-                    let reward =
-                        parent.reward + gain * (100 - ply as i32 * config.weights.discount) / 100;
-                    let dead = state.board.0[3..7].iter().any(|v| v >> 20 != 0)
-                        && queue
-                            .get(state.cursor)
-                            .is_some_and(|&p| !moves::can_spawn(&state.board, p));
-                    let score = if dead { TOP_OUT } else { reward + terrain };
+                    let gain = if tempo {
+                        gain + tempo::credit(&s, &state, sent, deferred, pressure)
+                    } else {
+                        gain
+                    };
+                    let mut route = parent.route;
+                    let (extra_gain, position) = if dynamic {
+                        route.step(
+                            &s,
+                            &state,
+                            tactics::Edge {
+                                weights: &config.weights,
+                                ply,
+                                rows,
+                                piece,
+                                sent,
+                                queue,
+                                deferred,
+                                pressure,
+                                threat,
+                                spin,
+                                protect,
+                                target: witness.get(ply),
+                            },
+                        )
+                    } else {
+                        (0, 0)
+                    };
+                    let gain = if app {
+                        gain + tactics::efficiency(&s, &state, piece, rows, sent)
+                    } else {
+                        gain
+                    };
+                    let gain = if bank && !(protect && route.protected()) {
+                        gain - tactics::cancel_cost(&s, &state, rows)
+                    } else {
+                        gain
+                    };
+                    let reward = parent.reward
+                        + (gain + extra_gain) * (100 - ply as i32 * config.weights.discount) / 100;
+                    let dead = blocked_after_rise(
+                        &state,
+                        s.pending.saturating_sub(deferred),
+                        queue.get(state.cursor).copied(),
+                    );
+                    let reward = reward
+                        + pressure
+                            * sent.min(6)
+                            * (if s.chain.streak > 0 { 2 } else { 1 })
+                            * (6 - ply.min(6) as i32)
+                            / 6;
+                    let score = if dead {
+                        TOP_OUT
+                    } else {
+                        reward
+                            + terrain
+                            + position
+                            + if ply == 0 && neural == 2 {
+                                nnue::Acc::new(state).eval()
+                            } else if ply == 0 && neural == 1 {
+                                value::value(&state)
+                            } else {
+                                0
+                            }
+                    };
                     let child = Node {
+                        route,
                         state,
                         first,
                         reward,
@@ -623,51 +908,163 @@ fn search(
                     let rank = child.rank();
                     if best.is_none_or(|b| rank < b) {
                         best = Some(rank);
+                        best_route = route;
                     }
-                    if ply + 1 < horizon || !draws.is_empty() {
+                    if coach || ply + 1 < horizon || !draws.is_empty() {
                         next.push(child);
                     }
                 };
                 if ply == 0 {
                     for mv in moves::generate(&s.board, piece) {
                         actions.push(format!("{}{}", if hold { 'S' } else { 'P' }, mv.path));
-                        let (state, gain) =
-                            advance(after, piece, &mv.cells, mv.spin, &config.weights);
+                        let (state, gain, sent, rows) = transition_at(
+                            after,
+                            piece,
+                            &mv.cells,
+                            mv.spin,
+                            &config.weights,
+                            deferred,
+                        );
                         visit(
                             state,
                             gain,
                             evaluate(&state, has_t, &config.weights),
+                            sent,
+                            rows,
+                            mv.spin,
                             actions.len() - 1,
                             mv.path.len() + usize::from(hold),
                         );
                     }
                 } else {
+                    if let Some(planner) = extra.planner.as_mut() {
+                        planner.graph.expand(
+                            after,
+                            piece,
+                            has_t,
+                            &config.weights,
+                            neural,
+                            |state, gain, terrain, sent, rows, spin| {
+                                visit(
+                                    state,
+                                    gain,
+                                    terrain,
+                                    sent,
+                                    rows,
+                                    spin,
+                                    parent.first,
+                                    parent.inputs,
+                                )
+                            },
+                        );
+                        continue;
+                    }
                     cache::expand(
                         after,
                         piece,
                         has_t,
                         &config.weights,
                         |state, gain, terrain| {
-                            visit(state, gain, terrain, parent.first, parent.inputs)
+                            visit(
+                                state,
+                                gain,
+                                terrain,
+                                0,
+                                0,
+                                Spin::None,
+                                parent.first,
+                                parent.inputs,
+                            )
                         },
                     );
                 }
             }
         }
+        if ply == 0
+            && pending > 0
+            && let Some(p) = extra.planner.as_mut()
+            && p.style == live::Style::Rescue
+        {
+            p.roots.clear();
+            p.roots.extend(
+                next.iter()
+                    .filter(|n| n.score != TOP_OUT)
+                    .map(|n| (*n, actions[n.first].clone())),
+            );
+        }
         let Some((Reverse(score), _, first)) = best else {
             break;
         };
+        // A forced loss on a deeper ply must not override a surviving prefix.
+        if score == TOP_OUT && decision.is_some() {
+            break;
+        }
         let first = if ply + 1 == horizon && !draws.is_empty() && score != TOP_OUT {
             prune(&next, &mut beam, config.width.min(8));
-            beam.iter()
-                .min_by_key(|node| {
-                    let expected = forecast(node, draws, &config.weights, &mut nodes);
-                    (Reverse(node.score + expected), node.rank())
+            // A missing reply invalidates the whole forecast, not just one move.
+            let evaluate_reply = |node: &Node| {
+                if extra.planner.as_ref().is_some_and(|p| p.expired()) {
+                    return None;
+                }
+                let mut count = 0;
+                let expected = forecast(node, draws, &config.weights, &mut count);
+                Some((
+                    (
+                        Reverse(node.score + expected),
+                        node.rank(),
+                        node.first,
+                        node.route,
+                    ),
+                    count,
+                ))
+            };
+            let sequential = || beam.iter().map(evaluate_reply).collect::<Option<Vec<_>>>();
+            #[cfg(not(target_arch = "wasm32"))]
+            let ranked = if beam.len() >= 3 && extra.planner.as_ref().is_some_and(|p| p.threads > 1)
+            {
+                use rayon::prelude::*;
+                beam.par_iter()
+                    .map(evaluate_reply)
+                    .collect::<Option<Vec<_>>>()
+            } else {
+                sequential()
+            };
+            #[cfg(target_arch = "wasm32")]
+            let ranked = sequential();
+            ranked
+                .and_then(|rows| {
+                    rows.into_iter()
+                        .map(|(k, n)| {
+                            nodes += n;
+                            k
+                        })
+                        .min_by_key(|k| (k.0, k.1, k.2))
                 })
-                .map_or(first, |n| n.first)
+                .map_or(first, |(_, _, index, route)| {
+                    best_route = route;
+                    index
+                })
         } else {
             first
         };
+        if dynamic && let Some(p) = extra.planner.as_mut() {
+            p.route = best_route;
+            if coach {
+                p.roots.clear();
+                let mut top = vec![None::<Node>; actions.len()];
+                for n in &next {
+                    if n.score != TOP_OUT && top[n.first].is_none_or(|old| n.rank() < old.rank()) {
+                        top[n.first] = Some(*n);
+                    }
+                }
+                p.roots.extend(
+                    top.into_iter()
+                        .flatten()
+                        .map(|n| (n, actions[n.first].clone())),
+                );
+                p.roots.sort_by_key(|(n, _)| n.rank());
+            }
+        }
         decision = Some(Decision {
             action: actions[first].clone(),
             nodes,
@@ -677,6 +1074,9 @@ fn search(
             break;
         }
         prune(&next, &mut beam, config.width);
+        if dynamic {
+            tactics::reserve(&next, &mut beam, &config.weights);
+        }
     }
     decision
 }
@@ -750,6 +1150,7 @@ mod tests {
     #[test]
     fn prune_skips_duplicate_paths_and_top_outs() {
         let candidate = Node {
+            route: Default::default(),
             state: State {
                 board: Board::default(),
                 held: None,
@@ -865,7 +1266,7 @@ mod triples {
 }
 
 #[cfg(all(test, not(feature = "attack")))]
-mod tactics {
+mod tactic_tests {
     use super::*;
     use crate::{Piece::*, supply::Bag};
     #[test]
@@ -957,6 +1358,7 @@ mod planning {
     #[test]
     fn reveal_averages_replies_without_committing_to_a_draw() {
         let n = Node {
+            route: Default::default(),
             state: State {
                 board: Board::default(),
                 held: Some(O),

@@ -50,3 +50,29 @@ pub extern "C" fn tbp_dispatch(size: usize) -> i32 {
         (SIZE - dst.len()) as i32
     })
 }
+
+// Cooperative slices on the dedicated worker. Yield to play/stop/suggest
+// between slices. Any state-changing message invalidates the tree.
+#[unsafe(no_mangle)]
+pub extern "C" fn tbp_ponder() -> bool {
+    use super::{Planner, Style, search};
+    BOT.with_borrow_mut(|s| {
+        if s.active.is_none() {
+            let Some((me, enemy)) = s.observation.clone() else {
+                return false;
+            };
+            let mut p = Planner::new(Style::Nnue, s.weights);
+            p.turns = s.locks;
+            let Ok(seed) = p.choose(me.clone(), enemy.clone(), None) else {
+                return false;
+            };
+            let tree = search::tree::Tree::new(&me, enemy.as_ref(), &seed, s.weights);
+            s.active = Some((tree, seed, p.info.0, p.info.1));
+        }
+        let tree = &mut s.active.as_mut().unwrap().0;
+        for _ in 0..16 {
+            tree.step();
+        }
+        true
+    })
+}

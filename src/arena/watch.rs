@@ -23,9 +23,16 @@ pub fn watch(log: &str) -> Result<Value, String> {
         return Err("观战仅支持同步对战".into());
     }
     let seed: u64 = header[1].parse().map_err(|_| "种子无效")?;
+    let period = log
+        .lines()
+        .next()
+        .unwrap()
+        .split_whitespace()
+        .nth(3)
+        .map_or(PERIOD, |v| v.parse().unwrap());
     let mut players = [
-        Player::new(seed, 0),
-        Player::new(seed ^ 0xd1b54a32d192ed03, 0),
+        Player::new(seed, 0, period),
+        Player::new(seed ^ 0xd1b54a32d192ed03, 0, period),
     ];
     let mut frames = vec![json!([snapshot(&players[0], 0), snapshot(&players[1], 0)])];
     for event in events {
@@ -70,7 +77,7 @@ pub fn watch(log: &str) -> Result<Value, String> {
         frames.push(json!(frame));
     }
     Ok(
-        json!({"seed":seed.to_string(),"version":env!("CARGO_PKG_VERSION"),"frames":frames,
+        json!({"period":period,"seed":seed.to_string(),"version":env!("CARGO_PKG_VERSION"),"frames":frames,
         "result":report.summary.split_whitespace().next().unwrap().trim_start_matches("winner="),
         "forfeit":report.summary.contains("forfeit")}),
     )

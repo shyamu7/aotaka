@@ -8,7 +8,18 @@ fn main() -> Result<(), String> {
         .map_err(|_| "种子无效")?;
     let opponent = args.next().ok_or("缺少 TBP 对手")?;
     let config = SearchConfig::default();
-    let report = arena::duel(seed, config.width, config.depth, Some(&opponent))?;
+    let period = args
+        .next()
+        .map_or(Ok(500), |ms| ms.parse())
+        .map_err(|_| "周期无效")?;
+    let report = arena::duel_at(
+        seed,
+        config.width,
+        config.depth,
+        Some(&opponent),
+        config.weights,
+        period,
+    )?;
     println!("{}", arena::watch(&report.log)?);
     Ok(())
 }

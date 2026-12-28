@@ -12,11 +12,16 @@ impl Board {
     }
 
     pub(crate) fn lock_cells(&mut self, cells: &[(u8, u8); 4]) -> u8 {
+        self.lock_rows(cells).count_ones() as u8
+    }
+
+    // Row indices before compaction, also used for tracking visible garbage.
+    pub(crate) fn lock_rows(&mut self, cells: &[(u8, u8); 4]) -> u64 {
         for &(x, y) in cells {
             self.0[x as usize] |= 1 << y;
         }
         let mut rows = self.0.iter().fold(u64::MAX, |a, &b| a & b);
-        let lines = rows.count_ones() as u8;
+        let cleared = rows;
         while rows != 0 {
             let y = 63 - rows.leading_zeros();
             let lower = (1u64 << y) - 1;
@@ -25,7 +30,7 @@ impl Board {
             }
             rows ^= 1 << y;
         }
-        lines
+        cleared
     }
 
     /// Independent cell-by-cell judge, used for each actual lock.
@@ -63,7 +68,7 @@ impl Board {
         Ok(lines as u8)
     }
 
-    fn rise(&mut self, amount: u8, hole: usize) -> bool {
+    pub(crate) fn rise(&mut self, amount: u8, hole: usize) -> bool {
         let mut overflow = false;
         for (x, col) in self.0.iter_mut().enumerate() {
             overflow |= *col >> (40 - amount) != 0;

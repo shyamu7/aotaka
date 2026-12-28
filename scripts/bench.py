@@ -18,7 +18,9 @@ import time
 # arena::run gives P2 this XOR of P1's seed, for both bags and garbage.
 SWAP = 0xD1B54A32D192ED03
 SCORE = {"W": 1, "L": 0, "D": .5}
-FIELDS = ["pair", "leg", "seed", "result", "reason", "time_ms", "wall_ms", "resync",
+METRICS = ["turns", "passes", "reused", "overruns", "max_us", "book_hits", "rescored", "switched",
+           "threads", "batches", "accepted_nodes", "width_sum", "iterations", "predicted", "overrides", "forecasts", "abs_error", "zero_error"]
+FIELDS = [*METRICS, "pair", "leg", "seed", "result", "reason", "time_ms", "wall_ms", "resync",
           *[f"p{i}_{key}" for i in (1, 2) for key in ("locks", "attack", "app", "tsd", "sent")],
           "file", "error"]
 
@@ -66,8 +68,16 @@ def game(args, pair, leg):
     path = args.out / f"{pair}-{leg}.tmr"
     row = dict(pair=pair, leg=leg, seed=seed, file=path.name)
     cmd = [args.engine, "duel", args.opponent, str(seed), path]
+    if args.lab_against:
+        cmd = [args.engine, "lab", args.style, args.lab_against, str(seed), path]
+    elif args.budget_ms:
+        cmd = [args.engine, "timed", args.opponent, args.style, str(args.budget_ms), str(seed), path]
     if args.weights:
         cmd[1:1] = ["--weights", args.weights]
+    if args.pps != 2:
+        cmd[1:1] = ["--pps", str(args.pps)]
+    if args.threads > 1:
+        cmd[1:1] = ["--threads", str(args.threads)]
     if args.width is not None:
         cmd.append(str(args.width))
     if args.depth is not None:
@@ -78,6 +88,9 @@ def game(args, pair, leg):
         row["wall_ms"] = round(1000 * (time.monotonic() - start))
         if match := re.search(r"resync=(\d+)", output):
             row["resync"] = int(match[1])
+        for key in METRICS:
+            if match := re.search(rf"\b{key}=(\d+)", output):
+                row[key] = int(match[1])
         invoke([args.engine, "replay", path], args.timeout)
         row.update(parse_replay(path))
     except (OSError, RuntimeError, ValueError, KeyError, IndexError) as ex:
@@ -107,6 +120,21 @@ def summarize(rows):
     totals = {k: counts[k] for k in "WLDFE"}
     totals["paired_clean"] = paired_score(scores)
     totals["excluded_pairs"] = len(pairs) - len(scores)
+    measured = [r for r in clean if r.get("turns") and r.get("accepted_nodes") not in ("", None)]
+    if measured:
+        def total(key):
+            return sum(int(r[key]) for r in measured)
+        turns = total("turns")
+        totals["search"] = dict(turns=turns, batches=total("batches"),
+                                overrun_pct=round(100 * total("overruns") / turns, 3),
+                                mean_nodes=round(total("accepted_nodes") / turns, 2),
+                                mean_width=round(total("width_sum") / turns, 2))
+        if all(r.get("forecasts") not in (None, "") for r in measured):
+            windows = total("forecasts")
+            if windows:
+                totals["forecast"] = dict(windows=windows,
+                    mae=round(total("abs_error") / windows, 5),
+                    zero_mae=round(total("zero_error") / windows, 5))
     for i in (1, 2):
         stats = {k: sum(r[f"p{i}_{k}"] for r in clean)
                  for k in ("locks", "attack", "tsd", "sent")}
@@ -124,19 +152,37 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--start", type=int, default=1000)
     parser.add_argument("--pairs", type=int, default=10)
+    parser.add_argument("--pps", type=float, default=2.0)
+    parser.add_argument("--threads", type=int, choices=range(1, 9), default=1, help="Search threads per engine process")
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--timeout", type=float, default=90, help="Seconds per subprocess")
     parser.add_argument("--weights", type=Path, help="P1 profile from tune.py")
     parser.add_argument("--width", type=int)
     parser.add_argument("--depth", type=int)
+    styles = ("fixed", "adaptive", "pressure", "book", "neural", "full", "bag", "rescue", "nnue", "tree", "nova", "pc", "tempo", "tactics", "coach", "app", "power", "chain")
+    parser.add_argument("--style", choices=styles, default="fixed")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--budget-ms", type=int)
+    mode.add_argument("--lab-against", choices=styles)
     args = parser.parse_args()
+    if not 1 / 180 <= args.pps <= 1000:
+        parser.error("--pps must give 1..180000 ms")
+    if args.budget_ms is not None and not 1 <= args.budget_ms <= int(1000 / args.pps + .5):
+        parser.error("budget must fit the lock period")
+    if args.lab_against or args.budget_ms:
+        if args.width is not None or args.depth is not None:
+            parser.error("lab/timed use style-defined search parameters")
+    elif args.style != "fixed":
+        parser.error("--style requires --lab-against or --budget-ms")
     if min(args.pairs, args.jobs, args.timeout) <= 0 or not 0 <= args.start <= 2**63 - args.pairs:
         parser.error("Use positive counts/timeouts and nonnegative 63-bit base seeds")
     if args.depth is not None and args.width is None:
         parser.error("--depth requires --width (positional duel CLI)")
     args.engine = args.engine.resolve(strict=True)
     files = [args.engine]
-    if args.opponent not in ("greedy", "self"):
+    if args.lab_against:
+        args.opponent = args.engine
+    elif args.opponent not in ("greedy", "self"):
         args.opponent = Path(args.opponent).resolve(strict=True)
         files.append(args.opponent)
     args.out.mkdir(parents=True, exist_ok=True)

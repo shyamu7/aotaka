@@ -2,17 +2,24 @@
 use serde_json::{Value, json};
 
 macro_rules! weights {
-    ($($name:ident = $base:expr),+ $(,)?) => {
+    ($($name:ident = $base:expr),+ ; $($extra:ident = $initial:literal in $lo:literal..=$hi:literal),+ $(,)?) => {
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-        pub struct Weights { $(pub(crate) $name: i32),+ }
+        pub struct Weights { $(pub(crate) $name: i32),+, $(pub(crate) $extra: i32),+ }
 
         impl Default for Weights {
-            fn default() -> Self { Self { $($name: $base),+ } }
+            fn default() -> Self { Self { $($name: $base),+, $($extra: $initial),+ } }
         }
 
         impl Weights {
             pub fn json(&self) -> Value {
-                json!({$(stringify!($name): self.$name),+})
+                let mut v=json!({$(stringify!($name): self.$name),+});
+                // Keep legacy weight files and the original tuning space unchanged.
+                $(if self.$extra!=$initial {v[stringify!($extra)]=json!(self.$extra);})+
+                v
+            }
+
+            pub fn tactics_space() -> Value {
+                json!({$(stringify!($extra): [$initial,$lo,$hi]),+})
             }
 
             pub fn parse(input: &str) -> Result<Self, String> {
@@ -29,6 +36,13 @@ macro_rules! weights {
                         return Err(format!("权重 {key} 超出范围"));
                     }
                     result.$name=number as i32;
+                )+
+                $(
+                    let key=stringify!($extra);
+                    if let Some(value)=fields.remove(key) {
+                        result.$extra=value.as_i64().filter(|x|($lo..=$hi).contains(x))
+                            .ok_or_else(||format!("战术参数 {key} 超出范围或不是整数"))? as i32;
+                    }
                 )+
                 if let Some(key)=fields.keys().next(){return Err(format!("未知权重 {key}"));}
                 Ok(result)
@@ -58,7 +72,15 @@ weights! {
     b2b = strategy(79, 130),
     combo = strategy(134, 155),
     wasted_t = strategy(91, 200),
-    discount = 4,
+    discount = 4;
+    stress_start = 8 in 6..=11,
+    attack_room = 11 in 8..=14,
+    dig_credit = 6 in 0..=40,
+    ren_start = 3 in 1..=7,
+    burst_credit = 5 in 0..=28,
+    pc_timing = 32 in 0..=70,
+    ren_priority = 280 in 80..=640,
+    dig_priority = 600 in 150..=1200,
 }
 
 #[cfg(test)]

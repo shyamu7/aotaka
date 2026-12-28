@@ -15,6 +15,9 @@ header{height:clamp(64px,10vh,96px);border-bottom:1px solid var(--line)}
 .brand small{font:12px var(--mono);color:var(--muted);letter-spacing:0}
 button{cursor:pointer;border:0;color:inherit;background:none;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;transition:.16s}
 button:hover{background:#ffffff14}button:focus-visible{outline:2px solid white}button:disabled{opacity:.6;cursor:wait}
+#setup{display:flex;align-items:center;gap:10px;font-size:13px}
+#setup input{display:inline-block;width:64px;height:34px;padding:5px;cursor:text;color:inherit;background:#152732;border:1px solid #49606d;border-radius:6px}
+#setup[hidden]{display:none}
 #new{background:var(--a);padding:10px 16px;color:#072722;font-weight:650}
 #new:hover{background:#96ffe8}
 svg{width:18px;height:18px;vertical-align:middle} .brand svg{width:32px;height:32px}
@@ -66,11 +69,20 @@ input{width:100%;margin:0;accent-color:var(--a);cursor:pointer;display:block;hei
 footer{display:flex;justify-content:space-between;margin-top:14px;font-size:12px;color:var(--muted)}
 @media(max-width:830px){
 :root{--cell:min(3.15vw,2.5vh)}.arena{grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}.middle{grid-area:2/1/3/3;display:grid;grid-template-columns:28% 1fr;align-items:center}.graph,.duel,.sub,#note,.tag,.brand small{display:none}.person b{font-size:16px}.person{margin-bottom:9px;gap:6px}.avatar{width:26px;height:26px}.field{gap:6px}.stat{font-size:14px;padding:3px 0}.stat:first-child b{font-size:16px}.stat span{font-size:11px;white-space:nowrap}.caption{font-size:9px}.box{padding:4px 0}.aux{gap:4px}.garbage{font-size:12px}.garbage small{font-size:10px}.player{padding:9px}.controls{gap:2px}.speeds button{padding:0 4px;min-width:28px;font-size:11px}#pos{font-size:10px}#clock{font-size:26px}.meta{font-size:10px}footer{font-size:10px}.brand{font-size:19px}#new{padding:8px 12px}}
+@media(max-width:830px){
+ .sub{display:flex;gap:4px}.sub .desktop{display:none}
+}
+@media(max-width:560px){
+ header{height:auto;display:grid;grid-template-columns:1fr auto;gap:10px;padding:14px 0}
+ .sub{justify-content:flex-end}.match-settings{grid-column:1/-1;justify-content:space-between}
+ #new{white-space:nowrap}#setup input{width:78px}
+}
 </style>
 <main>
 <header><div class="brand"><svg viewBox="0 0 32 32" fill="#53ebcb"><path d="M1 4h9v9H1zm11 0h9v9h-9zm11 0h9v9h-9zM12 15h9v9h-9z"/><path fill="#90a2bc" d="M1 20h7v7H1zm23 0h7v7h-7z"/></svg>TETRISBOT <small id="version"></small></div>
-<div class="sub">双人观战　 /　 本地引擎　 /　 2 PPS</div>
-<button id="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>新对局</button></header>
+<div class="sub"><span class="desktop">双人观战　 /　 本地引擎　 /　</span> 本局 <span id="pps">2</span> PPS</div>
+<div class="match-settings" style="display:flex;gap:12px"><label id="setup">下局 PPS <input id="rate" type="number" min="0.005555555555555556" max="1000" step="any" required value="2"></label>
+<button id="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>新对局</button></div></header>
 <div class="arena">
 <section class="team" id="left"></section>
 <section class="middle">
@@ -131,7 +143,8 @@ $('prev').innerHTML=svg('M5 5h2v14H5zm3 7 11-7v14z');
 $('next').innerHTML=svg('M17 5h2v14h-2zM5 5l11 7-11 7z');
 let time=0,last=0,speed=1,playing=false,frame=-1,busy=false;
 const end=()=>match.frames.length-1;
-const fmt=n=>String(Math.floor(n/120)).padStart(2,'0')+':'+String(Math.floor(n/2)%60).padStart(2,'0');
+const period=()=>match.period||500;
+const fmt=n=>String(Math.floor(n*period()/60000)).padStart(2,'0')+':'+String(Math.floor(n*period()/1000)%60).padStart(2,'0');
 function chart(n){
  const canvas=$('chart'); canvas.width=520;canvas.height=180;
  const c=canvas.getContext('2d'), high=Math.max(12,...match.frames[n].map(s=>s.attack));
@@ -157,7 +170,7 @@ function paint(){
   frame=n;
   $('seek').value=n;$('clock').textContent=fmt(n);
   $('pos').textContent=fmt(n)+' / '+fmt(end());
-  $('stats').innerHTML=[['攻击',s=>s.attack],['净发送',s=>s.sent],['APP',s=>(s.attack/(n||1)).toFixed(3)],['APM',s=>(s.attack*120/(n||1)).toFixed(1)],['落块',s=>s.locks]].map(([k,fn])=>'<div class="row stat"><b>'+fn(pair[0])+'</b><span>'+k+'</span><b>'+fn(pair[1])+'</b></div>').join('');
+  $('stats').innerHTML=[['攻击',s=>s.attack],['净发送',s=>s.sent],['APP',s=>(s.attack/(n||1)).toFixed(3)],['APM',s=>(s.attack*60000/period()/(n||1)).toFixed(1)],['落块',s=>s.locks]].map(([k,fn])=>'<div class="row stat"><b>'+fn(pair[0])+'</b><span>'+k+'</span><b>'+fn(pair[1])+'</b></div>').join('');
   pair.forEach((p,i)=>{
    teams[i].previews.forEach((c,j)=>preview(c,j?p.queue[j]:p.hold));
    teams[i].pending.textContent=p.pending;
@@ -178,12 +191,12 @@ function seek(t,run=false){
 }
 function start(data){
  match=data;frame=-1;
- $('seed').textContent='SEED '+match.seed;$('version').textContent='v'+match.version;
+ $('pps').textContent=+(1000/period()).toFixed(3);$('seed').textContent='SEED '+match.seed;$('version').textContent='v'+match.version;
  $('seek').max=end();seek(0,true);
 }
 function tick(now){
  if(playing){
-  time+=Math.min(Math.max(0,now-last),120)*speed/500;
+  time+=Math.min(Math.max(0,now-last),120)*speed/period();
   if(time>=end())seek(end());else paint();
  }
  last=now;requestAnimationFrame(tick);
@@ -201,15 +214,17 @@ document.addEventListener('keydown',e=>{
  const key={Space:'play',ArrowLeft:'prev',ArrowRight:'next'}[e.code];
  if(key){e.preventDefault();$(key).click()}
 });
-if(location.protocol==='file:'){$('new').textContent='重新播放';$('new').onclick=()=>seek(0,true)}
+$('rate').value=+(1000/period()).toFixed(9);
+if(location.protocol==='file:'){$('setup').hidden=true;$('new').textContent='重新播放';$('new').onclick=()=>seek(0,true)}
 else $('new').onclick=async()=>{
- busy=true;seek(time);$('new').disabled=true;
+ if(!$('rate').reportValidity())return;
+ busy=true;seek(time);$('new').disabled=$('rate').disabled=true;
  try{
-  const response=await fetch('/match',{method:'POST'});
+  const response=await fetch('/match',{method:'POST',headers:{'X-PPS':$('rate').value}});
   if(!response.ok)throw Error();
   const game=await response.json();busy=false;start(game);
  }catch{busy=false;state();$('status').textContent='生成失败，请重试'}
- finally{$('new').disabled=false}
+ finally{$('new').disabled=$('rate').disabled=false}
 };
 start(match);requestAnimationFrame(tick);
 </script>

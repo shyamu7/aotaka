@@ -155,3 +155,71 @@ fn swapped_profiles_and_supplies_swap_the_trace() {
         assert_eq!(&x[2][3..], &y[1][3..]);
     }
 }
+
+#[test]
+fn defence_drills_require_verified_normal_losses() {
+    use tetrisbot::arena::diagnose;
+    let game = battle(42, 0).unwrap();
+    assert!(diagnose(&game.log, 0).is_err());
+    assert!(diagnose(&game.log.replacen("send=0", "send=1", 1), 3).is_err());
+    assert!(diagnose(&battle(42, 100).unwrap().log, 3).is_err());
+    let result = diagnose(&game.log, 3).unwrap();
+    assert_eq!(result["seed"], 42);
+    for (w, n) in result["windows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip([1, 5, 10, 20])
+    {
+        assert_eq!(w["back"], n);
+        assert_eq!(w["original"].as_array().unwrap().len(), n);
+        for m in ["blind", "meter", "bag", "rescue", "tactics"] {
+            let count = w[m]["actions"].as_array().unwrap().len();
+            assert!((1..=n).contains(&count));
+            if w[m]["alive"] == true {
+                assert_eq!(count, n);
+            }
+        }
+    }
+    assert_eq!(result["windows"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn custom_match_clock_survives_replay_and_watch() {
+    use tetrisbot::arena::{duel_at, watch};
+    for period in [2000, 500, 308, 200] {
+        let report = duel_at(42, 1, 1, None, Default::default(), period).unwrap();
+        let log = &report.log;
+        assert!(log.starts_with(if period == 500 {
+            "tm-local-v1 "
+        } else {
+            "tm-local-v2 "
+        }));
+        assert_eq!(verify(log, None).unwrap().log, *log);
+        assert_eq!(watch(log).unwrap()["period"], period);
+        for (i, line) in log
+            .lines()
+            .skip(1)
+            .take_while(|line| !line.starts_with("end "))
+            .enumerate()
+        {
+            assert_eq!(
+                line.split_whitespace()
+                    .next()
+                    .unwrap()
+                    .parse::<u32>()
+                    .unwrap(),
+                (i as u32 + 1) * period
+            );
+        }
+        if period != 500 {
+            assert!(
+                verify(
+                    &log.replacen(&format!(" 0 {period}\n"), " 0 501\n", 1),
+                    None
+                )
+                .is_err()
+            );
+        }
+    }
+}

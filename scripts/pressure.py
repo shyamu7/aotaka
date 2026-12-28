@@ -26,7 +26,7 @@ def study(paths, seat=1, pairs=None):
                 if row["result"] not in SCORE or (pairs is not None and int(row["pair"]) not in pairs):
                     continue
                 height, chain, streak = 0, False, 0
-                # Four consecutive locks at 2 PPS. Never span match boundaries.
+                # Four consecutive locks regardless of PPS. Never span match boundaries.
                 recent = deque(maxlen=4)
                 for event in (path / row["file"]).read_text().splitlines()[1:-1]:
                     side = event.split(" | ")[seat]
@@ -38,6 +38,8 @@ def study(paths, seat=1, pairs=None):
                     record = dict(windows=int(len(recent) == 4),
                                   bursts=int(len(recent) == 4 and sum(recent) >= 8),
                                   ren_chances=int(streak >= 4), continued=int(streak >= 4 and lines > 0),
+                                  pc=int(stats.get("pc") == "true"), cancelled=int(stats.get("cancel", 0)),
+                                  deaths=int(stats.get("dead") == "true"),
                                   combo=int(stats["combo_bonus"]), locks=1, lines=lines, attack=int(stats["atk"]),
                                   sent=int(stats["send"]), t=int(parts[1].startswith("T/")),
                                   tsd=int(tsd), singles=int(lines == 1),

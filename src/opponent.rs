@@ -14,6 +14,7 @@ pub(crate) struct Opponent {
     replies: Receiver<String>,
     ready_at: Option<Instant>,
     last_was_start: bool,
+    pub window: Option<Duration>,
     last: Option<(Value, Board, usize)>,
     pub name: String,
     pub resets: usize,
@@ -46,6 +47,7 @@ impl Opponent {
             last: None,
             ready_at: None,
             last_was_start: true,
+            window: None,
             name: String::new(),
             resets: 0,
         };
@@ -116,6 +118,10 @@ impl Opponent {
         Ok(())
     }
 
+    pub fn deadline(&self) -> Option<Instant> {
+        Some(self.ready_at? + self.window?)
+    }
+
     pub fn choose(
         &mut self,
         board: &Board,
@@ -126,7 +132,9 @@ impl Opponent {
         let elapsed = self.ready_at.take().ok_or("未同步 TBP")?.elapsed();
         // A full restart discards the search tree. Give the worker time to
         // expand a fresh root before its first suggestion.
-        let window = Duration::from_millis(if self.last_was_start { 30 } else { 3 });
+        let window = self
+            .window
+            .unwrap_or_else(|| Duration::from_millis(if self.last_was_start { 30 } else { 3 }));
         if elapsed < window {
             thread::sleep(window - elapsed);
         }

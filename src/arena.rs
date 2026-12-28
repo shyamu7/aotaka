@@ -6,12 +6,20 @@ use crate::{
     search,
     supply::{Stream, Supply},
 };
+pub use search::live::Style;
+use search::live::{Planner, View};
 use std::fmt::Write;
 
 const PERIOD: u32 = 500;
 const LIMIT: u32 = 180_000;
 const VERSION: &str = "tm-local-v1";
 
+mod audit;
+pub use audit::{app_windows, audit, forecast_errors};
+mod diagnose;
+pub use diagnose::diagnose;
+
+#[derive(Clone)]
 struct Player {
     board: Board,
     cells: [[Option<char>; 10]; 40],
@@ -19,6 +27,7 @@ struct Player {
     holes: Stream,
     chain: Chain,
     meter: Meter,
+    period: u32,
     next: u32,
     dead: bool,
     locks: u32,
@@ -27,7 +36,7 @@ struct Player {
 }
 
 impl Player {
-    fn new(seed: u64, offset: u32) -> Self {
+    fn new(seed: u64, offset: u32, period: u32) -> Self {
         Self {
             board: Board::default(),
             cells: [[None; 10]; 40],
@@ -35,11 +44,42 @@ impl Player {
             holes: Stream(seed ^ 0xa51b_13ca_c788_b443),
             chain: Chain::default(),
             meter: Meter::default(),
-            next: PERIOD + offset,
+            period,
+            next: period + offset,
             dead: false,
             locks: 0,
             raw: 0,
             sent: 0,
+        }
+    }
+    fn view(&self, meter: bool) -> View {
+        View {
+            board: self.board,
+            queue: self.supply.visible(),
+            held: self.supply.held,
+            chain: self.chain,
+            bag: self.supply.bag,
+            period: self.period,
+            packets: if meter {
+                self.meter
+                    .schedule()
+                    .into_iter()
+                    .filter(|&(_, due)| due <= self.next)
+                    .map(|(n, _)| n)
+                    .collect()
+            } else {
+                vec![]
+            },
+            delayed: if meter {
+                self.meter
+                    .schedule()
+                    .into_iter()
+                    .filter(|&(_, due)| due > self.next)
+                    .map(|(n, due)| (n, due - self.next))
+                    .collect()
+            } else {
+                vec![]
+            },
         }
     }
     fn choose(
@@ -121,7 +161,7 @@ impl Player {
                 .all(|y| (0..10).all(|x| self.cells[y][x].is_some() == self.board.occupied(x, y)))
         );
         self.dead = overflow || !moves::can_spawn(&self.board, self.supply.visible()[0]);
-        self.next += PERIOD;
+        self.next += self.period;
         self.locks += 1;
         self.raw += u32::from(raw);
         self.sent += u32::from(sent);
@@ -166,7 +206,7 @@ pub struct Report {
 }
 
 pub fn battle(seed: u64, phase_ms: u32) -> Result<Report, String> {
-    run(seed, phase_ms, None, None, [None, None], None)
+    run(seed, PERIOD, phase_ms, None, None, [None, None], None, None)
 }
 
 /// Beam on seat one against the frozen greedy policy or a TBP executable.
@@ -182,7 +222,7 @@ pub fn selfplay(seed: u64, profiles: [crate::Weights; 2]) -> Result<Report, Stri
             ..Default::default()
         })
     });
-    run(seed, 0, None, None, configs, None)
+    run(seed, PERIOD, 0, None, None, configs, None, None)
 }
 
 pub fn duel_with_weights(
@@ -192,12 +232,24 @@ pub fn duel_with_weights(
     path: Option<&str>,
     weights: crate::Weights,
 ) -> Result<Report, String> {
+    duel_at(seed, width, depth, path, weights, PERIOD)
+}
+
+pub fn duel_at(
+    seed: u64,
+    width: usize,
+    depth: usize,
+    path: Option<&str>,
+    weights: crate::Weights,
+    period: u32,
+) -> Result<Report, String> {
     if !(1..=256).contains(&width) || !(1..=6).contains(&depth) {
         return Err("束宽 1–256，深度 1–6".into());
     }
     let mut remote = path.map(Opponent::launch).transpose()?;
     let result = run(
         seed,
+        period,
         0,
         None,
         None,
@@ -210,6 +262,7 @@ pub fn duel_with_weights(
             None,
         ],
         remote.as_mut(),
+        None,
     );
     if let Some(bot) = remote {
         eprintln!("P2={} resync={}", bot.name, bot.resets)
@@ -221,30 +274,127 @@ pub fn verify(log: &str, at_ms: Option<u32>) -> Result<Report, String> {
     let mut lines = log.lines();
     let header = lines.next().ok_or("空回放")?;
     let fields: Vec<_> = header.split_whitespace().collect();
-    let [VERSION, seed, phase] = fields.as_slice() else {
-        return Err("无效的回放版本或文件头".into());
+    let (seed, phase, period) = match fields.as_slice() {
+        [VERSION, seed, phase] => (*seed, *phase, PERIOD),
+        ["tm-local-v2", seed, "0", ms] => (*seed, "0", ms.parse().map_err(|_| "无效周期")?),
+        _ => return Err("无效的回放版本或文件头".into()),
     };
     let seed = seed.parse().map_err(|_| "无效种子")?;
     let phase = phase.parse().map_err(|_| "无效相位")?;
-    run(seed, phase, Some(lines), at_ms, [None, None], None)
+    run(
+        seed,
+        period,
+        phase,
+        Some(lines),
+        at_ms,
+        [None, None],
+        None,
+        None,
+    )
 }
 
+/// Two local players see the same public fields, including each other's
+/// visible preview and the due meter. No access to hidden queue or holes.
+pub fn lab(seed: u64, styles: [Style; 2], weights: [crate::Weights; 2]) -> Result<Report, String> {
+    lab_at(seed, styles, weights, PERIOD)
+}
+pub fn lab_at(
+    seed: u64,
+    styles: [Style; 2],
+    weights: [crate::Weights; 2],
+    period: u32,
+) -> Result<Report, String> {
+    let mut plans = std::array::from_fn(|i| Planner::new(styles[i], weights[i]));
+    let result = run(
+        seed,
+        period,
+        0,
+        None,
+        None,
+        [None, None],
+        None,
+        Some(&mut plans),
+    );
+    for (i, p) in plans.iter().enumerate() {
+        eprintln!("P{} {}", i + 1, p.stats());
+    }
+    result
+}
+
+/// Common wall-clock window, from sending the preview to requesting a
+/// suggestion. Neither side receives a meter, opponent board or bag tail.
+pub fn timed(
+    seed: u64,
+    path: &str,
+    style: Style,
+    ms: u64,
+    weights: crate::Weights,
+) -> Result<Report, String> {
+    timed_at(seed, path, style, ms, weights, PERIOD)
+}
+pub fn timed_at(
+    seed: u64,
+    path: &str,
+    style: Style,
+    ms: u64,
+    weights: crate::Weights,
+    period: u32,
+) -> Result<Report, String> {
+    if !(1..=LIMIT).contains(&period) || !(1..=period as u64).contains(&ms) {
+        return Err("思考窗口需为正且不超过每手周期".into());
+    }
+    let mut remote = Opponent::launch(path)?;
+    remote.window = Some(std::time::Duration::from_millis(ms));
+    let mut plans = [
+        Planner::new(style, weights),
+        Planner::new(Style::Fixed, weights),
+    ];
+    let result = run(
+        seed,
+        period,
+        0,
+        None,
+        None,
+        [None, None],
+        Some(&mut remote),
+        Some(&mut plans),
+    );
+    eprintln!(
+        "P2={} resync={} budget_ms={} {}",
+        remote.name,
+        remote.resets,
+        ms,
+        plans[0].stats()
+    );
+    result
+}
+
+#[allow(clippy::too_many_arguments)]
 fn run(
     seed: u64,
+    period: u32,
     phase: u32,
     mut input: Option<std::str::Lines<'_>>,
     at_ms: Option<u32>,
     beam: [Option<search::Config>; 2],
     mut remote: Option<&mut Opponent>,
+    mut plans: Option<&mut [Planner; 2]>,
 ) -> Result<Report, String> {
+    if !(1..=LIMIT).contains(&period) {
+        return Err("周期需为 1–180000 ms".into());
+    }
     if phase >= PERIOD {
         return Err("相位必须在 0..=499 ms 之间".into());
     }
     let mut players = [
-        Player::new(seed, 0),
-        Player::new(seed ^ 0xd1b54a32d192ed03, phase),
+        Player::new(seed, 0, period),
+        Player::new(seed ^ 0xd1b54a32d192ed03, phase, period),
     ];
-    let mut log = format!("{VERSION} {seed} {phase}\n");
+    let mut log = if period == PERIOD {
+        format!("{VERSION} {seed} {phase}\n")
+    } else {
+        format!("tm-local-v2 {seed} {phase} {period}\n")
+    };
     let mut frame = at_ms.map(|_| render(&players, 0, "开局"));
     let mut now = 0;
     let winner = loop {
@@ -279,7 +429,15 @@ fn run(
                     &p.cells,
                 )?;
             }
-            let first = players[0].choose(now, beam[0], remote.is_none() && beam[1].is_none())?;
+            let first = if let Some(ps) = plans.as_mut() {
+                ps[0].choose(
+                    players[0].view(remote.is_none()),
+                    remote.is_none().then(|| players[1].view(true)),
+                    remote.as_ref().and_then(|bot| bot.deadline()),
+                )?
+            } else {
+                players[0].choose(now, beam[0], remote.is_none() && beam[1].is_none())?
+            };
             let p = &players[1];
             let second = if let Some(bot) = remote.as_deref_mut() {
                 let Some(action) = bot
@@ -290,6 +448,8 @@ fn run(
                     break "P1 reason=P2-forfeit";
                 };
                 action
+            } else if let Some(ps) = plans.as_mut() {
+                ps[1].choose(p.view(true), Some(players[0].view(true)), None)?
             } else {
                 p.choose(now, beam[1], false)?
             };
@@ -302,6 +462,12 @@ fn run(
             (sent[i], detail[i]) = p
                 .lock(now, &actions[i])
                 .map_err(|e| format!("{now}ms P{} {e}", i + 1))?;
+        }
+        if remote.is_none()
+            && let Some(ps) = plans.as_mut()
+        {
+            ps[0].observe(sent[1]);
+            ps[1].observe(sent[0]);
         }
         for (i, p) in players.iter_mut().enumerate() {
             if sent[1 - i] > 0 {

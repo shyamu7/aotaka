@@ -1,14 +1,30 @@
 # Tetrisbot · 本地 1v1 对战实验
 
-0.9.0 实验版。支持束搜索、贪心基线与外部 TBP 引擎，双方独立 7-bag。Rust 1.88+，协议使用 serde_json。首次构建请用 `cargo build --release --locked` 下载依赖，之后可以离线运行。
+0.13.0 实验版。支持束搜索、贪心基线与外部 TBP 引擎，双方独立 7-bag。Rust 1.88+，协议使用 serde_json。首次构建请用 `cargo build --release --locked` 下载依赖，之后可以离线运行。
 
 ## 浏览器观战
 
-本机已有 `target/opponents/cc-tbp` 时，运行 `python3 browser/watch.py`，打开 [本地观战页](http://127.0.0.1:18765/)。首次载入自动播放一局，点击“新对局”调用本机两个引擎重新计算。空格暂停或播放，左右键逐块查看，支持拖动与 0.5–4 倍速。棋盘颜色、落点和数据来自经校验的对局，落下过程为示意动画。APP 与 APM 按模拟时间计算。
+本机已有 `target/opponents/cc-tbp` 时，运行 `python3 browser/watch.py`，打开 [本地观战页](http://127.0.0.1:18765/)。首次载入自动播放一局。在“下局 PPS”输入双方速度，点“新对局”调用本机两个引擎重新计算。默认 2 PPS，每局固定，底部倍速只改变回放速度。空格暂停或播放，左右键逐块查看，支持拖动与 0.5–4 倍速。棋盘颜色、落点和数据来自经校验的对局，落下过程为示意动画。APP 与 APM 按模拟时间计算。
 
 服务仅监听本机。启动时会另存 `target/watch/index.html`，可离线打开回看初始局。离线版不能生成新对局。按 Ctrl+C 停止本地服务。
 
+[深度攻防实验](docs/jstris-coach.md)在访客脚本选择「深度攻防 · 实验」，或用 TBP 的 `tm_style=coach`。可查看后台预搜、四手对手预测和多种假想局面的深度推演。实验策略尚未通过对战晋级验证。
+
+[高 APP 实验](docs/jstris-app.md)提供可选的 `app` 策略，低压时扩展候选并优化每块攻击，危险时沿用动态攻防。可选的 `power`（反击 · 实验）在低盘面对大包垃圾时降低提前抵消的优先级。`chain`（连续旋消 · 实验）在此基础上保留 B2B 旋消路线，并尝试最多六行的全消。
+
 ## 运行本地对战
+
+[动态攻防实验](docs/jstris-tactics.md)提供可选的 `tactics` 策略。用 `target/release/tetrisbot --threads 1 --pps 2 lab tactics pc 42` 和上一版全消搜索对战。策略会比较续连、挖掘、爆发、保命和全消路线。访客脚本默认选择「动态攻防」，按每手显示来袭总行数、对手可见堆高和未来三手预测送出，短预览回退到基础搜索。
+
+[Jstris 全消与连击实验](docs/jstris-tempo.md)增加了两个可选策略。用 `target/release/tetrisbot --threads 2 --pps 2 lab pc bag 42` 测试全消，或把 `pc` 换成 `tempo` 测试连击、火力和垃圾时序。访客脚本对应「全消搜索」与「全消与连击」。本地 CLI 默认策略不变。
+
+[0.13.0 每局速度与实验搜索](docs/m14.md)介绍垃圾模拟、后台思考、选择性扩展、NNUE 和对手预测。用 `target/release/tetrisbot --threads 2 --pps 2 lab nova bag 42` 试跑，或在下一局将 `2` 改为 `0.5`、`5` 等数值。观战页默认策略保持原样。
+
+[0.12.0 并行搜索与计时报告](docs/m13.md)记录了 1、2、4、8 线程对照。原生引擎默认单线程，使用 `target/release/tetrisbot --threads 2 timed target/opponents/cc-tbp bag 10 181000` 运行双线程计时对战，或用 `target/release/tetrisbot --threads 4 lab bag full 170000` 做固定搜索量对照。浏览器 Worker 仍使用单线程。
+
+[0.11.0 强力 Bot 源码对照与复盘报告](docs/m12.md)介绍袋尾推断、垃圾模拟和实验结果。可用 `target/release/tetrisbot lab bag full 42` 试跑，或用 `target/release/tetrisbot diagnose loss.tmr 96` 复盘同步对战中的 P1 败局。网页 Worker 可按请求选用 bag 或 rescue，默认行为不变。
+
+[0.10.0 防守、计时对战和训练报告](docs/m11.md)记录了实验策略的适用条件和配对结果。构建后可用 `target/release/tetrisbot lab full adaptive 42` 对比两种策略。外部引擎使用 `target/release/tetrisbot timed target/opponents/cc-tbp full 10 42`，思考窗口单位为毫秒。实验策略仅在这两个原生命令中启用。
 
 [0.9.0 分支复用和两步预测](docs/m10.md)记录了训练和实测结果。新权重 profiles/selfplay-177.json 仅供对照。[0.8.0 概率搜索、换洞和爆发实验](docs/m9.md)给出了两批验证结果。[0.7.0 的袋尾推断、连击与挖掘实验](docs/m8.md)记录了策略变化和配对结果。默认启用浅盘全消搜索、T 三消识别和连续 T 双消评估，见 [M6 攻击效率报告](docs/m6.md)。底层使用自博弈筛选的权重，参见 [M5 训练方法和对战结果](docs/m5.md)。使用 `target/release/tetrisbot --weights profiles/m3.json duel target/opponents/cc-tbp 42` 可在当前搜索中加载 M3 权重。另有强化 T 双消与连续攻击的实验版，见 [M4 对照结果](docs/m4.md)。运行 `cargo build --release --locked --features attack --target-dir target/offense`，用 `target/offense/release/tetrisbot` 启动进攻版。
 
@@ -102,5 +118,5 @@ python3 browser/build.py
 
 1. 以未登录访客打开 [机器人模式](https://jstris.jezevec10.com/play/bot)，等地址变为 `?play=10`，点 Cancel。
 2. 在 Chrome 开发者工具 Sources → Snippets 中运行自行构建且已检查的 guest.js。再点 Bot select，随后 Cancel。
-3. 点击右下角“加载 Tetrisbot 和 ColdClear”，等待握手完成后点击“开始观战”。双方固定 2 PPS。适配器只对当前访客标签页有效，刷新即清除。不要将临时配置通过 Apply 保存到常用设置。
+3. 先选择策略和双方速度（默认 2 PPS），点击右下角“加载 Tetrisbot 和 ColdClear”，等待握手完成后点击“开始观战”。适配器只对当前访客标签页有效，刷新即清除。不要将临时配置通过 Apply 保存到常用设置。
 4. 新局调用后立即将本地房间的 saveResults 置为 false。该标志不能保证网站无网络日志。只用于访客 Bot 观战，不进入公开匹配。

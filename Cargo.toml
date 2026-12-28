@@ -1,6 +1,6 @@
 [package]
 name = "tetrisbot"
-version = "0.9.0"
+version = "0.13.0"
 edition = "2024"
 rust-version = "1.88"
 publish = false
@@ -13,3 +13,6 @@ crate-type = ["rlib", "cdylib"]
 
 [features]
 attack = []
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = "1.12"

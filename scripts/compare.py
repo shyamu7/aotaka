@@ -15,7 +15,8 @@ def read_runs(paths):
         hashes = meta["sha256"]
         configs.add((hashes[meta["engine"]], hashes[meta["weights"]] if meta.get("weights") else None,
                      meta["width"], meta["depth"],
-                     hashes[meta["opponent"]]))
+                     meta.get("style", "fixed"), meta.get("threads", 1),
+                     (hashes.get(meta["opponent"], meta["opponent"]), meta.get("budget_ms"), meta.get("pps", 2), meta.get("lab_against"))))
         with (path / "games.csv").open(newline="") as file:
             games = list(csv.DictReader(file))
         if len(games) != meta["pairs"] * 2:
