@@ -8,6 +8,8 @@ from pathlib import Path
 
 from bench import invoke
 
+MODES = ("blind", "meter", "bag", "rescue", "tactics", "power", "spin", "coach")
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -35,17 +37,17 @@ def main():
                 for w in d["windows"]:
                     back = w["back"]
                     trials[back] += 1
-                    for mode in ("blind", "meter", "bag", "rescue", "tactics", "coach"):
+                    for mode in MODES:
                         survived[back, mode] += int(w[mode]["alive"])
     if not rows:
         parser.error("No normal P1 losses")
     with args.out.open("x") as out:
         for row in rows:
             print(json.dumps(row, separators=(",", ":")), file=out)
-    print("back trials blind meter bag rescue tactics coach")
+    print("back trials", *MODES)
     for n in sorted(trials):
         print(
-            n, trials[n], *[survived[n, m] for m in ("blind", "meter", "bag", "rescue", "tactics", "coach")]
+            n, trials[n], *[survived[n, m] for m in MODES]
         )
     print(
         "Last lock with at least one survival action:",

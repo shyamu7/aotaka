@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旋入之前 · S2 地形复盘</title>
+<style>
+*{box-sizing:border-box}
+:root{--navy:#172c3c;--muted:#486174;--pine:#056951;--mint:#e2f5ec;--edge:#cedbd9;--paper:#f6f7f3}
+body{margin:0;background:var(--paper);color:var(--navy);font:15px/1.6 system-ui,"PingFang SC",sans-serif}
+main{max-width:1120px;margin:auto;padding:24px 22px 44px}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(25px,3.5vw,36px);font-weight:790;letter-spacing:.02em}
+h2{font-size:20px}a{color:var(--pine)}small,footer,.hint{color:var(--muted);font-size:13px}
+strong{color:var(--pine)}.mono,output,.num{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+header,.bar,.where,.row,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.where{justify-content:space-between}header{margin-bottom:16px}
+.eyebrow{font:600 12px ui-monospace,monospace;letter-spacing:.14em;color:var(--pine)}
+header p{max-width:540px;color:var(--muted)}
+.panel,details{background:white;border-radius:14px;border:1px solid var(--edge);padding:16px 18px;margin-top:14px}
+details[open] summary{margin-bottom:12px}summary{cursor:pointer;font-weight:650}
+button,select{font:inherit;font-size:14px;color:inherit;background:white;border:1px solid #b5c8cb;
+  padding:7px 11px;min-height:38px;max-width:100%;border-radius:8px;cursor:pointer}
+button:hover,select:hover,button[aria-pressed="true"]{border-color:var(--pine);color:var(--pine);background:var(--mint)}
+button.next{color:#fff;background:var(--pine);border-color:var(--pine)}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #ca802b;outline-offset:2px}
+.bar{gap:8px}.bar label{display:flex;align-items:center;gap:6px;max-width:100%}
+#story{font-size:16px;padding:10px 12px;background:#f0f5ef;border-left:4px solid #237760;border-radius:3px;margin:12px 0}
+.num{color:#fff;background:var(--navy);font-size:12px;border-radius:5px;padding:4px 7px}
+#meta{color:var(--muted);margin:8px 0}
+#stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
+figure{min-width:0;display:grid;grid-template-rows:auto 1fr auto;align-items:end}
+figcaption{font-weight:650;color:#314a59;margin-bottom:7px}
+svg{display:block;width:100%;background:#f2f6f7;border-radius:8px;border:1px solid #cbd8dd;max-height:375px}
+figure small{min-height:22px;margin-top:5px}
+.row{margin:9px 0;gap:6px}.tag{padding:4px 9px;background:#e8eef2;border-radius:5px}
+.good{background:var(--mint);color:var(--pine)}.warm{background:#fdf0dc;color:#914300}
+.legend{font-size:13px;color:var(--muted);gap:15px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px}
+.alt{border-top:1px solid var(--edge);padding-top:14px;margin-top:14px}
+#panelAlt{display:grid;margin-top:10px;grid-template-columns:minmax(120px,220px) minmax(120px,220px) 1fr;gap:16px;align-items:center}
+#panelAlt svg{max-height:270px}
+code{overflow-wrap:anywhere;background:#f1f4f4;padding:2px 5px;border-radius:4px}
+#panelAlt p{margin-bottom:8px}
+#planRows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0}
+.strategy{border:1px solid var(--edge);border-radius:9px;padding:10px;min-width:0}
+.strategy.focus{background:#f4faf7;border-color:#84b7a9}
+.strategy .where{gap:4px}.strategy small{display:block}
+.mini{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:7px 0}
+.mini svg{max-height:158px}.mini figcaption{font-size:13px}
+.mini small{font-size:12px;line-height:1.5;min-height:36px;white-space:pre-line}
+#follow{margin:12px 0;padding:10px 12px;background:#f6f9fa}
+#followSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#followSteps figure{display:grid;grid-template-columns:minmax(62px,40%) auto;grid-template-rows:auto 1fr;align-items:start;column-gap:9px}
+#followSteps svg{grid-row:1/3;grid-column:1;max-height:180px}
+#followSteps small{white-space:pre-line}
+@media(max-width:820px){
+  #followSteps{gap:6px}#followSteps figure{display:flex;flex-direction:column}
+  #followSteps figcaption{font-size:13px}#followSteps small{font-size:12px}
+}
+.strategy code{font-size:12px;white-space:pre-wrap}.strategy summary{font-size:13px}
+.strategy details{margin-top:6px;padding:6px 8px;border-radius:6px}
+#ledger .scroll{margin-bottom:4px}
+#ledger p,#plans p{margin-top:5px}
+@media(max-width:920px){#planRows{grid-template-columns:1fr}.mini svg{max-height:202px}}
+#caseTitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#caseTitle span:not(.num){font-weight:600}
+table{border-collapse:collapse;font-size:14px;white-space:nowrap;width:100%}th,td{text-align:right;border-bottom:1px solid var(--edge);padding:6px 9px}
+th:first-child,td:first-child{text-align:left}th{background:#eff5f3}
+tr:hover td{background:var(--mint)}.scroll{overflow:auto;margin:11px 0}
+footer{padding:18px 2px}
+[hidden]{display:none!important}
+@media(max-width:760px){
+  main{padding:14px 10px 26px}.panel,details{padding:13px}
+  #stages,#panelAlt{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #panelAlt>div{grid-column:1/-1}
+  .bar{gap:6px}#picks{width:100%}
+  button,select{font-size:13px;padding:7px 9px}
+  #story{font-size:15px}figcaption{font-size:14px}figure small{font-size:12px}
+}
+</style>
+<main>
+<header>
+  <div><div class="eyebrow">TETRA LEAGUE ／ S2</div><h1>旋入之前</h1></div>
+  <p>先看上一手留了什么入口，再看最后一转。选手实战与本地候选并排核对，垃圾、抵消和 B2B 分开记。</p>
+</header>
+<div class="bar">
+  <label for="picks">精选</label><select id="picks" aria-label="精选片段"></select>
+  <select id="who" aria-label="选手"><option value="">四位选手</option><option value="5han">Gohan / 5han</option><option value="turtle">Turtle</option><option value="blaarg">Blaarg</option><option value="icly">Icly</option></select>
+  <select id="group" aria-label="局面类别">
+    <option value="all">全部复盘点</option><option value="n">非 T 旋消</option>
+    <option value="cap">上一手新搭盖</option><option value="stable">搭盖后不多留洞</option>
+    <option value="skip">可非 T 旋但没选</option><option value="mix">两类都能旋消</option>
+    <option value="plans">有 Bot 对照</option><option value="release">断链释放蓄力</option><option value="t">T 旋消</option>
+  </select>
+  <select id="piece" aria-label="实战落块"><option value="">全部块</option></select>
+  <select id="turn" aria-label="实战旋消的最后转向"><option value="">任意转向</option><option value="A">左转 90°</option><option value="C">右转 90°</option><option value="F">反转 180°</option></select>
+  <select id="effect" aria-label="实战结果">
+    <option value="">所有结果</option><option value="single">单消</option>
+    <option value="dig">挖垃圾</option><option value="ren">续 REN</option><option value="both">挖垃圾且续 REN</option>
+    <option value="pc">全消</option><option value="hold">用了暂存</option>
+  </select>
+  <button id="reset">重置</button>
+</div>
+<section class="panel">
+  <div class="where">
+    <h2 id="caseTitle"></h2>
+    <div class="bar">
+      <button id="back" aria-label="上一个局面">← 上一例</button>
+      <output id="counter" aria-live="polite"></output>
+      <button class="next" id="forward" aria-label="下一个局面">下一例 →</button>
+    </div>
+  </div>
+  <div id="content">
+    <p id="story"></p><p id="meta"></p>
+    <div id="stages"></div>
+    <div class="legend"><span><i style="background:#177f75"></i>本图落块</span><span><i style="background:#da8625"></i>挡住向上移动的格子</span><span><i style="background:#29445b"></i>已有堆叠</span><span><i style="background:#9ba9b2"></i>垃圾</span><span>虚线框标消行</span></div>
+    <div id="result" class="row"></div>
+    <details id="follow">
+      <summary>后续实战</summary>
+      <div id="followSteps"></div>
+    </details>
+    <div class="alt" id="plans" hidden>
+      <strong>从上一手开始，Bot 会怎么走</strong>
+      <p id="planMeta"></p>
+      <div id="planRows"></div>
+      <p class="hint" id="planNote"></p>
+    </div>
+    <div class="alt" id="ledger" hidden>
+      <strong>这手攻击最后去了哪里</strong>
+      <p id="cash"></p>
+      <div class="scroll"><table id="packets"></table></div>
+      <p class="hint" id="packetNote"></p>
+    </div>
+    <div class="alt" id="alternatives">
+      <div class="bar"><strong>同盘可走的旋消</strong><select aria-label="本地替代走法" id="variants"></select></div>
+      <div id="panelAlt"></div>
+      <p class="hint">候选由本地默认手感在 48 操作帧内生成。按实战锁定帧的倍率计算原攻。没有套用选手的输入时限，也没有推演换招后的对手反应。相同落点可能有多条按键路径。</p>
+    </div>
+  </div>
+</section>
+<details><summary>怎么读这组样本</summary>
+  <p id="scope"></p><div class="scroll"><table id="stats"></table></div>
+  <p id="deliveryMeta"></p><div class="scroll"><table id="releases"></table></div>
+  <p>“新搭盖”只比较上一手未消行且未涨行的局面。在最后四格的位置，上一手前能向上平移一格，上一手后不能。空洞按每列最高格下面的空格计数。相同决策点、块组和留洞结果只算一次机会。</p>
+  <div class="scroll"><table id="ratios"></table></div>
+  <p class="hint">同一手可能既有 S/Z 也有 J/L 解，也可能同时有两种留洞结果。各列可以重叠。表中分子统计实际选了该种解的次数，分母统计出现机会的次数。入口是按占格和按键回推的，无法从录像得知意图。</p>
+</details>
+<details><summary>S2 攻击表和计数</summary>
+  <p>按联赛常规倍率 1 计算，先看本手 REN 和是否续链。B2B 第一次记 0，连续第 5 次到 ×4。消行才判断续断，无消行会清 REN 并保留 B2B。</p>
+  <div class="scroll"><table id="attack"></table></div>
+  <p>旋消或四消挖到垃圾，常规包额外加 1，挖多行也只加一次。全消另加 5，B2B 只进一级。断链若有至少 ×4 的蓄力，先拆三包释放。原攻扣除抵消后才是送出，未释放的蓄力不计入本手。</p>
+  <p class="hint">TSS、TSD、TST 指完整 T 旋。Mini 包括非 T 锁死和部分 T。表不含特殊 I 旋四消，也不含加时倍率。</p>
+</details>
+<footer>来源为 <a href="https://github.com/halp1/triangle/blob/c52b684cc490ee4f1f0800a70d64e8a06b41b6d2/test/data/replays.tar.gz">Triangle 固定测试集</a>的公开按键记录。局号按文件内顺序，手数按单方锁定顺序，帧率 60 Hz。复盘仅在本地运行。
+  <a href="https://tetr.io/about/patchnotes/#chlog_BETA_1_2_0">联赛规则</a> ·
+  <a href="https://github.com/halp1/triangle/blob/c52b684cc490ee4f1f0800a70d64e8a06b41b6d2/src/engine/utils/damageCalc/index.ts">攻击公式</a>
+</footer>
+</main>
+<script type="application/json" id="data">__S2_CASES__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {cases,players,missing,delivery}=JSON.parse($("data").textContent);
+const names={"5han":"Gohan",turtle:"Turtle",blaarg:"Blaarg",icly:"Icly"};
+const dirs={A:"左旋 90°",C:"右旋 90°",F:"反转 180°"};
+const lines=["未消行","单消","双消","三消","四消"];
+const picks=[
+["495-1-104","O 搭盖，Z 旋接 T 旋","先换 O 压住入口，再换 Z 右旋双消，接着换 T 旋双消。列内空洞从 1 到 3，再到 1、0。下方对照看看为什么排名第 20 的准备手值得保留。"],
+["239-6-26","L 搭盖，J 半转保链","上手用 L 新搭盖，J 半转单消只发 1 行，却把 B2B 从 ×3 续到 ×4，留下可以兑现的蓄力。看看三个方案怎样处理排在第 30 的准备手。"],
+["702-3-69","释放 14 行自救","起手已经挂了 11 行，下一帧又来 6 行。释放的 14 行全用在抵消上。下一手 Z 涨 3 行，到第 72 手 I 挖掉 2 行。"],
+["702-3-117","同局再放 8 行","起手没有来袭，三包全部送出。对手收包时先抵掉 5 行，剩下 3 行在对手记录的第 1889 帧涨入。"],
+["495-8-384","S 搭盖，L 反转","J 和暂存的 L 都能旋入，都是 1 攻。J 解留下 7 个洞，L 半转后只剩 6 个，回到搭盖前的水平。"],
+["495-1-90","T 搭盖，S 全消","上一手把暂存的 T 落下，制造一个洞。现在 S 和 J 都能旋，S 右旋双消清空全场，常规包 2 加全消包 5。"],
+["718-5-60","T 搭盖，Z 左旋","上手一下多出 3 个洞，本手 Z 左旋双消全部填平。原攻 2，抵消后送出 1。"],
+["495-2-68","S 搭盖，L 挖掘","新盖住的入口刚好给 L 右旋。续链 Mini 双消值 2，再挖一行垃圾，加 1。"],
+["978-6-59","J 挖掘续 REN","上一手四消。本手两种 J 旋都能续链，实际用了双消挖掘，清掉一行垃圾，原攻比单消多 2。"],
+["978-8-129","暂存 S 左旋抵消","上手 T 单消后换出 S，左旋双消挖垃圾，同时续 REN 和 B2B。3 行原攻全部用在抵消上。"],
+["718-6-84","I 转竖挖两行","这次旋消比搭盖前多留一个洞，但直接挖了两行垃圾。挖掘按一次加 1。"],
+["239-10-37","Z 旋三消","Z 在已有入口旋入，三消中有一行垃圾。续链时常规包 3，挖掘再加 1。"],
+["495-6-93","放弃 I 旋，改四消","同一根 I 能旋入单消，消后没有洞，但只有 1 攻。实战走四消挖掘，留下一个洞，送出 6 行。"],
+["978-3-148","断 ×29，放出蓄力","当前 S 可旋单消续链，原攻 1。实战从暂存拿 I 三消，先释放 10、10、9，再加常规 2。抵消 8，送出 23。"],
+["702-10-85","T 旋三消对照","上一手 T 双消，接 T 旋三消并挖垃圾。REN 1，续链基础 7 乘 1.25 向下取整，再加挖掘 1，合计 9 全部抵消。"]
+].map(([id,name,note],i)=>["5han-"+id,String(i+1).padStart(2,"0")+"　"+name,note]);
+const idOf=m=>[m.who,m.file,m.round,m.ply].join("-");
+const text=(tag,s,cls="")=>{const el=document.createElement(tag);el.textContent=s;el.className=cls;return el};
+const append=(el,str,value)=>{const op=text("option",str);op.value=value;el.append(op)};
+const sum=v=>v.reduce((a,b)=>a+b,0);
+const raw=v=>v.length>1?v.join(" + ")+" = "+sum(v):String(sum(v));
+const count=v=>v<0?"无":String(v);
+const nSpin=m=>Boolean(m.turn&&m.piece!=="T");
+const spinName=m=>m.turn?(m.spin==="normal"?"完整 T 旋":m.piece+" 旋 Mini"):m.piece;
+const effects={
+  single:m=>m.lines===1,dig:m=>m.dig,ren:m=>m.ren>0,both:m=>m.dig&&m.ren>0,
+  hold:m=>m.swap,pc:m=>m.pc
+};
+const groups={
+  all:()=>true,n:nSpin,t:m=>m.turn&&m.piece==="T",
+  cap:m=>m.capped,stable:m=>m.capped&&m.end<=m.prev.holes,
+  skip:m=>!nSpin(m)&&m.options.some(a=>a.piece!=="T"),
+  mix:m=>m.options.some(a=>a.piece!=="T")&&m.options.some(a=>a.piece==="T"),
+  release:m=>m.released,plans:m=>Boolean(m.plans)
+};
+const match=(v,t)=>!v||v===t;
+const filters=["who","group","piece","turn","effect"];
+function filtered(m){
+  const e=$("effect").value;
+  return match($("who").value,m.who)&&match($("piece").value,m.piece)
+    &&match($("turn").value,m.turn?.key)&&groups[$("group").value](m)&&(!e||effects[e](m));
+}
+let pool=cases,index=0;
+function reset(){for(const k of filters)$(k).selectedIndex=0;pool=cases}
+function selectID(id){
+  const i=cases.findIndex(m=>idOf(m)===id);
+  if(i<0)return false;
+  reset();index=i;render();return true;
+}
+const ns="http://www.w3.org/2000/svg";
+function rect(svg,x,y,w,h,color,border="none",dash="none"){
+  const r=document.createElementNS(ns,"rect");
+  for(const [k,v]of Object.entries({x,y,width:w,height:h,rx:1,fill:color,stroke:border,"stroke-width":1.1,"stroke-dasharray":dash}))r.setAttribute(k,v);
+  svg.appendChild(r);
+}
+const full=(b,c)=>[...new Set(c.map(v=>v[1]))].filter(y=>Array.from({length:10},(_,x)=>
+  (b[y]&&b[y][x]!==".")||c.some(([u,v])=>u===x&&v===y)).every(Boolean));
+function fig(caption,note,height,board,cells=[],lid=[],clear=false){
+  const f=document.createElement("figure"),svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox","0 0 140 "+height*14);
+  svg.setAttribute("role","img");svg.setAttribute("aria-label",caption+"，"+note);
+  const tile=(x,y,color)=>rect(svg,x*14+.65,(height-y-1)*14+.65,12.7,12.7,color);
+  for(let y=0;y<height;y++)for(let x=0;x<10;x++){
+    const s=board[y]?.[x]??".";
+    tile(x,y,s==="."?"#e6edef":s==="#"?"#9ba9b2":"#29445b");
+  }
+  for(const [x,y]of lid)tile(x,y,"#da8625");
+  for(const [x,y]of cells)tile(x,y,"#177f75");
+  if(clear)for(const y of full(board,cells))rect(svg,.8,14*(height-1-y)+.8,138.4,12.4,"none","#fec846","4 2");
+  f.append(text("figcaption",caption),svg,text("small",note));
+  return f;
+}
+function height(b,c){return Math.max(b.length,...c.map(([,y])=>y+1))}
+function afterClear(b,c){
+  const board=Array.from({length:height(b,c)},(_,y)=>[...(b[y]??"..........")]);
+  for(const [x,y]of c)board[y][x]="M";
+  return board.map(r=>r.join("")).filter(r=>r.includes("."));
+}
+function info(m){
+  const held=m.held||"空";
+  return "当前 "+m.visible[0]+"　暂存 "+held+(m.swap?(m.held?"（换出）":"（取预览首块）"):"")+"　预览 "+m.visible.slice(1).split("").join(" ");
+}
+function renderAlt(m){
+  const a=m.options[$("variants").selectedIndex];
+  const left=$("panelAlt");left.replaceChildren();
+  if(!a)return;
+  const h=Math.max(height(m.board,a.cells),m.after.length,6)+1;
+  const roof=a.piece==="T"?[]:a.cells.filter(([x,y])=>m.board[y+1]&&m.board[y+1][x]!==".").map(([x,y])=>[x,y+1]);
+  const desc=text("div","");
+  const choice=(a.selected?"与实战占格及结算相同":"未选的本地候选")+" · "+(a.hold?"先暂存":"直接落")+" "+a.piece;
+  desc.append(text("strong",choice),text("p",dirs[a.key]+" · "+lines[a.lines]+" · 挖 "+a.dig+" 行"+(a.pc?" · 全消":"")));
+  desc.append(text("p","候选原攻 "+raw(a.raw)+"，消后 "+a.holes+" 个洞。实战原攻 "+raw(m.raw)+"，落定后 "+m.end+" 个洞。"));
+  const route=text("p","本地走法 ");route.append(text("code",a.path));
+  desc.append(route,text("small","L / R 点按，l / r 按住，S 软降，A / C 左右旋，F 半转，H 硬降。暂存另计。"));
+  left.append(fig("候选占格","本地最后一转",h,m.board,a.cells,roof,true),
+    fig("候选消后","未模拟后续来袭",h,afterClear(m.board,a.cells)),desc);
+}
+function renderPlans(m){
+  const plan=m.plans;
+  $("plans").hidden=!plan;
+  const rows=$("planRows");rows.replaceChildren();
+  if(!plan)return;
+  const configs=[["base","基础搜索"],["roof","增加 T 槽权重"],["allspin","保留全旋入口"]];
+  const h=1+Math.max(6,m.prev.board.length,...configs.flatMap(([key])=>
+    plan[key].route.flatMap(t=>t.cells.map(c=>c[1]+1))));
+  $("planMeta").textContent="第 "+(m.ply-1)+" 手起点 · "+info(m.prev)+"　"+plan.pps+" PPS，宽 8、深 3、单线程。";
+  for(const [key,label]of configs){
+    const r=plan[key], card=text("div","","strategy"+(key==="allspin"?" focus":""));
+    const line=text("div","","where"),grid=text("div","","mini"),steps=text("details","");
+    const attack=sum(r.route.map(t=>sum(t.raw)));
+    line.append(text("strong",label),text("span","三手原攻 "+attack,"tag good"));
+    card.append(line,text("small","实战准备手"+(r.rank[0]?"排第 "+r.rank[0]+(r.kept[0]?"，保留":"，被剪掉"):"未生成")));
+    steps.append(text("summary","本地输入与锁定帧"));
+    let board=m.prev.board;
+    for(const t of r.route){
+      const spin=t.spin==="None"||!t.lines?"":t.spin==="Full"?" 旋":" Mini";
+      const played=(t.hold?"换 ":"")+t.piece+spin;
+      grid.append(fig(played,lines[t.lines]+" · "+sum(t.raw)+" 攻\n"+t.holes+" 洞",h,board,t.cells,[],true));
+      const step=text("p","F"+t.frame+" "+played+" ");
+      step.append(text("code",t.path));steps.append(step);
+      board=afterClear(board,t.cells);
+    }
+    card.append(grid,text("small",r.prefix?"与实战连续相同 "+r.prefix+" 手":"第一手就与实战不同"),steps);
+    rows.append(card);
+  }
+  $("planNote").textContent="三列从相同盘面规划，只用起手可见的五预览和暂存。按使用暂存、占格和消行判定匹配，按键顺序与录像时刻可以不同。"
+    +(plan.next_pending?"实战到下一手时已有 "+plan.next_pending+" 行待收，Bot 未预知这些包。":"三手内不预测对手发包。")
+    +"原攻相同也可能产生不同的抵消与涨行。";
+}
+function renderFollow(m){
+  const tail=m.next||[], steps=$("followSteps");
+  $("follow").hidden=!tail.length;
+  steps.replaceChildren();
+  $("follow").querySelector("summary").textContent="后续实战 "+tail.length+" 手 · 挖 "+sum(tail.map(t=>t.dig))+" 行 · 送 "+sum(tail.map(t=>sum(t.sent)))+" 行";
+  const h=1+Math.max(6,...tail.map(t=>height(t.board,t.cells)));
+  for(const t of tail){
+    const spin=t.lines&&t.spin!=="none"?(t.spin==="normal"?" 旋":" Mini"):"";
+    const title="#"+t.ply+" "+(t.swap?"换 ":"")+t.piece+spin;
+    const note=["F"+t.fr+" · "+lines[t.lines],"挖 "+t.dig+" · 涨 "+t.risen,"攻 "+sum(t.raw)+" · 送 "+sum(t.sent),"REN "+count(t.ren),"B2B "+count(t.btb)].join("\n");
+    steps.append(fig(title,note,h,t.board,t.cells,[],true));
+  }
+}
+function renderPackets(m){
+  const d=m.delivery;
+  $("ledger").hidden=!d;
+  if(!d)return;
+  const packets=d.packets;
+  const known=packets.filter(p=>p.received!=null);
+  const unknown=sum(packets.filter(p=>p.received==null).map(p=>p.sent));
+  const paid=sum(known.map(p=>p.accepted)), rose=sum(known.map(p=>p.rises.length));
+  const visible=packets.length?"　已观测到对面实收 "+paid+"，实涨 "+rose+"。":"　本手没有发包。";
+  $("cash").textContent="自己待收 "+m.incoming+" → 锁定时 "+d.pending+"，抵消 "+d.cancelled+"，本手涨 "+m.risen+"。"
+    +(known.length||!packets.length?visible:"")+(unknown?"　另有 "+unknown+" 行未观测到接收。":"");
+  $("packets").replaceChildren();
+  if(packets.length){
+    const riseText=p=>{
+      const byFrame=new Map();
+      for(const f of p.rises)byFrame.set(f,(byFrame.get(f)||0)+1);
+      return [...byFrame].map(([frame,n])=>"F"+frame+" × "+n).join("、")||"—";
+    };
+    table("packets",["包号","送出","对面收包","实收","确认","入队后抵消","实涨","涨入帧 × 行","未结"],
+      packets.map(p=>p.received==null?[p.id,p.sent,"未观测",...Array(6).fill("—")]:
+        [p.id,p.sent,"F"+p.received,p.accepted,p.confirmed==null?"—":"F"+p.confirmed,p.cancelled,p.rises.length,riseText(p),p.left]));
+  }
+  $("packetNote").textContent=packets.length?
+    "收包、确认和涨入都用对方的录像帧号。双方时钟可能错开。实收已扣掉在途抵消，未结指对面最后一次锁定后仍在队列里的行数。":
+    "只有净发大于零才会在对方留下可查的包。开局可能获得额外抵消。";
+}
+function render(){
+  const m=pool[index];
+  $("content").hidden=!m;
+  $("counter").textContent=(m?index+1:0)+" / "+pool.length;
+  $("back").disabled=$("forward").disabled=pool.length<2;
+  if(!m){$("caseTitle").textContent="没有匹配局面，可放宽筛选";$("picks").value="";return}
+  const id=idOf(m);
+  const pick=picks.find(p=>p[0]===id);
+  $("picks").value=pick?id:"";
+  if(location.hash!=="#"+id){
+    try{history.replaceState(null,"","#"+id)}catch{ /* file viewers can restrict history */ }
+  }
+  $("caseTitle").replaceChildren(text("span",names[m.who]),text("span",spinName(m)+" · "+lines[m.lines]),
+    text("span",m.file+" / 第 "+m.round+" 局 / 第 "+m.ply+" 手","num"));
+  let note;
+  if(m.capped){
+    note="上手 "+m.prev.piece+" 刚挡住向上的入口，"+m.piece+" 旋入后，列内空洞 "+m.prev.holes+" → "+m.holes+" → "+m.end+"。";
+  }else if(groups.skip(m)){
+    note="当前块或暂存有非 T 旋消。本手选了 "+m.piece+"，"+lines[m.lines]+"。下方可切换本地候选比较。";
+  }else if(m.turn){
+    note=dirs[m.turn.key]+" · 最后一转在第 "+m.turn.f+" 帧。"+(m.turn.f===m.fr?"当帧锁定。":"第 "+m.fr+" 帧锁定。");
+  }
+  $("story").textContent=pick?pick[2]:note||("普通"+lines[m.lines]+"中断了 B2B，释放 "+m.released+" 行。");
+  $("meta").textContent=info(m)+"　起手待收 "+m.incoming+"　锁定帧 "+m.fr+"（"+(m.fr/60).toFixed(2)+" 秒）";
+  const p=m.prev,pre=m.turn?.pre??[];
+  const h=1+Math.max(6,p?height(p.board,p.cells):0,height(m.board,pre),height(m.board,m.cells),m.after.length);
+  const cap=m.capped?m.roof:[];
+  $("stages").replaceChildren(
+    p?fig("① 上手 · "+p.piece+(p.swap?" 暂存":""),p.holes+" 洞 · "+lines[p.lines]+(p.risen?" · 涨 "+p.risen:""),h,p.board,p.cells,[],true)
+      :fig("① 初始","起始盘面",h,m.board),
+    fig(m.turn?"② 最后一转前":"② 本手落下前",m.turn?"第 "+m.turn.f+" 帧 · "+dirs[m.turn.key]:"当前 "+m.visible[0]+" · 暂存 "+(m.held||"空"),h,m.board,pre,cap),
+    fig("③ 实战 · "+m.piece,m.holes+" 洞 · "+(m.swap?"先暂存":"直接落")+" · "+lines[m.lines],h,m.board,m.cells,m.roof,true),
+    fig("④ 落定后",m.end+" 洞 · "+(m.pc?"全消":m.risen?"涨 "+m.risen+" 行":"挖 "+m.dig+" 行"),h,m.after));
+  const row=$("result");row.replaceChildren();
+  function tag(s,c=""){row.append(text("span",s,"tag "+c))}
+  if(m.turn)tag(dirs[m.turn.key]+(m.turn.shift?" · 踢墙 ("+m.turn.shift.join(", ")+")":""),"good");
+  if(m.capped)tag("上手新搭盖","warm");
+  tag("B2B "+count(m.b2b)+" → "+count(m.btb));
+  tag("REN "+count(m.ren));if(m.released)tag("释放 "+m.released,"warm");
+  tag("原攻 "+raw(m.raw));tag("抵消后送出 "+raw(m.sent),"good");
+  renderFollow(m);
+  renderPlans(m);
+  renderPackets(m);
+  $("alternatives").hidden=!m.options.length;
+  const sel=$("variants");sel.replaceChildren();
+  m.options.forEach((a,i)=>append(sel,[a.selected?"同手":"备选",a.hold?"暂存":"当前",a.piece,a.spin==="normal"?"Full":"Mini",dirs[a.key],lines[a.lines],a.holes+" 洞"].join(" · "),i));
+  sel.selectedIndex=Math.max(0,m.options.findIndex(a=>!a.selected&&a.piece!=="T"));
+  renderAlt(m);
+}
+function step(delta){if(pool.length){index=(index+delta+pool.length)%pool.length;render()}}
+$("variants").onchange=()=>renderAlt(pool[index]);
+$("forward").onclick=()=>step(1);
+$("back").onclick=()=>step(-1);
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="SELECT"||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.key==="ArrowLeft")step(-1);if(e.key==="ArrowRight")step(1);
+});
+append($("picks"),"选择精选片段","");
+for(const [id,name]of picks)append($("picks"),name,id);
+for(const p of "SZJLITO")append($("piece"),p,p);
+$("picks").onchange=e=>{if(e.target.value)selectID(e.target.value)};
+$("reset").onclick=()=>selectID(picks[0][0]);
+for(const f of filters)$(f).onchange=()=>{pool=cases.filter(filtered);index=0;render()};
+function table(id,columns,rows){
+  const target=$(id);
+  for(const [i,values]of[columns,...rows].entries()){
+    const tr=text("tr","");
+    values.forEach(v=>tr.append(text(i?"td":"th",String(v))));
+    target.append(tr);
+  }
+}
+const keys=Object.keys(names);
+const total=k=>sum(keys.map(w=>players[w]?.[k]||0));
+$("scope").textContent="共 "+total("rounds")+" 份单方小局记录、"+total("locks")+" 手。收录所有实际旋消、蓄力释放及可选非 T 旋消的决策点，共 "+cases.length+" 手。原攻、蓄力释放与计数已核对。不加等待的本地候选未匹配 "+missing.length+" 手。";
+if(delivery){
+  const t=delivery.totals;
+  $("deliveryMeta").textContent="补齐对手并去重后有 "+delivery.rounds+" 局。双方 "+t.sent_packets+" 个净发包，按局、方向和序号匹配 "+t.matched_packets+" 个。未观测到接收的 "+t.unobserved_lines+" 行单列。下表只看释放手，计入该手的常规攻击。";
+  table("releases",["选手","释放手","送出","接收未观测","对面实收","对面实涨"],
+    keys.map(w=>[names[w],...["release","release_sent","release_unobserved","release_accepted","release_risen"].map(k=>players[w]?.[k]||0)]));
+}
+table("stats",["选手","总手数","全部旋消","可非 T 旋","选非 T 旋","非 T 单消","非 T 挖垃圾","非 T 续 REN","非 T 新搭盖"],
+  keys.map(w=>[names[w],...["locks","spins","possible","used","single","dig","ren","capped"].map(k=>players[w]?.[k]||0)]));
+table("ratios",["选手","S/Z 不多留洞","S/Z 多留洞","J/L 不多留洞","J/L 多留洞"],
+  keys.map(w=>[names[w],...["SZ_clean","SZ_cost","JL_clean","JL_cost"].map(k=>
+    (players[w]?.[k+"_used"]||0)+" / "+(players[w]?.[k]||0))]));
+const labels=["普通单消、首次 Mini 单消","双消、首次 Mini 双消、续 Mini 单消","三消、首次 Mini 三消、首次 TSS、续 Mini 双消",
+  "续 Mini 三消、续 TSS","首次四消、首次 TSD","续四消、续 TSD","首次 TST","续 TST"];
+const combos=Array.from({length:17},(_,i)=>i);
+table("attack",["消行 ／ REN",...combos],labels.map((label,b)=>[label,...combos.map(c=>
+  Math.floor(Math.max(b*(1+c/4),c>=2?Math.log1p(1.25*c):0)))]));
+if(!selectID(location.hash.slice(1))&&!selectID(picks[0][0]))render();
+</script>
+</html>

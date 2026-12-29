@@ -4,17 +4,23 @@ const binary = Uint8Array.from(atob('__TETRISBOT_WASM__'), c => c.charCodeAt(0))
 const engine = new WebAssembly.Instance(new WebAssembly.Module(binary)).exports;
 const capacity = engine.tbp_capacity();
 const encoder = new TextEncoder(), decoder = new TextDecoder();
-function exchange(message) {
+function exchange(message, capture=false) {
     const bytes = message === undefined ? null : encoder.encode(JSON.stringify(message));
     if (bytes && bytes.length > capacity) throw new Error('TBP message exceeds buffer');
     const ptr = engine.tbp_ptr();
     if (bytes) new Uint8Array(engine.memory.buffer, ptr, bytes.length).set(bytes);
+    // Only the opt-in browser coordinator adds wall-clock diagnostics.
+    // Plain TBP requests keep the same reply as the native engine.
+    const began = settings.max && message?.tm_max ? performance.now() : null;
     const n = engine.tbp_dispatch(bytes?.length ?? 0);
     if (n < 0) throw new Error('Invalid TBP message');
     if (n) {
         const reply = JSON.parse(decoder.decode(new Uint8Array(engine.memory.buffer, ptr, n)));
+        if (began !== null && reply.move_info?.width != null)
+            reply.move_info.search_ms = Math.round(performance.now()-began);
+        if (capture) return reply;
         if (channel && message?.type === 'suggest') {
-            const active = !!reply.move_info?.tactics;
+            const active = !!(reply.move_info?.tactics || reply.move_info?.spin);
             const key = [active, meter, enemy].join('/');
             if (key !== previous) {
                 // Only presence flags leave this worker, never board or queue data.
@@ -29,6 +35,8 @@ function exchange(message) {
 const settings = globalThis.tmOptions || {};
 const channel = settings.channel && typeof BroadcastChannel === 'function'
     ? new BroadcastChannel(settings.channel) : null;
+__SPIN_POOL__
+const pool = spinPool();
 let meter = false, enemy = false, previous;
 let period = 500, ponder = false, ready = false, timer;
 function thinkUntil(deadline) {
@@ -38,10 +46,11 @@ function thinkUntil(deadline) {
 }
 onmessage = ({data}) => {
     const type = data?.type;
+    if (type === 'spin_search' && settings.lane) return searchLane(data);
     const changed = ['start','play','new_piece','tm_update','rules','stop','quit'].includes(type);
     if (changed) ready = false;
     if ((changed || (settings.style === 'coach' && type === 'suggest')) && timer !== undefined) { clearTimeout(timer); timer = undefined; }
-    if (type === 'quit') { channel?.close(); return close(); }
+    if (type === 'quit') { pool?.update(data); channel?.close(); return close(); }
     if (type === 'rules' || type === 'stop') {
         meter = enemy = false;
         previous = undefined;
@@ -55,13 +64,26 @@ onmessage = ({data}) => {
         period = Number.isInteger(ms) && ms > 0 && ms <= 180000 ? ms : 500;
         ponder = (settings.ponder ?? data.tm_ponder) === true;
         data = {...data,tm_period_ms:period};
+        const ns = settings.intervalNs ?? data.tm_interval_ns;
+        if (Number.isInteger(ns) && ns >= 1e6 && ns <= 180000e6 && Math.round(ns/1e6) === period) {
+            period = ns / 1e6;
+            if (settings.intervalNs !== undefined) {
+                data.tm_interval_ns = ns;
+                data.tm_lock_index ??= 1;
+            }
+        }
     }
+    if (changed) pool?.update(data);
     // A host may ask before the very first timer or include updated telemetry.
     // Use the synchronous strategy in either case, never the previous tree.
     const fresh = type === 'suggest' && ['tm_due','tm_packets','tm_delayed','tm_enemy'].some(k=>k in data);
     if (type === 'suggest' && !data.tm_style) {
         const style = ponder ? ((!ready || fresh) && 'nova') : settings.style;
         if (style) data = {...data,tm_style:style};
+    }
+    if (type === 'suggest' && settings.max && data.tm_style === 'spin') {
+        data = {...data,tm_max:true};
+        if (pool?.suggest(data,period)) return;
     }
     exchange(data);
     // Precompute a root and its graph once per stable preview. A live suggest

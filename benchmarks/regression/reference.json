@@ -1,0 +1,355 @@
+{
+  "base": "2b0b562",
+  "fixtures": {
+    "jstris-v1.tmr.txt": "51fda4449fe522b8d2130d14c63cf96fa19c3b3b5f71b63379d18d237180d232",
+    "jstris-v2.tmr.txt": "99f1689f004ce977526f36ef00024f1b6f8ca2c1442eb663766eb07d0dd05b6a",
+    "jstris-v3.tmr.txt": "168c178fb957cd1e6c95f4a9db4715b807471bc220e825585d4864b755011e95",
+    "s2-v1.json": "b3c38a68105cf85eba1fe43670c046ed22c8cd860efbe2d4e8ca6863db4332f1",
+    "s2-v2.json": "fe07e5f5df3bd959023c2d4503cd3a89ce20d5dba9fdd76e97ace9df2a8c22b1",
+    "tgm-v1.jsonl": "8d5474a744eafbf6693f91defe7b0057b5834d2613d2a096fff901979e683054"
+  },
+  "games": {
+    "jstris": {
+      "source": "jstris-vs",
+      "source_sha256": "3008f0abfa66d264f4d90b93e18024f878c0dc60c1d3d1458641e62829f22bb1",
+      "decisions": [
+        {
+          "author": "Tetrisbot contributors",
+          "features": [
+            "move_info",
+            "randomizer"
+          ],
+          "name": "Tetrisbot",
+          "type": "info"
+        },
+        {
+          "type": "ready"
+        },
+        {
+          "move_info": {
+            "depth": 5,
+            "nodes": 6272
+          },
+          "moves": [
+            {
+              "location": {
+                "orientation": "north",
+                "type": "I",
+                "x": 4,
+                "y": 0
+              },
+              "spin": "none"
+            }
+          ],
+          "type": "suggestion"
+        },
+        {
+          "move_info": {
+            "depth": 6,
+            "nodes": 6472
+          },
+          "moves": [
+            {
+              "location": {
+                "orientation": "west",
+                "type": "J",
+                "x": 9,
+                "y": 1
+              },
+              "spin": "none"
+            }
+          ],
+          "type": "suggestion"
+        },
+        {
+          "moves": [],
+          "type": "suggestion"
+        },
+        {
+          "move_info": {
+            "bag_known": false,
+            "depth": 5,
+            "forecast": [
+              0,
+              0,
+              0
+            ],
+            "inputs": "SLLLH",
+            "nodes": 18741,
+            "spin": true,
+            "tactics": {
+              "cancel": 0,
+              "cover_blocked": false,
+              "cover_cancel": 0,
+              "dig_at": 0,
+              "doubles": [
+                0,
+                0
+              ],
+              "dug": 0,
+              "first_t": 0,
+              "four_wide": 0,
+              "longest": 0,
+              "net": 0,
+              "next_band_at": 0,
+              "pc_at": 0,
+              "pc_risk": 0,
+              "possible_rise": 0,
+              "prefix": 0,
+              "risen": 5,
+              "risk": 9,
+              "two_lock_burst": 0,
+              "wide_clears": 0
+            }
+          },
+          "moves": [
+            {
+              "location": {
+                "orientation": "north",
+                "type": "I",
+                "x": 1,
+                "y": 0
+              },
+              "spin": "none"
+            }
+          ],
+          "type": "suggestion"
+        }
+      ],
+      "traces": [
+        "ebc31b495ae6a24b9bea05c989dc1e67d315d9f9420635815ca0c14d14c81aff",
+        "eace00a3b72703e3fb3b090574b8d8c9562da826d9717b94a076b853ac1a1a21"
+      ]
+    },
+    "s2": {
+      "source": "tetrio-s2-vs",
+      "source_sha256": "a8b3b462bb87a087717634cf91b5e5e735e84d98be9f3ccd1fd65396e2c1e9e5",
+      "decisions": {
+        "alternatives": [
+          {
+            "cancelled": 0,
+            "center": 2,
+            "charge": 0,
+            "dig": 2,
+            "gain": 12,
+            "input": "SRC..................H",
+            "lines": 2,
+            "pressure": [
+              0,
+              0,
+              0
+            ],
+            "released": 0,
+            "score": 10,
+            "sent": 1
+          }
+        ],
+        "cadence_fitted": false,
+        "depth": 2,
+        "expanded": 340,
+        "expired": false,
+        "fallback": false,
+        "generated": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "input": "SRC..................H",
+        "kept": [
+          [
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            6
+          ]
+        ],
+        "planned_depth": 2,
+        "planned_width": 6,
+        "release_by_lines": [
+          0,
+          0,
+          0
+        ],
+        "reply_frames": null,
+        "retained_release_by_lines": [
+          0,
+          0,
+          0
+        ],
+        "selected": 0
+      },
+      "traces": [
+        "95a1b2138c1c9ca7efab38cad44d5442fdcf7808db99ae038d7c45c379a093c0",
+        "3734fa43325722f48eeebb0faf78113ae0545ad499cbb7d39a83df159717affc"
+      ]
+    },
+    "tgm": {
+      "source": "tgm-steam",
+      "source_sha256": "95c27a24880923907d0fd2ce25ed662f2088e47fb13f1b43a2a3f67812669470",
+      "decisions": [
+        {
+          "id": 1,
+          "result": {
+            "expected": {
+              "block": {
+                "piece": "O",
+                "turn": 0
+              },
+              "cells": [
+                [
+                  4,
+                  0
+                ],
+                [
+                  4,
+                  1
+                ],
+                [
+                  5,
+                  0
+                ],
+                [
+                  5,
+                  1
+                ]
+              ],
+              "frame": 46
+            },
+            "inputs": null,
+            "next": {
+              "down": [
+                "Right"
+              ],
+              "frame": 47
+            },
+            "status": "Match"
+          }
+        },
+        {
+          "id": 2,
+          "result": {
+            "expected": {
+              "block": {
+                "piece": "O",
+                "turn": 0
+              },
+              "cells": [
+                [
+                  5,
+                  0
+                ],
+                [
+                  5,
+                  1
+                ],
+                [
+                  6,
+                  0
+                ],
+                [
+                  6,
+                  1
+                ]
+              ],
+              "frame": 47
+            },
+            "inputs": null,
+            "next": null,
+            "status": "Mismatch"
+          }
+        },
+        {
+          "id": 3,
+          "result": {
+            "action": {
+              "hold": false,
+              "path": {
+                "entry": {
+                  "irs": 0,
+                  "x": 0
+                },
+                "inputs": [
+                  {
+                    "drop": "None",
+                    "turn": 0,
+                    "x": 0
+                  },
+                  {
+                    "drop": "Down",
+                    "turn": 0,
+                    "x": 0
+                  }
+                ]
+              }
+            },
+            "depth": 1,
+            "event": {
+              "attack": 0,
+              "block": {
+                "piece": "O",
+                "turn": 0
+              },
+              "consumed": 1,
+              "expired": false,
+              "lines": 0,
+              "lock": {
+                "active": 2,
+                "big": false,
+                "cells": [
+                  [
+                    4,
+                    0
+                  ],
+                  [
+                    4,
+                    1
+                  ],
+                  [
+                    5,
+                    0
+                  ],
+                  [
+                    5,
+                    1
+                  ]
+                ],
+                "charge": {
+                  "dir": 0,
+                  "ticks": 0
+                },
+                "extra": false,
+                "spin": "None"
+              },
+              "partial": 0,
+              "pikii": 0,
+              "raised": false,
+              "shaved": false,
+              "thawed": 0
+            },
+            "next": {
+              "down": [
+                "Down"
+              ],
+              "frame": 48
+            },
+            "nodes": 9,
+            "status": "Replanned",
+            "truncated": false
+          }
+        }
+      ],
+      "traces": [
+        "6b594fb5b84b40693757a975fdd29bea552d60cb4e45e756c1456e924e501591",
+        "a76eea3d5cf0c89d2c725c46957ceafceba2c82231ad645139eb139679c683b3"
+      ],
+      "requests_sha256": "e7bdc39907b15d611e7c289c71e77a940b6dd9065b5622e2a228a5cade58a882"
+    }
+  }
+}

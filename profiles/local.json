@@ -1,0 +1,42 @@
+{
+  "jstris": {
+    "beam": {
+      "name": "束搜索 vs 贪心", "players": ["beam", "greedy"], "pps": 2,
+      "search": {"width": 8, "depth": 2}
+    },
+    "greedy": {
+      "name": "贪心镜像", "players": ["greedy", "greedy"], "pps": 2
+    },
+    "cover": {
+      "name": "180° 防守 vs Spin", "players": ["spin-180-cover", "spin"], "pps": 3.25
+    }
+  },
+  "tetrio": {
+    "tactical": {
+      "name": "战术 vs Surge", "players": ["tactical", "surge"], "pps": 3.25,
+      "frames": 600, "search": {"width": 6, "depth": 2}
+    },
+    "allspin": {
+      "name": "全旋 vs Surge", "players": ["tactical:allspin", "surge"], "pps": 3.25,
+      "frames": 600, "search": {"width": 6, "depth": 2}
+    }
+  },
+  "tgm": {
+    "shiranui": {
+      "name": "SHIRANUI · 配对 BO3", "mode": "shiranui", "style": "ars", "policy": "target",
+      "opponent": "safe", "roundFrames": 600, "search": {"width": 6, "depth": 2}
+    },
+    "shirase": {
+      "name": "SHIRASE", "mode": "shirase", "style": "ars", "policy": "target",
+      "locks": 64, "search": {"width": 6, "depth": 2}
+    },
+    "ti-master": {
+      "name": "Ti MASTER", "mode": "ti-master", "style": "srs", "policy": "target",
+      "locks": 64, "search": {"width": 6, "depth": 2}
+    },
+    "ae-master": {
+      "name": "AE MASTER", "mode": "ae-master", "style": "ars", "policy": "target",
+      "locks": 64, "search": {"width": 6, "depth": 2}
+    }
+  }
+}

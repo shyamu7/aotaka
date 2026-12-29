@@ -1,0 +1,4 @@
+# Preserve byte-level fixture and report identities on CRLF checkouts.
+fixtures/* text eol=lf
+requests.jsonl text eol=lf
+reference.json text eol=lf

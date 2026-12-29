@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101625">
+    <title>Tetrisbot · 研究台</title>
+    <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap">
+        <a class="brand" href="#replay"><img src="/mark.svg" alt="" width="32" height="32"> Tetrisbot</a>
+        <nav aria-label="工作区">
+          <a href="#replay" aria-current="page">对局复盘</a>
+          <a href="#history">实验记录</a>
+          <a href="#compare">基准对比</a>
+          <a href="#engines">引擎配置</a>
+        </nav>
+        <div class="tools">
+          <span id="status" role="status">连接中</span>
+          <button id="refresh" aria-label="刷新实验记录" title="刷新实验记录" data-icon="refresh"></button>
+          <button id="settings" aria-label="偏好设置" title="偏好设置" data-icon="settings"></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="toolbar">
+        <div id="games" role="group" aria-label="游戏"></div>
+        <button id="new-run" class="primary" data-icon="plus" disabled>新建实验</button>
+      </div>
+      <div id="notice" role="alert" hidden></div>
+      <section id="workspace" aria-label="研究台">
+        <div class="empty" role="status">正在读取本地实验…</div>
+      </section>
+    </main>
+    <dialog id="experiment" aria-labelledby="experiment-title">
+      <form id="launch">
+        <header><h2 id="experiment-title">新建实验</h2>
+          <button type="button" data-icon="close" data-close aria-label="关闭"></button>
+        </header>
+        <fieldset>
+          <label>游戏<select name="game" required></select></label>
+          <label>实验配置<select name="profile" required></select></label>
+          <p id="description"></p>
+          <label>种子
+            <span class="seed"><input type="number" name="seed" min="0" max="2147483647" value="42" required>
+            <button type="button" data-icon="dice" id="random" aria-label="随机种子" title="随机种子"></button></span>
+          </label>
+          <p>由本机引擎运行，完成后自动打开回放。</p>
+        </fieldset>
+        <p id="launch-error" role="alert" hidden></p>
+        <footer><button type="button" data-close>取消</button>
+          <button class="primary" type="submit">运行实验</button>
+        </footer>
+      </form>
+    </dialog>
+    <dialog id="preferences" aria-labelledby="preferences-title">
+      <form method="dialog">
+        <header><h2 id="preferences-title">偏好设置</h2>
+          <button data-icon="close" aria-label="关闭"></button>
+        </header>
+        <label>打开回放时定位到
+          <select id="start"><option value="first">开局</option><option value="middle">中段</option><option value="last">末尾</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="grid">显示棋盘网格</label>
+        <p id="saved">当前游戏、播放速度、对比基准和偏好仅保存在本浏览器。</p>
+        <div class="shortcuts">
+          <span>播放或暂停 <kbd>Space</kbd></span>
+          <span>逐步回看 <b><kbd>←</kbd> <kbd>→</kbd></b></span>
+          <span>跳到首尾 <b><kbd>Home</kbd> <kbd>End</kbd></b></span>
+        </div>
+        <footer><button class="primary">完成</button></footer>
+      </form>
+    </dialog>
+    <noscript>请启用 JavaScript 以查看本地研究台。</noscript>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

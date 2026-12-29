@@ -1,0 +1,4 @@
+{"capture":{"source":"synthetic","build":27666943,"mode":"ae-master","style":"Ars","start_level":900,"vsync":true,"previews":6,"legacy":false,"diagonals":false,"no_hold":false,"device":"keyboard"}}
+{"id":"right-cold","direction":1,"start_x":4,"precharge":0,"x":[5,5,5,5,5,5,5,6,7,8]}
+{"id":"left-early","direction":-1,"start_x":4,"precharge":6,"x":[4,3,2,1,0]}
+{"id":"right-late","direction":1,"start_x":4,"precharge":5,"x":[4,4,5,null,7,8]}

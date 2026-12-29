@@ -6,6 +6,8 @@ import csv
 import json
 import numpy as np
 
+from replay_clock import synchronized
+
 
 def samples(paths, horizon=8):
     for path in paths:
@@ -14,7 +16,7 @@ def samples(paths, horizon=8):
                 if row["result"] not in ("W", "L", "D"):
                     continue
                 lines = (path / row["file"]).read_text().splitlines()
-                if lines[0].split()[2] != "0":
+                if not synchronized(lines[0]):
                     raise ValueError("requires synchronous games")
                 for side in (1, 2):
                     states = [

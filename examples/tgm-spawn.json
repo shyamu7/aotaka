@@ -1,0 +1,16 @@
+{
+  "position": {"level": 99, "style": "Ars", "board": [15,15,15,15,15,0,15,15,15,15]},
+  "visible": [{"piece": "O"}, {"piece": "I"}],
+  "action": {
+    "hold": true,
+    "path": {
+      "entry": {"x": 0, "irs": 0},
+      "inputs": [{"x": 0, "turn": 1, "drop": "Down"}]
+    }
+  },
+  "observed_spawn": {
+    "frame": 0,
+    "block": {"piece": "I", "turn": 0},
+    "cells": [[6,4],[3,4],[5,4],[4,4]]
+  }
+}

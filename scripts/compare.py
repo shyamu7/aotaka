@@ -4,7 +4,10 @@ import csv
 import json
 from pathlib import Path
 
-from bench import SCORE, SWAP, paired_score, summarize
+from bench import SCORE, SWAP, paired_score, parse_replay, summarize
+from replay_clock import replay_clock, rotation_mask
+
+HALF_TURN_STYLES = {"spin-180", "spin-180-gate", "spin-180-dig", "spin-180-cover"}
 
 
 def read_runs(paths):
@@ -13,14 +16,39 @@ def read_runs(paths):
     for path in paths:
         meta = json.loads((path / "run.json").read_text())
         hashes = meta["sha256"]
-        configs.add((hashes[meta["engine"]], hashes[meta["weights"]] if meta.get("weights") else None,
-                     meta["width"], meta["depth"],
-                     meta.get("style", "fixed"), meta.get("threads", 1),
-                     (hashes.get(meta["opponent"], meta["opponent"]), meta.get("budget_ms"), meta.get("pps", 2), meta.get("lab_against"))))
         with (path / "games.csv").open(newline="") as file:
             games = list(csv.DictReader(file))
         if len(games) != meta["pairs"] * 2:
             raise ValueError(f"Incomplete run in {path}")
+        # Matching requested PPS is insufficient: older builds rounded
+        # every interval, whereas the current arena rounds event times.
+        clocks = set()
+        for game in games:
+            if (game["result"] in SCORE or game["result"] == "F") and game.get("file"):
+                replay = path / game["file"]
+                observed = parse_replay(replay, int(game["seed"]))
+                for key, value in observed.items():
+                    if key.endswith("_app"):
+                        continue
+                    if game.get(key) not in (None, "", str(value)):
+                        raise ValueError(f"{key} differs from replay in {replay}")
+                with replay.open() as f:
+                    header = next(f)
+                    ns, phase = replay_clock(header)
+                    mask = int(meta.get("style") in HALF_TURN_STYLES) | (int(meta.get("lab_against") in HALF_TURN_STYLES) << 1)
+                    if rotation_mask(header) != mask:
+                        raise ValueError(f"Rotation permissions differ from styles in {replay}")
+                clocks.add((*ns, phase))
+        if len(clocks) > 1:
+            raise ValueError("Mixed replay clocks in one run")
+        clock = next(iter(clocks), None)
+        configs.add((hashes[meta["engine"]], hashes[meta["weights"]] if meta.get("weights") else None,
+                     meta["width"], meta["depth"],
+                     meta.get("style", "fixed"), meta.get("threads", 1),
+                     (hashes.get(meta["opponent"], meta["opponent"]), meta.get("budget_ms"),
+                      meta.get("pps", 2), meta.get("p2_pps") or meta.get("pps", 2),
+                      meta.get("lab_ms"), meta.get("lab_against"), meta.get("tbp_bag"),
+                      meta.get("threads", 1) if meta.get("lab_against") else None, clock)))
         for r in games:
             pair, leg = int(r["pair"]), int(r["leg"])
             if not meta["start"] <= pair < meta["start"] + meta["pairs"]:
@@ -44,7 +72,7 @@ def compare(before, after):
     a, opponent = read_runs(before)
     b, other = read_runs(after)
     if opponent != other or a.keys() != b.keys():
-        raise ValueError("Opponent binaries or seed sets differ")
+        raise ValueError("Opponent settings, TBP randomizer or seed sets differ")
     pairs = sorted({p for p, _ in a})
     matched = [p for p in pairs if all(rows[p, leg]["result"] in SCORE
                                       for rows in (a, b) for leg in (0, 1))]

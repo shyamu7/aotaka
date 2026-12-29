@@ -21,6 +21,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--engine", type=Path, default=Path("target/release/tetrisbot"))
     parser.add_argument("--weights", type=Path)
+    parser.add_argument("--style", help="use a named lab planner instead of the default search")
     parser.add_argument("--start", type=int, default=70000)
     parser.add_argument("--games", type=int, default=32)
     parser.add_argument("--locks", type=int, default=500)
@@ -34,7 +35,8 @@ if __name__ == "__main__":
         cmd.extend(["--weights", args.weights.resolve()])
 
     def run(seed):
-        return json.loads(invoke([*cmd, "solo", str(seed), str(args.locks)], 300))
+        policy = [args.style] if args.style else []
+        return json.loads(invoke([*cmd, "solo", str(seed), str(args.locks), *policy], 300))
 
     with args.out.open("x") as dst, ThreadPoolExecutor(args.jobs) as pool:
         runs = list(pool.map(run, range(args.start, args.start + args.games)))

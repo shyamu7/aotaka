@@ -15,13 +15,27 @@ header{height:clamp(64px,10vh,96px);border-bottom:1px solid var(--line)}
 .brand small{font:12px var(--mono);color:var(--muted);letter-spacing:0}
 button{cursor:pointer;border:0;color:inherit;background:none;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:8px;transition:.16s}
 button:hover{background:#ffffff14}button:focus-visible{outline:2px solid white}button:disabled{opacity:.6;cursor:wait}
-#setup{display:flex;align-items:center;gap:10px;font-size:13px}
-#setup input{display:inline-block;width:64px;height:34px;padding:5px;cursor:text;color:inherit;background:#152732;border:1px solid #49606d;border-radius:6px}
-#setup[hidden]{display:none}
+.match-settings,.seat,.seat label,#setup{display:flex;align-items:center;gap:10px;font-size:13px}
+select,input[type=number]{display:inline-block;height:34px;padding:5px;color:inherit;background:#152732;border:1px solid #49606d;border-radius:6px;font:13px var(--mono)}
+input[type=number]{width:80px;cursor:text}
+select{cursor:pointer}
+#lab{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.seat b{color:var(--a);font:700 14px var(--mono)}
+.seat:last-child b{color:var(--b)}
+.seat select{width:135px}
+#compare:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;justify-content:center;font-size:12px}
+#compare button{background:#182434;color:#b9c7db;border:1px solid #2b4052;padding:8px 10px}
+#compare button:hover{border-color:var(--a)}
+#compare button[aria-pressed=true]{background:#0e3733;border-color:var(--a);color:var(--a)}
+#compare b{font-weight:600;margin-right:auto}
+#setup[hidden],#lab[hidden],#mode[hidden]{display:none}
+#mode{max-width:clamp(100px,14vw,155px);text-overflow:ellipsis}
+.stamp a{font:12px sans-serif;color:var(--a)}
 #new{background:var(--a);padding:10px 16px;color:#072722;font-weight:650}
 #new:hover{background:#96ffe8}
 svg{width:18px;height:18px;vertical-align:middle} .brand svg{width:32px;height:32px}
 .sub{color:var(--muted);font-size:12px;gap:10px;display:flex;align-items:center}
+#pps{overflow-wrap:anywhere}
 .tag{font:600 11px var(--mono);letter-spacing:1px;color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,transparent);padding:5px 8px;border-radius:5px}
 .arena{display:grid;grid-template-columns:1fr minmax(198px,25%) 1fr;gap:clamp(14px,3.3vw,50px);margin:clamp(18px,3.6vh,42px) auto;align-items:center}
 .team{--tone:var(--a);min-width:0}
@@ -47,11 +61,17 @@ svg{width:18px;height:18px;vertical-align:middle} .brand svg{width:32px;height:3
 #status:before{content:"";width:7px;height:7px;background:var(--a);border-radius:50%;box-shadow:0 0 10px #53ebcb80}
 #clock{font:700 clamp(34px,4vw,50px) var(--mono);letter-spacing:-2.5px;line-height:1.3}
 .meta{overflow-wrap:anywhere;font:12px var(--mono);color:var(--muted)}
+.stamp{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+#details,#closeDetails{padding:7px 10px;border:1px solid #354962;background:#182639;color:#deedfa;font-size:12px;white-space:nowrap}
+#details:hover,#closeDetails:hover{border-color:var(--a)}
+kbd{font:11px var(--mono);color:#b4c5dc}
 .duel{display:flex;align-items:center;gap:12px;font:900 italic 21px Arial;color:#7e8aa4}
 .duel:before,.duel:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,var(--a))}
 .duel:after{background:linear-gradient(90deg,var(--b),transparent)}
-.stat{font:600 clamp(16px,1.7vw,20px) var(--mono);padding:clamp(5px,1vh,12px) 0;border-bottom:1px solid #28334599}
-.stat b:first-child{color:var(--a)}.stat b:last-child{color:var(--b)}.stat span{font:12px sans-serif;color:#aab7cd}
+.stat{font:600 clamp(15px,1.6vw,19px) var(--mono);padding:clamp(3px,.6vh,7px) 0;border-bottom:1px solid #28334599}
+.stat small{display:block;font:11px var(--mono);margin-top:2px;color:var(--muted)}
+.stat b:first-child{color:var(--a)}.stat b:last-child{color:var(--b)}.stat span{font:12px sans-serif;color:#aab7cd;white-space:nowrap}
+.stat abbr{cursor:help;text-decoration:none}
 .stat:first-child b{font-size:1.6em;letter-spacing:-1.5px}
 .stat b{width:39%;text-align:left}.stat b:last-child{text-align:right}
 .graph{text-align:left}.graph .row{font-size:12px;color:#bac6d8}
@@ -59,6 +79,17 @@ svg{width:18px;height:18px;vertical-align:middle} .brand svg{width:32px;height:3
 .player{padding:14px 20px 12px;background:#121a28;border:1px solid var(--line);border-radius:14px}
 .controls{gap:10px;margin-top:8px}
 .controls button{height:34px;min-width:34px}
+.jumps{display:flex;align-items:center;margin-left:auto;gap:6px;font-size:12px;color:var(--muted)}
+.jumps select{height:30px;font:12px sans-serif;color:#dce9f7}
+.jumps button{background:#102b30;color:var(--a);height:30px;padding:0 10px;font:600 12px var(--mono)}
+#dry2{background:#32252a;color:var(--b)}
+.jumps button:hover:enabled{filter:brightness(1.3)}
+.jumps button:disabled{opacity:.65;cursor:default}
+#motion:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:9px;padding-top:8px;border-top:1px solid var(--line);gap:8px;font-size:12px;color:#c6d5e8;line-height:1.6;scroll-margin-bottom:12px}
+#motion div{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:0 9px}
+#rotate1{color:var(--a)}#rotate2{color:var(--b)}
+#motion b{font-weight:600;overflow-wrap:anywhere}
+#effect{white-space:pre-line;text-align:center;color:#deedfa;font-size:12px;line-height:1.7;margin-top:7px;scroll-margin-bottom:12px}
 #play{background:#e9f0fb;color:#101725;border-radius:50%;width:36px;height:36px}
 #play svg{width:20px;height:20px}
 .speeds{margin-left:auto;background:#0a101b;padding:3px;border-radius:9px}
@@ -67,26 +98,143 @@ svg{width:18px;height:18px;vertical-align:middle} .brand svg{width:32px;height:3
 input{width:100%;margin:0;accent-color:var(--a);cursor:pointer;display:block;height:17px}
 #pos{font:12px var(--mono);color:#a6b4cb}#note{color:var(--muted);font-size:12px}
 footer{display:flex;justify-content:space-between;margin-top:14px;font-size:12px;color:var(--muted)}
-@media(max-width:830px){
-:root{--cell:min(3.15vw,2.5vh)}.arena{grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}.middle{grid-area:2/1/3/3;display:grid;grid-template-columns:28% 1fr;align-items:center}.graph,.duel,.sub,#note,.tag,.brand small{display:none}.person b{font-size:16px}.person{margin-bottom:9px;gap:6px}.avatar{width:26px;height:26px}.field{gap:6px}.stat{font-size:14px;padding:3px 0}.stat:first-child b{font-size:16px}.stat span{font-size:11px;white-space:nowrap}.caption{font-size:9px}.box{padding:4px 0}.aux{gap:4px}.garbage{font-size:12px}.garbage small{font-size:10px}.player{padding:9px}.controls{gap:2px}.speeds button{padding:0 4px;min-width:28px;font-size:11px}#pos{font-size:10px}#clock{font-size:26px}.meta{font-size:10px}footer{font-size:10px}.brand{font-size:19px}#new{padding:8px 12px}}
-@media(max-width:830px){
- .sub{display:flex;gap:4px}.sub .desktop{display:none}
+dialog{width:min(960px,96vw);max-width:none;max-height:94vh;max-height:94dvh;padding:0;border:1px solid #33455c;background:#101925;color:#ebf2fc;border-radius:15px;box-shadow:0 18px 72px #0009}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#050914c9}
+#motion button,.route-close{padding:4px 9px;border:1px solid #354962;background:#182639;color:#deedfa;font-size:12px;white-space:nowrap}
+#motion button:hover,.route-close:hover{border-color:var(--a)}
+#motion button[hidden]{display:none}
+#routeTitle{font-size:16px;margin:0}
+#routeNote{font-size:13px;line-height:1.65;color:var(--a);margin:7px 0 0}
+#routeSteps{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:0 0 12px}
+#routeSteps section{flex:1 0 102px;max-width:140px;padding:8px;background:#182639;border-radius:8px;text-align:center;font-size:12px}
+#routeSteps canvas{display:block;width:100%;margin:6px 0;background:#0a101b}
+#routeSteps small{font:11px var(--mono);color:#b5c5d9}
+#routeSteps .turn{color:var(--a)}
+#routeSteps .half{color:#f9d37b;box-shadow:inset 0 0 0 1px #f9d37b88}
+.flow-head{padding:16px 20px 12px;border-bottom:1px solid var(--line)}
+.flow-head .row{gap:12px}
+#flowTitle{font-size:18px;margin:0}
+#cutoff{margin-right:auto;font-size:13px;font-variant-numeric:tabular-nums;color:#b5c5d9}
+.flow-key{display:flex;gap:20px;margin-top:8px;font-weight:600;font-size:13px;overflow-wrap:anywhere}
+.flow-key span:first-child,#flow td span:first-of-type{color:var(--a)}
+.flow-key span:last-child,#flow td span:last-child{color:var(--b)}
+.flow-body{padding:12px 20px 16px;overflow:auto;overscroll-behavior:contain}
+.flow-body:focus-visible{outline:2px solid var(--a);outline-offset:-3px}
+.flow-body p{font-size:12px;line-height:1.7;color:#b5c5d9;margin:0}
+.flow-body p span{display:inline-block}
+#flow{border-collapse:collapse;table-layout:fixed;width:100%;margin:12px 0;font-size:13px;text-align:center}
+#flow th,#flow td{padding:12px 0;border-bottom:1px solid var(--line)}
+#flow th{font-weight:500}
+#flow thead{background:#182639;color:#b5c5d9}
+#flow tbody th{text-align:left;padding-left:8px}
+#flow tbody tr:first-child{background:#1e2e41;font-weight:700}
+#flow tbody tr:hover{background:#233348}
+#flow td span{display:inline-block;width:50%;padding-right:6px;font-family:var(--mono);text-align:right}
+#flow td span+span{padding:0 0 0 6px;text-align:left;border-left:1px solid #35455c}
+#flow td.large span{font:11px Arial,sans-serif;font-variant-numeric:tabular-nums;padding-right:2px}
+#flow td.large span+span{padding:0 0 0 2px}
+#flow td small{display:none}
+#flow td i{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#flowMissing{color:#f1c581;margin-top:5px}
+@media(min-width:831px) and (max-height:930px){
+ header{height:64px}
+ .arena{margin:14px auto}
+ .middle{gap:6px}
+ .stat{padding:3px 0;font-size:17px}
+ .duel{display:none}
+ #clock{font-size:36px}
+ #chart{height:7vh;margin-top:4px}
+ .player{padding:9px 16px}
 }
-@media(max-width:560px){
+@media(min-width:831px) and (max-height:750px){
+ .graph{display:none}
+ .arena{margin:10px auto}
+}
+@media(max-width:830px){
+ kbd{display:none}
+ #details{padding:7px 8px}
+ .flow-head,.flow-body{padding:10px}
+ .flow-head .row{gap:6px}
+ #flowTitle{font-size:16px}
+ #cutoff,.flow-key{font-size:12px}
+ #flow,#flow tbody{display:block}
+ #flow thead{display:none}
+ #flow tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#172335;border-radius:9px;margin-top:8px}
+ #flow tbody th,#flow td{padding:7px 0;border:0;text-align:center;align-self:center}
+ #flow td small{display:block;color:#b5c5d9;font:11px sans-serif;margin-bottom:3px}
+ #flow td:nth-child(n+4){border-top:1px solid #27374a}
+ #flow td span{font-size:12px}
+:root{--cell:min(3.15vw,2.5vh)}.arena{grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}.middle{grid-area:2/1/3/3;display:grid;grid-template-columns:28% 1fr;align-items:center}.graph,.duel,.sub,#note,.tag,.brand small{display:none}.person b{font-size:16px}.person{margin-bottom:9px;gap:6px}.avatar{width:26px;height:26px}.field{gap:6px}.stat{font-size:14px;padding:3px 0}.stat:first-child b{font-size:16px}.stat span{font-size:11px;white-space:nowrap}.caption{font-size:9px}.box{padding:4px 0}.aux{gap:4px}.garbage{font-size:12px}.garbage small{font-size:10px}.player{padding:9px}.controls{gap:2px}.speeds button{padding:0 4px;min-width:28px;font-size:11px}#pos{font-size:10px}#clock{font-size:26px}.meta{font-size:10px}footer{font-size:10px}.brand{font-size:19px}#new{padding:8px 12px}}
+@media(max-width:1040px){
+ .sub{display:flex;gap:4px}.desktop{display:none}
+}
+@media(max-width:760px){
  header{height:auto;display:grid;grid-template-columns:1fr auto;gap:10px;padding:14px 0}
- .sub{justify-content:flex-end}.match-settings{grid-column:1/-1;justify-content:space-between}
- #new{white-space:nowrap}#setup input{width:78px}
+ #mode{max-width:calc(100% - 194px);font-size:12px}
+ .sub{justify-content:flex-end}.match-settings{grid-column:1/-1;justify-content:space-between;gap:5px}
+ #new{white-space:nowrap}
+ #lab{gap:8px;flex-wrap:wrap}
+ .seat{flex:1;justify-content:space-between}
+ .seat label,.seat,#setup{gap:5px}
+ .controls{flex-wrap:wrap}
+ .jumps{order:1;width:100%;margin-top:5px;justify-content:center}
+ #motion:not([hidden]){grid-template-columns:1fr;gap:4px}
+ #motion div{justify-content:flex-start}
+ #compare b{width:100%;text-align:center}
+ #compare button[aria-pressed]{flex:1 1 42%;line-height:1.6;padding:5px}
+}
+@media(max-width:410px){
+ #new svg,#setup span{display:none}
+ #effect{font-size:11px}
+ .jumps{flex-wrap:wrap;gap:4px}
+ .jumps button{padding:0 6px}
+ #pos{flex:1 1 0;min-width:0;font-size:9px;text-align:center}
+ .speeds button{padding:0 2px;min-width:26px}
 }
 </style>
 <main>
 <header><div class="brand"><svg viewBox="0 0 32 32" fill="#53ebcb"><path d="M1 4h9v9H1zm11 0h9v9h-9zm11 0h9v9h-9zM12 15h9v9h-9z"/><path fill="#90a2bc" d="M1 20h7v7H1zm23 0h7v7h-7z"/></svg>TETRISBOT <small id="version"></small></div>
 <div class="sub"><span class="desktop">双人观战　 /　 本地引擎　 /　</span> 本局 <span id="pps">2</span> PPS</div>
-<div class="match-settings" style="display:flex;gap:12px"><label id="setup">下局 PPS <input id="rate" type="number" min="0.005555555555555556" max="1000" step="any" required value="2"></label>
+<div class="match-settings">
+<select id="mode" aria-label="对局模式">
+ <option value="cc">Cold Clear</option><option value="lab">双策略实验</option>
+ <optgroup label="计时对 Cold Clear · 最多 25 ms">
+  <option value="cc:spin">spin 对 CC</option><option value="cc:tdpc">tdpc 对 CC</option>
+  <option value="cc:tactics">tactics 对 CC</option><option value="cc:power">power 对 CC</option>
+  <option value="cc:chain">chain 对 CC</option>
+ </optgroup>
+</select>
+<label id="setup"><span>下局</span>PPS <input id="rate" type="number" min="0.005555555555555556" max="1000" step="any" required value="2"></label>
 <button id="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>新对局</button></div></header>
+<div id="lab" hidden>
+ <div class="seat">
+  <label><b>P1</b><select id="style1" aria-label="P1 策略"></select></label>
+  <label>PPS <input id="rate1" aria-label="P1 PPS" type="number" min="0.005555555555555556" max="1000" step="any" required></label>
+ </div>
+ <span class="meta desktop">下局设置 · 生成限时 <!--TIMEOUT-->60 秒</span>
+ <div class="seat">
+  <label><b>P2</b><select id="style2" aria-label="P2 策略"></select></label>
+  <label>PPS <input id="rate2" aria-label="P2 PPS" type="number" min="0.005555555555555556" max="1000" step="any" required></label>
+ </div>
+</div>
+<div id="compare" hidden>
+ <b id="forkTitle"></b>
+ <button id="gameA" aria-pressed="true" aria-keyshortcuts="A"></button>
+ <button id="gameB" aria-pressed="false" aria-keyshortcuts="B"></button>
+ <button id="first">首处分歧</button>
+ <button id="last">窗口末</button>
+ <button id="finish">终局</button>
+</div>
 <div class="arena">
 <section class="team" id="left"></section>
 <section class="middle">
-<div><div id="status" aria-live="polite"></div><div id="clock"></div><div class="meta" id="seed"></div></div>
+<div><div id="status" aria-live="polite"></div><div id="clock"></div>
+ <div class="stamp"><span class="meta" id="seed"></span>
+  <button id="details" aria-haspopup="dialog" aria-keyshortcuts="D" title="暂停查看消行明细（D）">消行明细 <kbd aria-hidden="true">D</kbd></button>
+  <!--ATLAS-->
+ </div>
+</div>
 <div class="duel">VS</div><div id="stats"></div>
 <div class="graph"><div class="row">累计攻击<span class="caption">ATTACK</span></div><canvas id="chart"></canvas></div>
 </section>
@@ -98,20 +246,58 @@ footer{display:flex;justify-content:space-between;margin-top:14px;font-size:12px
 <button id="prev" title="上一步 ←" aria-label="上一步"></button>
 <button id="play" aria-label="暂停"></button>
 <button id="next" title="下一步 →" aria-label="下一步"></button>
-<span id="pos"></span><div class="speeds"></div>
-</div></div>
-<footer><span id="note">空格 播放 / 暂停　　← → 逐块查看</span><span>7-BAG　·　10 × 20　·　落块回放</span></footer>
+<span id="pos"></span>
+<div class="jumps">
+ <select id="filter" aria-label="复查动作"></select>
+ <button id="dry1" aria-keyshortcuts="1">P1 ›</button>
+ <button id="dry2" aria-keyshortcuts="2">P2 ›</button>
+</div>
+<div class="speeds"></div>
+</div>
+<div id="motion" role="status" hidden>
+ <div><b id="rotate1"></b><button id="route1" hidden>分解 P1</button><span id="impact1"></span></div>
+ <div><b id="rotate2"></b><button id="route2" hidden>分解 P2</button><span id="impact2"></span></div>
+</div>
+<div id="effect" role="status" hidden></div>
+</div>
+<footer><span id="note">空格 播放 / 暂停　　← → 逐块查看　　1 / 2 按筛选定位 P1 / P2　　T 定位 P1 下个 T</span><span>7-BAG　·　10 × 20　·　落块回放</span></footer>
 </main>
+<dialog id="route" aria-labelledby="routeTitle">
+ <div class="flow-head">
+  <div class="row"><h2 id="routeTitle"></h2><button class="route-close" id="closeRoute" autofocus>关闭 <kbd aria-hidden="true">Esc</kbd></button></div>
+  <p id="routeNote"></p>
+ </div>
+ <div class="flow-body" tabindex="0" role="region" aria-label="逐步落点">
+  <div id="routeSteps"></div>
+  <p>按落块前的盘面展示。连续平移和软降合并计格，旋转保留每次朝向变化。踢墙测试从原位计为第 1 次。播放只示意动作顺序，回放没有逐键时间。</p>
+ </div>
+</dialog>
+<dialog id="breakdown" aria-labelledby="flowTitle">
+ <div class="flow-head">
+  <div class="row"><h2 id="flowTitle">消行明细</h2><span id="cutoff"></span><button id="closeDetails" autofocus>关闭 <kbd aria-hidden="true">Esc</kbd></button></div>
+  <div class="flow-key"><span id="flowP1"></span><span id="flowP2"></span></div>
+ </div>
+ <div class="flow-body" id="flowBody" tabindex="0" role="region" aria-label="双方消行与攻击去向">
+  <p><span>原攻 = 本方抵消 + 净送。</span> <span>净送 = 被对方抵消 + 对方实涨 + 待结算。</span></p>
+  <p id="flowMissing" hidden>— 表示回放记录不足，无法追溯。</p>
+  <table id="flow" aria-label="按消行类型比较 P1 和 P2"></table>
+  <p>每次消行只计一类，全消优先，T 旋含 Mini。来袭按先后顺序结算，待结算指此刻仍在对方队列中的行数。</p>
+ </div>
+</dialog>
 <script>
 'use strict';
 let match=/*MATCH_DATA*/null;
+const styles=/*LAB_STYLES*/[];
+const review=match.games?match:null;
+if(review)match=review.games[0];
+const offline=location.protocol==='file:'||!!review;
 const $=id=>document.getElementById(id), colors={I:'#52d9ef',O:'#ffd462',T:'#b390ff',J:'#548cfc',L:'#ff9b52',S:'#70e69d',Z:'#fa6384',G:'#576780'};
 const forms={I:'00001111',O:'01100110',T:'01001110',S:'01101100',Z:'11000110',J:'10001110',L:'00101110'};
 
 const teams=['left','right'].map((id,i)=>{
  const el=$(id);
  el.innerHTML='<div class="person"><div class="avatar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="'+(i?'M3 3h3v3H3zm15 0h3v3h-3zM6 6h3v3H6zm9 0h3v3h-3zM3 9h18v9h-3v3h-3v-3H9v3H6v-3H3zM0 12h3v6H0zm21 0h3v6h-3z':'M10 2h4v4h-4zM4 7h16v12H4zM1 10h2v6H1zm20 0h2v6h-2zM7 20h3v2H7zm7 0h3v2h-3z')+'"/><path fill="#111927" d="M7 11h3v4H7zm7 0h3v4h-3z"/></svg></div><b>'+(i?'Cold Clear':'Tetrisbot')+'</b><div class="tag">P'+(i+1)+'</div></div><div class="field"><div class="aux"><div class="box hold"><div class="caption">HOLD</div><canvas class="preview"></canvas></div><div class="box next"><div class="caption">NEXT</div>'+('<canvas class="preview"></canvas>'.repeat(5))+'</div><div class="box garbage"><small>待收</small><strong></strong></div></div><div class="well"><canvas class="board" width="300" height="600"></canvas><span></span></div></div>';
- return {board:el.querySelector('.board'),previews:[...el.querySelectorAll('.preview')],text:el.querySelector('.well span'),pending:el.querySelector('strong')};
+ return {name:el.querySelector('.person b'),board:el.querySelector('.board'),previews:[...el.querySelectorAll('.preview')],text:el.querySelector('.well span'),pending:el.querySelector('strong')};
 });
 function block(c,x,y,k,size,ghost=false){
  c.fillStyle=colors[k];c.strokeStyle=colors[k];c.lineWidth=1.8;
@@ -121,30 +307,70 @@ function block(c,x,y,k,size,ghost=false){
  c.fillStyle='#05162d33';c.fillRect(x+2,y+size-5,size-4,4);
 }
 function preview(el,k){
+ if(el.drawn && el.piece===k)return;
+ el.drawn=true;el.piece=k;
  el.width=160;el.height=96;if(!k)return;
  const c=el.getContext('2d');
  [...forms[k]].forEach((v,j)=>{if(v==='1')block(c,8+j%4*36+(k==='I'||k==='O'?0:18),12+Math.floor(j/4)*36-(k==='I'?18:0),k,36)});
+}
+function previewSlots(p,upcoming){
+ if(upcoming?.move?.action?.startsWith('S')){
+  // Hold has already been exchanged while this piece is moving. After
+  // an empty Hold the visible queue also advances one extra piece.
+  return [p.queue[0],...upcoming.queue.slice(0,5)];
+ }
+ return [p.hold,...p.queue.slice(1,6)];
+}
+// Advance through referee poses. A grouped translation traces a straight
+// line of legal cells. Never interpolate a rotation through an obstruction.
+function activeCells(steps,phase){
+ const end=steps.length-1,pos=Math.max(0,Math.min(phase,1))*end;
+ const index=Math.floor(pos),from=steps[index][3];
+ if(index===end)return from;
+ const [key,,,to]=steps[index+1],t=pos-index;
+ if('ACF'.includes(key))return t<.5?from:to;
+ const dx=Math.round((to[0][0]-from[0][0])*t);
+ const dy=Math.round((to[0][1]-from[0][1])*t);
+ return from.map(([x,y])=>[x+dx,y+dy]);
 }
 function drawBoard(i,f,upcoming,phase){
  const team=teams[i],c=team.board.getContext('2d');
  c.clearRect(0,0,300,600);c.fillStyle='#151e2d';
  for(let j=1;j<20;j++){c.fillRect(0,j*30,300,1);if(j<10)c.fillRect(j*30,0,1,600)}
  [...f.board.slice(0,200)].forEach((k,j)=>{if(k!=='.')block(c,(j%10)*30,(19-Math.floor(j/10))*30,k,30)});
- if(upcoming){
-  const {cells,piece}=upcoming.move;
-  const top=Math.max(...cells.map(p=>p[1]));
-  const travel=Math.max(0,19-top)*Math.pow(1-phase,1.7);
+ if(upcoming?.move){
+  const {cells,piece,steps}=upcoming.move;
   for(const [x,y] of cells)block(c,x*30,(19-y)*30,piece,30,true);
-  for(const [x,y] of cells)block(c,x*30,(19-y-travel)*30,piece,30);
+  if(steps?.length)for(const [x,y] of activeCells(steps,phase))block(c,x*30,(19-y)*30,piece,30);
  }
 }
 const svg=d=>'<svg viewBox="0 0 24 24" fill="currentColor"><path d="'+d+'"/></svg>';
 $('prev').innerHTML=svg('M5 5h2v14H5zm3 7 11-7v14z');
 $('next').innerHTML=svg('M17 5h2v14h-2zM5 5l11 7-11 7z');
+// Time is simulated milliseconds. A frame may advance just one seat.
 let time=0,last=0,speed=1,playing=false,frame=-1,busy=false;
+let comparingEnds=false;
+let times,locks,names,jumps;
 const end=()=>match.frames.length-1;
-const period=()=>match.period||500;
-const fmt=n=>String(Math.floor(n*period()/60000)).padStart(2,'0')+':'+String(Math.floor(n*period()/1000)%60).padStart(2,'0');
+const duration=()=>times[end()];
+const fmt=ms=>String(Math.floor(ms/60000)).padStart(2,'0')+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+function frameAt(ms){
+ let lo=0,hi=end();
+ while(lo<hi){
+  const mid=Math.ceil((lo+hi)/2);
+  if(times[mid]<=ms)lo=mid;else hi=mid-1;
+ }
+ return lo;
+}
+function pps(ms){
+ // Recover a short input that maps back to the recorded nanosecond period.
+ const rate=1000/ms;
+ for(let digits=0;digits<=12;digits++){
+  const value=+rate.toFixed(digits);
+  if(value>=1/180 && Math.round(1e9/value)===Math.round(ms*1e6))return value;
+ }
+ return rate;
+}
 function chart(n){
  const canvas=$('chart'); canvas.width=520;canvas.height=180;
  const c=canvas.getContext('2d'), high=Math.max(12,...match.frames[n].map(s=>s.attack));
@@ -153,56 +379,436 @@ function chart(n){
  c.setLineDash([]);
  for(let i=0;i<2;i++){
   c.strokeStyle=i?'#ff9674':'#53ebcb';c.lineWidth=4;c.beginPath();
-  for(let j=0;j<=n;j++)c.lineTo(j*517/Math.max(n,12),170-160*match.frames[j][i].attack/high);
+  const point=j=>c.lineTo(times[j]*517/Math.max(times[n],1),170-160*match.frames[j][i].attack/high);
+  for(let j=0;j<n;j+=Math.ceil(n/520))point(j);
+  point(n);
   c.stroke();
  }
 }
-function label(n,i){
- for(let j=n;j>0 && j>n-3;j--){
-  const m=match.frames[j][i].move;if(!m.lines)continue;
-  return (m.pc?'PERFECT CLEAR':m.spin==='Full'?['','T-SPIN','T-SPIN ×2','T-SPIN ×3'][m.lines]:['','SINGLE','DOUBLE','TRIPLE','QUAD'][m.lines])+(m.attack?' +'+m.attack:'');
+function label(count,i,span=3){
+ for(let j=count;j>0 && j>count-span;j--){
+  const m=match.frames[locks[i][j]][i].move;if(!m.lines)continue;
+  const spin=m.spin==='Mini'?'T-MINI':m.spin==='Full'?'T-SPIN':'';
+  const type=spin?spin+(m.lines>1?' ×'+m.lines:''):['','SINGLE','DOUBLE','TRIPLE','QUAD'][m.lines];
+  return (m.pc?'PERFECT CLEAR':type)+(m.attack?' +'+m.attack:'');
  }
  return '';
 }
+function stats(pair,ms){
+ const spinRate=(s,k)=>s.totalT?'<abbr title="'+s[k]+' / '+s.totalT+' 个已锁定的 T">'+(100*s[k]/s.totalT).toFixed(1)+'%</abbr>':'—';
+ const singleRate=s=>(s.clears?(100*s.singles/s.clears).toFixed(1)+'%':'—')+
+  '<small>'+s.singles+' / '+s.clears+'</small>';
+ const rows=[
+  ['攻击',s=>Number(s.attack)],
+  ['净发送',s=>Number(s.sent)],
+  ['APP',s=>(s.attack/(s.locks||1)).toFixed(3),'每块原始攻击'],
+  ['攻击/行',s=>s.lines?(s.attack/s.lines).toFixed(3):'—','累计原始攻击除以消除的总行数'],
+  ['APM',s=>(s.attack*60000/(ms||1)).toFixed(1),'每模拟分钟原始攻击'],
+  ['净送/块',s=>(s.sent/(s.locks||1)).toFixed(3),'抵消后的净发送量除以落块数'],
+  ['单消率',singleRate,'单消手数 / 全部消行手数，包含旋转和全消'],
+  ['零攻单消',s=>s.dry,'没有原始攻击的普通单消，排除旋转和全消'],
+  ['T 旋消率',s=>spinRate(s,'spins'),'含 Mini 的 T 旋消次数除以已锁定 T 数'],
+  ['T 双/三消',s=>spinRate(s,'multi'),'完整 T 双消和三消次数除以已锁定 T 数'],
+  ['落块',s=>Number(s.locks)]
+ ];
+ $('stats').innerHTML=rows.map(([name,value,hint])=>
+  '<div class="row stat" title="'+(hint||name)+'"><b>'+value(pair[0])+'</b><span>'+name+'</span><b>'+value(pair[1])+'</b></div>'
+ ).join('');
+}
+// Same exclusive groups and FIFO attribution as scripts/jstris_packets.py.
+const clearTypes={single:'普通单消',double_triple:'普通双 / 三消',quad:'四消',
+ spin_single:'T 旋单消',spin_multi:'T 旋多行',pc:'全消',unknown:'类型未知'};
+const flowFields={clears:'次数',lines:'行数',attack:'原攻',cancelled:'本方抵消',
+ sent:'净送',defended:'被对方抵消',landed:'对方实涨',unresolved:'待结算'};
+function clearType(m){
+ if(m.pc===true)return 'pc';
+ if(m.pc!==false || !['None','Full','Mini'].includes(m.spin))return 'unknown';
+ if(m.spin!=='None')return m.lines===1?'spin_single':'spin_multi';
+ return m.lines===1?'single':m.lines===4?'quad':'double_triple';
+}
+function clearBreakdown(frames,through){
+ const fields=Object.keys(flowFields);
+ const empty=()=>Object.fromEntries(fields.map(k=>[k,0]));
+ const sides=[0,1].map(()=>Object.fromEntries(Object.keys(clearTypes).map(k=>[k,empty()])));
+ // Keep a queue per sender. Each packet credits the originating clear,
+ // even if the opponent spends it over several separate locks.
+ const queues=[[],[]],head=[0,0],known=[true,true];
+ const amount=n=>Number.isSafeInteger(n) && n>=0?n:NaN;
+ function spend(sender,n,field){
+  if(!Number.isSafeInteger(n) || n<0)known[sender]=false;
+  while(known[sender] && n>0){
+   const packet=queues[sender][head[sender]];
+   if(!packet){known[sender]=false;break}
+   const used=Math.min(n,packet.left);
+   packet.row[field]+=used;
+   packet.left-=used;n-=used;
+   if(!packet.left)head[sender]++;
+  }
+ }
+ for(let j=1;j<=through;j++){
+  // Both players resolve old packets before either new send becomes available.
+  frames[j].forEach(({move:m},i)=>{
+   if(!m)return;
+   spend(1-i,amount(m.attack)-amount(m.sent),'defended');
+   spend(1-i,amount(m.rise),'landed');
+  });
+  frames[j].forEach(({move:m},i)=>{
+   if(!m?.lines)return;
+   const row=sides[i][clearType(m)],attack=amount(m.attack),sent=amount(m.sent);
+   row.clears++;row.lines+=m.lines;row.attack+=attack;
+   row.cancelled+=attack-sent;row.sent+=sent;
+   if(!Number.isFinite(sent))known[i]=false;
+   else if(sent)queues[i].push({row,left:sent});
+  });
+ }
+ sides.forEach((side,i)=>{
+  const total=empty();
+  for(const row of Object.values(side)){
+   // Missing rise data breaks FIFO attribution, but the original attack
+   // and net send on a clearing move are still useful in older demos.
+   if(!known[i] && row.sent!==0)row.landed=row.defended=NaN;
+   row.unresolved=row.sent-row.defended-row.landed;
+   for(const field of fields)total[field]+=row[field];
+  }
+  side.total=total;
+ });
+ return sides;
+}
+function showBreakdown(){
+ if(busy || $('breakdown').open)return;
+ if(playing)seek(time);
+ // Only scan on demand, and only through the current frame of the active game.
+ const sides=clearBreakdown(match.frames,frame);
+ const leg=review?(match===review.games[0]?'A · ':'B · '):'';
+ $('cutoff').textContent=leg+'截至 '+fmt(time)+'.'+String(Math.floor(time)%1000).padStart(3,'0');
+ names.forEach((name,i)=>$('flowP'+(i+1)).textContent=(i?'右 P2':'左 P1')+' · '+name);
+ const fields=Object.entries(flowFields),types={total:'合计',...clearTypes};
+ if(!sides.some(s=>s.unknown.clears))delete types.unknown;
+ let missing=false;
+ const heading='<tr><th scope="col">消行类型</th>'+fields.map(([,name])=>'<th scope="col">'+name+'</th>').join('')+'</tr>';
+ const rows=Object.entries(types).map(([type,title])=>{
+  const cells=fields.map(([key,label])=>{
+   const pair=sides.map((s,i)=>{
+    const value=s[type][key],ok=Number.isFinite(value);
+    if(!ok)missing=true;
+    return '<span><i>P'+(i+1)+' </i>'+(ok?value:'—')+'</span>';
+   });
+   const size=sides.some(s=>s[type][key]>=10000)?' class="large"':'';
+   return '<td'+size+'><small>'+label+'</small>'+pair.join('')+'</td>';
+  });
+  return '<tr><th scope="row">'+title+'</th>'+cells.join('')+'</tr>';
+ });
+ $('flow').innerHTML='<thead>'+heading+'</thead><tbody>'+rows.join('')+'</tbody>';
+ $('flowMissing').hidden=!missing;
+ $('breakdown').showModal();
+ $('flowBody').scrollTop=0;
+}
+function effects(m){
+ if(m.dug==null && m.blocked==null && m.broke_b2b==null)return '效果未知';
+ const dug=m.dug==null?'挖掘未知':'挖 '+m.dug+' 行垃圾';
+ const blocked=m.blocked==null?'挡涨未知':'挡涨 '+m.blocked+' 行';
+ const chain=m.broke_b2b==null?'B2B 未知':m.broke_b2b?'断 B2B':'未断 B2B';
+ return [dug,blocked,chain].join(' · ');
+}
+// Inspect only the recorded continuation, excluding the other seat's
+// intervening frames. A chain cut off at the end has an unknown payoff.
+function followUp(i,turn){
+ let attack=0,sent=0,pc=false,steps=0;
+ for(let j=turn+1;j<locks[i].length;j++){
+  const m=match.frames[locks[i][j]][i].move;
+  if(!m.lines){
+   if(!attack)return '断连前无攻击';
+   break;
+  }
+  steps++;attack+=m.attack;sent+=m.sent;pc||=m.pc;
+ }
+ if(!attack)return '对局结束，后续未知';
+ const net=Number.isFinite(sent)?'，净送 '+sent:'';
+ return '后续 '+steps+' 手连消'+(pc?'含全消':'')+'，攻击 '+attack+net;
+}
+function dry(m){
+ return m?.lines===1 && m.spin==='None' && !m.pc && m.attack===0;
+}
+// Keep the recorded rotation sequence. L/R are translations, and two
+// quarter turns do not imply use of the independent F input.
+function rotations(m){
+ return typeof m.action==='string' && /^[PS][LRACFD]*H$/.test(m.action)
+  ?m.action.replace(/[^ACF]/g,''):null;
+}
+// A missing field is unknown only when it could affect this match.
+function rotatedClear(p,r,value,min){
+ if(!p.move.lines || r==='' || (value!=null && value<min))return false;
+ return r==null || value==null?null:value>=min;
+}
+const directions={A:'左旋',C:'右旋',F:'180°'};
+function essentialTurn(key){
+ const name=directions[key];
+ return {name:'关键'+name,hint:'单独禁用'+name+'，保留其余按键和 Hold，当手就无法挖垃圾或续 REN。',
+  test:(p,r)=>{
+   const m=p.move;
+   if(!m.lines || (r!=null && !r.includes(key)))return false;
+   if(m.dig_needs?.includes(key) || m.ren_needs?.includes(key))return true;
+   if((m.dug!==0 && m.dig_needs==null) || ((p.streak==null || p.streak>1) && m.ren_needs==null))return null;
+   return false;
+  }};
+}
+const filters={
+ all:{name:'零攻单消',hint:'不含旋消和全消的零攻击单消。',test:p=>dry(p.move)},
+ t:{name:'锁定 T',hint:'定位已锁定的 T 块。快捷键 T 定位 P1。',test:p=>p.move.piece==='T'},
+ isolated:{name:'孤立单消',hint:'零攻单消没有挖垃圾或挡涨，断连前也没产生攻击。按后续回放标注。',test:p=>p.isolated},
+ flip:{name:'使用 180°',hint:'路径中按过独立的 180°，不含连续两次 90°。',test:(_,r)=>r?.includes('F')},
+ required:{name:'必须 180°',hint:'不用 180° 就不能同时复现落点四格和旋消分类。',
+  test:(p,r)=>r==null?null:r.includes('F')?p.move.requires_180:false},
+ dig:{name:'旋转挖掘',hint:'本手有旋转，且消除了垃圾行。',test:(p,r)=>rotatedClear(p,r,p.move.dug,1)},
+ ren:{name:'旋转续 REN',hint:'本手有旋转，且与自己的上一手连续消行。',test:(p,r)=>rotatedClear(p,r,p.streak,2)},
+ left:essentialTurn('A'),right:essentialTurn('C'),half:essentialTurn('F')
+};
+const filterKeys=Object.keys(filters);
+for(const key of filterKeys){
+ const option=document.createElement('option');
+ option.value=key;option.textContent=filters[key].name;option.title=filters[key].hint;
+ $('filter').append(option);
+}
+$('filter').value='all';
+function filterHint(){
+ const select=$('filter'),key=select.value;
+ const missing=jumps[key].some(s=>s.unknown);
+ select.title=filters[key].hint+(missing?' 部分动作信息不足，? 为未知，≥ 为已确认次数。':'');
+}
+function motion(p,i){
+ const m=p.move,seat='P'+(i+1);
+ const title=$('rotate'+(i+1)),impact=$('impact'+(i+1));
+ $('route'+(i+1)).hidden=!m?.steps?.length;
+ title.title='';
+ if(!m){title.textContent=seat+' 等待';impact.textContent='';return}
+ const r=rotations(m);
+ if(r!=null){
+  const labels={...directions,L:'左移',R:'右移',D:'软降',H:'硬降',S:'Hold'};
+  title.title=m.action.replace(/^P/,'').match(/([LRD])\1*|[ACFSH]/g)
+   .map(s=>labels[s[0]]+(s.length>1?' × '+s.length:'')).join(' → ');
+ }
+ const path=r==null?'旋向未知':r?[...r].map(k=>directions[k]).join(' → '):'未旋转';
+ title.textContent=seat+' 第 '+p.locks+' 手 · '+(m.piece||'?')+' '+path;
+ const notes=[];
+ if(!m.steps?.length)notes.push('无逐步轨迹');
+ if(m.spin==='Mini')notes.push('T 旋 Mini');
+ if(m.spin==='Full')notes.push('完整 T 旋');
+ if(r?.includes('F')){
+  if(m.requires_180===true){
+   notes.push('必须 180°');
+   if(m.quarter_same_cells===true)notes.push('90° 可同格，旋消分类不同');
+   if(m.quarter_same_cells===false)notes.push('90° 无法同格');
+  }else notes.push(m.requires_180===false?'可不用 180°':'必要性未知');
+ }
+ if(m.lines){
+  if(m.dug || !dry(m))notes.push(m.dug==null?'挖掘未知':'挖 '+m.dug+' 行');
+  notes.push(p.streak>=2?'续 REN（'+p.streak+' 连消）':p.streak===1?'起连':'连消未知');
+  const keys=s=>[...s].map(k=>directions[k]).join('、');
+  if(m.dig_needs && m.dig_needs===m.ren_needs)notes.push('挖掘和续连都需要'+keys(m.dig_needs));
+  else {
+   if(m.dig_needs)notes.push('挖掘需要'+keys(m.dig_needs));
+   if(m.ren_needs)notes.push('续连需要'+keys(m.ren_needs));
+  }
+ }else notes.push('未消行');
+ impact.textContent=notes.join(' · ');
+}
+function showRoute(i){
+ const p=match.frames[frame][i],m=p.move;
+ if(!m?.steps?.length || !frame)return;
+ const board=match.frames[frame-1][i].board;
+ const top=Math.max(21,Math.ceil(board.length/10)-1,...m.steps.flatMap(s=>s[3].map(c=>c[1])));
+ const names={...directions,B:m.action[0]==='S'?'换出 '+m.piece:'出生',L:'左移',R:'右移',D:'软降',H:'硬降'};
+ const strip=$('routeSteps');
+ strip.textContent='';
+ $('routeTitle').textContent='P'+(i+1)+' 第 '+p.locks+' 手 · '+m.piece+' 路径';
+ const notes=[$('impact'+(i+1)).textContent];
+ let orientation=0;
+ for(const [n,[key,count,test,cells]] of m.steps.entries()){
+  const card=document.createElement('section'),label=document.createElement('b');
+  const canvas=document.createElement('canvas'),legend=document.createElement('small');
+  label.textContent=(n+1)+' · '+names[key]+(count>1?' '+count+' 格':'');
+  card.className=key==='F'?'half':test?'turn':'';
+  const prev=m.steps[n-1]?.[3];
+  if(test && cells.every(([x,y],j)=>x===prev[j][0] && y===prev[j][1])){
+   notes.push('第 '+(n+1)+' 步占格不变，朝向改变');
+  }
+  orientation=(orientation+({A:3,C:1,F:2}[key]||0))%4;
+  const heading=m.piece==='O'?'':'朝'+'上右下左'[orientation];
+  legend.textContent=[heading,test?'测试 '+test:key==='H'?'锁定前':''].filter(Boolean).join(' · ');
+  canvas.width=200;canvas.height=(top+1)*20;
+  const c=canvas.getContext('2d');
+  c.fillStyle='#192538';
+  for(let j=1;j<=top;j++)c.fillRect(0,j*20,200,1);
+  for(let j=1;j<10;j++)c.fillRect(j*20,0,1,canvas.height);
+  c.globalAlpha=.65;
+  [...board].forEach((k,j)=>{if(k!=='.')block(c,j%10*20,(top-Math.floor(j/10))*20,k,20)});
+  c.globalAlpha=1;
+  for(const [x,y] of cells)block(c,x*20,(top-y)*20,m.piece,20);
+  canvas.setAttribute('aria-label',m.piece+' 占格 '+cells.map(c=>c.join(',')).join(' / '));
+  card.append(label,canvas,legend);
+  strip.append(card);
+ }
+ $('routeNote').textContent=notes.join(' · ');
+ $('route').showModal();
+ strip.parentElement.scrollTop=0;
+}
+function jumpToMatch(i,filter=$('filter').value){
+ const events=jumps[filter][i].frames;
+ if(!events.length)return;
+ const next=events.find(j=>j>frame)??events[0];
+ seek(times[next]);
+ ($('effect').hidden?$('motion'):$('effect')).scrollIntoView?.({block:'nearest'});
+}
 function paint(){
- const n=Math.min(Math.floor(time),end()),pair=match.frames[n];
+ const n=frameAt(time),pair=match.frames[n];
+ $('seek').value=Math.floor(time);
+ const elapsed=fmt(time);
+ if($('clock').textContent!==elapsed)$('clock').textContent=elapsed;
+ const subsecond=playing?'':'.'+String(Math.floor(time)%1000).padStart(3,'0');
+ const position=elapsed+subsecond+' / '+fmt(duration());
+ if($('pos').textContent!==position)$('pos').textContent=position;
  if(frame!==n){
   frame=n;
-  $('seek').value=n;$('clock').textContent=fmt(n);
-  $('pos').textContent=fmt(n)+' / '+fmt(end());
-  $('stats').innerHTML=[['攻击',s=>s.attack],['净发送',s=>s.sent],['APP',s=>(s.attack/(n||1)).toFixed(3)],['APM',s=>(s.attack*60000/period()/(n||1)).toFixed(1)],['落块',s=>s.locks]].map(([k,fn])=>'<div class="row stat"><b>'+fn(pair[0])+'</b><span>'+k+'</span><b>'+fn(pair[1])+'</b></div>').join('');
+  stats(pair,times[n]);
+  const filter=$('filter').value,kind=filters[filter].name;
   pair.forEach((p,i)=>{
-   teams[i].previews.forEach((c,j)=>preview(c,j?p.queue[j]:p.hold));
    teams[i].pending.textContent=p.pending;
-   teams[i].text.textContent=label(n,i);
+   teams[i].text.textContent=label(p.locks,i);
+   const {frames:list,unknown}=jumps[filter][i],count=list.length;
+   const button=$('dry'+(i+1)),seat='P'+(i+1),again=count && frame>=list[count-1];
+   const value=unknown?(count?'≥'+count:'?'):count;
+   button.disabled=!count;
+   button.textContent=seat+' '+value+(again?' ↺':' ›');
+   button.ariaLabel=seat+' 本局 '+value+' 次'+kind+(unknown?'，'+unknown+' 手信息不足':'')+(!count?'':again?'，重看首次':'，下一次');
+   button.title=button.ariaLabel+'（'+(i+1)+'）';
   });
   chart(n);
  }
- pair.forEach((p,i)=>drawBoard(i,p,match.frames[n+1]?.[i],time-n));
+ pair.forEach((p,i)=>{
+  const next=locks[i][p.locks+1];
+  const from=i===1 && p.locks===0 ? match.phase_ms||0 : times[locks[i][p.locks]];
+  const phase=next===undefined ? 0 : Math.max(0,time-from)/(times[next]-from);
+  // Pausing between locks shows the same completed frame in the board,
+  // the Hold slot and the step inspector, even when the other seat waits.
+  const upcoming=playing && time>=from?match.frames[next]?.[i]:null;
+  const slots=previewSlots(p,upcoming);
+  teams[i].previews.forEach((c,j)=>preview(c,slots[j]));
+  drawBoard(i,p,upcoming,phase);
+ });
 }
 function state(){
- const done=time>=end();
+ const done=time>=duration();
+ const winner=match.result==='P1'?0:match.result==='P2'?1:null;
+ const seat=names[0]===names[1]?match.result+' · ':'';
+ const result=match.forfeit?names[1]+' 弃权':winner===null?'平局':seat+names[winner]+' 获胜';
  $('play').innerHTML=svg(playing?'M6 5h4v14H6zm8 0h4v14h-4z':'M7 4l13 8-13 8z');
  $('play').ariaLabel=playing?'暂停':done?'重新播放':'播放';
- $('status').textContent=busy?'正在计算新对局':done?(match.forfeit?'Cold Clear 弃权':match.result==='P1'?'Tetrisbot 获胜':match.result==='P2'?'Cold Clear 获胜':'平局'):playing?'对局回放中':'已暂停';
+ $('status').textContent=busy?'正在计算新对局':done?result:playing?(match.missingSteps?'旧回放 · 仅标落点':'对局回放中'):'已暂停';
+ $('motion').hidden=playing||busy||frame===0;
+ const notes=[];
+ match.frames[frame].forEach((p,i)=>{
+  // A paused frame shows only the current actions, never a prior clear
+  // by the other player while waiting for their next lock.
+  teams[i].text.textContent=playing ? label(p.locks,i) : p.move ? label(p.locks,i,1) : '';
+  if(!$('motion').hidden)motion(p,i);
+  if(!playing && !busy && dry(p.move)){
+   const tag=p.isolated?' · 孤立单消':'';
+   notes.push('P'+(i+1)+' 第 '+p.locks+' 手 · '+effects(p.move)+' · '+followUp(i,p.locks)+tag);
+  }
+ });
+ $('effect').textContent=notes.join('\n');
+ $('effect').hidden=!notes.length;
 }
-function seek(t,run=false){
- time=Math.max(0,Math.min(t,end()));playing=run&&time<end();last=performance.now();paint();state();
+function seek(t,run=false,finish=false){
+ comparingEnds=finish;
+ time=Math.max(0,Math.min(t,duration()));playing=run&&time<duration();last=performance.now();paint();state();
+}
+function configure(){
+ const lab=$('mode').value==='lab';
+ $('setup').hidden=offline||lab;
+ $('mode').hidden=offline;
+ $('lab').hidden=offline||!lab;
 }
 function start(data){
  match=data;frame=-1;
- $('pps').textContent=+(1000/period()).toFixed(3);$('seed').textContent='SEED '+match.seed;$('version').textContent='v'+match.version;
- $('seek').max=end();seek(0,true);
+ match.missingSteps=false;
+ // Old demos only carry one fixed period. New recordings include every timestamp.
+ const periods=match.periods||[match.period||500,match.period||500];
+ times=match.times||match.frames.map((_,j)=>j*periods[0]);
+ locks=[[0],[0]];
+ jumps=Object.fromEntries(filterKeys.map(key=>[key,[0,1].map(()=>({frames:[],unknown:0}))]));
+ // A zero return is known only after a recorded non-clear. Exclude
+ // incomplete chains, unlabelled old moves and the other player's waits.
+ const noPayoff=[false,false];
+ for(let j=match.frames.length-1;j>0;j--){
+  match.frames[j].forEach((p,i)=>{
+   const m=p.move;
+   if(!m)return;
+   p.isolated=dry(m) && m.dug===0 && m.blocked===0 && noPayoff[i];
+   if(!m.lines)noPayoff[i]=true;
+   else if(m.attack!==0)noPayoff[i]=false;
+  });
+ }
+ // Compute prefix counts once. When scrubbing to a wait frame, that
+ // player's rates must still reflect only locks made by that player.
+ match.frames.forEach((pair,j)=>pair.forEach((p,i)=>{
+  const m=p.move,prev=match.frames[j-1]?.[i];
+  if(m)locks[i].push(j);
+  p.lines=(prev?.lines||0)+(m?.lines||0);
+  p.clears=(prev?.clears||0)+Number(m?.lines>0);
+  p.singles=(prev?.singles||0)+Number(m?.lines===1);
+  const t=m?.piece==='T';
+  p.totalT=(prev?.totalT||0)+Number(t);
+  p.spins=(prev?.spins||0)+Number(t && m.lines>0 && ['Full','Mini'].includes(m.spin));
+  p.multi=(prev?.multi||0)+Number(t && m.lines>=2 && m.spin==='Full');
+  if(m){
+   if(!m.steps?.length)match.missingSteps=true;
+   const r=rotations(m);
+   for(const key of filterKeys){
+    const result=filters[key].test(p,r),list=jumps[key][i];
+    if(result===true)list.frames.push(j);
+    else if(result!==false)list.unknown++;
+   }
+  }
+  p.dry=jumps.all[i].frames.length;
+ }));
+ filterHint();
+ const recorded=match.replay || match.phase_ms || periods[0]!==periods[1];
+ const timed=match.style && match.style!=='duel';
+ const first=timed?(match.style+(match.budget_ms?' · '+match.budget_ms+' ms':'')):'Tetrisbot';
+ names=match.styles||(recorded?['选手 1','选手 2']:[first,'Cold Clear']);
+ teams.forEach((team,i)=>team.name.textContent=names[i]);
+ const rates=periods.map(pps);
+ $('pps').textContent=rates[0]===rates[1]?rates[0]:rates.join(' / ');
+ $('rate').value=$('rate1').value=rates[0];
+ $('rate2').value=rates[1];
+ $('mode').value=match.styles?'lab':timed?'cc:'+match.style:'cc';
+ if(match.styles){
+  $('style1').value=match.styles[0];
+  $('style2').value=match.styles[1];
+ }
+ configure();
+ $('seed').textContent='SEED '+match.seed;$('version').textContent='v'+match.version;
+ $('seek').max=duration();seek(0,true);
 }
 function tick(now){
  if(playing){
-  time+=Math.min(Math.max(0,now-last),120)*speed/period();
-  if(time>=end())seek(end());else paint();
+  time+=Math.min(Math.max(0,now-last),120)*speed;
+  if(time>=duration())seek(duration());else paint();
  }
  last=now;requestAnimationFrame(tick);
 }
-$('play').onclick=()=>seek(time>=end()?0:time,!playing);
-$('prev').onclick=()=>seek(frame-1);$('next').onclick=()=>seek(frame+1);
+$('play').onclick=()=>seek(time>=duration()?0:time,!playing);
+$('details').onclick=showBreakdown;
+$('closeDetails').onclick=()=>$('breakdown').close();
+$('route1').onclick=()=>showRoute(0);
+$('route2').onclick=()=>showRoute(1);
+$('closeRoute').onclick=()=>$('route').close();
+$('prev').onclick=()=>seek(times[Math.max(0,frame-1)]);
+$('next').onclick=()=>seek(times[Math.min(end(),frame+1)]);
+$('dry1').onclick=()=>jumpToMatch(0);
+$('dry2').onclick=()=>jumpToMatch(1);
+$('filter').onchange=()=>{filterHint();frame=-1;paint();state()};
 $('seek').oninput=e=>seek(+e.target.value);
 for(const x of [.5,1,2,4]){
  const b=document.createElement('button');b.textContent=x+'×';if(x===1)b.className='on';
@@ -210,22 +816,90 @@ for(const x of [.5,1,2,4]){
  document.querySelector('.speeds').append(b);
 }
 document.addEventListener('keydown',e=>{
- if(e.target.matches('input')||e.altKey||e.metaKey||e.ctrlKey)return;
- const key={Space:'play',ArrowLeft:'prev',ArrowRight:'next'}[e.code];
+ if($('breakdown').open||$('route').open||e.target.type==='number'||e.altKey||e.metaKey||e.ctrlKey)return;
+ if(e.target.tagName==='SELECT' && (e.target!==$('filter')||!/^(Digit|Numpad)[12]$/.test(e.code)))return;
+ const key={Space:'play',ArrowLeft:'prev',ArrowRight:'next',Digit1:'dry1',Digit2:'dry2',Numpad1:'dry1',Numpad2:'dry2',KeyD:'details'}[e.code];
  if(key){e.preventDefault();$(key).click()}
+ if(e.code==='KeyT'){e.preventDefault();jumpToMatch(0,'t')}
+ if(review && (e.code==='KeyA'||e.code==='KeyB'))$('game'+e.code.slice(-1)).click();
 });
-$('rate').value=+(1000/period()).toFixed(9);
-if(location.protocol==='file:'){$('setup').hidden=true;$('new').textContent='重新播放';$('new').onclick=()=>seek(0,true)}
+for(const select of [$('style1'),$('style2')]){
+ for(const name of styles){
+  const option=document.createElement('option');
+  option.value=option.textContent=name;select.append(option);
+ }
+}
+$('style1').value='spin';
+$('style2').value='spin-ren';
+$('mode').onchange=configure;
+function matchHeaders(){
+ const lab=$('mode').value==='lab';
+ const rates=lab?[$('rate1'),$('rate2')]:[$('rate')];
+ if(!rates.every(input=>input.reportValidity()))return null;
+ const headers={'X-Mode':lab?'lab':'cc','X-PPS':rates[0].value};
+ if(!lab && $('mode').value.startsWith('cc:'))headers['X-Style']=$('mode').value.slice(3);
+ if(lab){
+  headers['X-P1-Style']=$('style1').value;headers['X-P2-Style']=$('style2').value;
+  headers['X-P2-PPS']=rates[1].value;
+ }
+ return headers;
+}
+if(offline){$('new').textContent='重新播放';$('new').onclick=()=>seek(0,true)}
 else $('new').onclick=async()=>{
- if(!$('rate').reportValidity())return;
- busy=true;seek(time);$('new').disabled=$('rate').disabled=true;
+ const headers=matchHeaders();
+ if(!headers)return;
+ const controls=['new','mode','rate','rate1','rate2','style1','style2','details'].map($);
+ busy=true;seek(time);controls.forEach(el=>el.disabled=true);
  try{
-  const response=await fetch('/match',{method:'POST',headers:{'X-PPS':$('rate').value}});
-  if(!response.ok)throw Error();
+  const response=await fetch('/match',{method:'POST',headers});
+  if(!response.ok){
+   busy=false;state();
+   $('status').textContent=({
+    400:'请检查策略与 PPS',409:'另一局仍在计算，请稍后再试',
+    504:'本局计算超时，可用 --timeout 延长等待'
+   })[response.status]||'本地生成失败，请检查引擎';
+   return;
+  }
   const game=await response.json();busy=false;start(game);
  }catch{busy=false;state();$('status').textContent='生成失败，请重试'}
- finally{$('new').disabled=$('rate').disabled=false}
+ finally{controls.forEach(el=>el.disabled=false)}
 };
-start(match);requestAnimationFrame(tick);
+start(match);
+if(review){
+ const {seat,games,divergence:j}=review;
+ const turn=match.frames[j][seat].locks;
+ $('compare').hidden=false;
+ $('forkTitle').textContent='同盘复查 · P'+(seat+1)+' 第 '+turn+' 手';
+ // Compare the same number of real locks even when one leg ends early.
+ const count=Math.min(10,...games.map(g=>g.frames.at(-1)[seat].locks-turn+1));
+ const buttons=[$('gameA'),$('gameB')];
+ games.forEach((g,i)=>{
+  const m=g.frames[j][seat].move;
+  const name=m.pc?'全消':m.spin==='Full'?'T 旋'+m.lines:m.spin==='Mini'?'T 旋 Mini '+m.lines:['无消','单消','双消','三消','四消'][m.lines];
+  const end=g.frames.find(row=>row[seat].locks===turn+count-1)[seat];
+  const net=end.sent-g.frames[j-1][seat].sent;
+  const outcome=g.result==='P'+(seat+1)?'胜':g.result==='P'+(2-seat)?'负':'平';
+  const button=buttons[i];
+  button.textContent=(i?'B':'A')+' · '+name+' · '+count+' 手净送 '+net+' · '+outcome;
+  button.title='按 '+(i?'B':'A')+' 切换到同一时刻。首招 '+m.action+'，窗口从分歧手起，胜负按全局计算。';
+  button.onclick=()=>{
+   const t=time,done=comparingEnds;
+   if(match!==g)start(g);
+   buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+   seek(done?duration():t,false,done);
+  };
+ });
+ $('first').onclick=()=>seek(times[j]);
+ $('last').onclick=()=>seek(times[locks[seat][turn+count-1]]);
+ $('finish').onclick=()=>seek(duration(),false,true);
+ $('first').click();
+}
+// Optional initial bookmark for shared offline reviews, e.g. #p1=237.
+const bookmark=/^#p([12])=(\d+)$/i.exec(location.hash || match.bookmark || '');
+if(bookmark){
+ const target=locks[Number(bookmark[1])-1][Number(bookmark[2])];
+ if(target!=null)seek(times[target]);
+}
+requestAnimationFrame(tick);
 </script>
 </html>
