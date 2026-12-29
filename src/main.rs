@@ -1,37 +1,37 @@
+use goshawk::arena::{battle_with_clock, duel_at, selfplay_with_clock, verify};
 use std::{
     env,
     fs::{self, OpenOptions},
     io::Write,
     process::ExitCode,
 };
-use tetrisbot::arena::{battle_with_clock, duel_at, selfplay_with_clock, verify};
 
 mod s2_cli;
 #[cfg(not(target_arch = "wasm32"))]
 mod tgm_cli;
 
-const USAGE: &str = "tetrisbot · 本地 1v1 实验场
-  tetrisbot [--pps 速度] [--p2-pps 速度] battle [种子] [回放文件] [P2 相位毫秒]
-  tetrisbot duel <greedy|self|TBP可执行文件> [种子] [回放文件或-] [束宽] [深度]
-  tetrisbot diagnose <P1败局回放> [束宽 1..256]
-  tetrisbot [--threads N] [--pps 速度] tbp [--ponder]
-  tetrisbot timed <TBP程序> <策略> <窗口毫秒或auto> <种子> [回放文件]
-  tetrisbot [--pps 速度] [--p2-pps 速度] [--lab-ms 毫秒] lab <策略1> <策略2> <种子> [回放文件或-] [P2权重.json]
+const USAGE: &str = "goshawk · 本地 1v1 实验场
+  goshawk [--pps 速度] [--p2-pps 速度] battle [种子] [回放文件] [P2 相位毫秒]
+  goshawk duel <greedy|self|TBP可执行文件> [种子] [回放文件或-] [束宽] [深度]
+  goshawk diagnose <P1败局回放> [束宽 1..256]
+  goshawk [--threads N] [--pps 速度] tbp [--ponder]
+  goshawk timed <TBP程序> <策略> <窗口毫秒或auto> <种子> [回放文件]
+  goshawk [--pps 速度] [--p2-pps 速度] [--lab-ms 毫秒] lab <策略1> <策略2> <种子> [回放文件或-] [P2权重.json]
   策略 fixed/adaptive/pressure/book/neural/full/bag/rescue/nnue/tree/nova/pc/tempo/tactics/coach/app/power/chain/spin/spin-180/spin-180-gate/spin-180-dig/spin-180-cover/tdpc/pc-watch/pc-scout/pc-rush/pc-guard/pc-forecast/spin-fifo/spin-clean/spin-ren/spin-flow/spin-check/spin-tie/pc-risk
-  tetrisbot solo <种子> <落块数> [策略]
-  tetrisbot [--threads 1..8] [--pps N] tetrio-s2 <种子> <落块数 1..10000> (离线对照，无对手)
-  tetrisbot [--threads N] [--pps 左[,右]] s2-duel <左策略> <右策略> <种子> <帧数> [记录.json] [--width N] [--depth N] [--budget-us N] [--phase-frames P2首手目标延后帧数] [--blind] [--rival 可信本地绝对路径，限一席 tbp] [--rival-root 外部配置目录绝对路径]
-  tetrisbot s2-replay <记录.json>
-  tetrisbot s2-watch <记录.json> [同一位置的换招记录.json] <离线复盘.html>
-  tetrisbot s2-fork <记录.json> <动作序号> <替代输入或 same> <新记录.json> [--window 帧数] [--future 种子] [--rival 可信本地绝对路径] [--rival-root 外部配置目录绝对路径]
-  tetrisbot s2-probe <记录.json> <动作序号> <束宽> [替代策略] [--depth N] [--routes]
+  goshawk solo <种子> <落块数> [策略]
+  goshawk [--threads 1..8] [--pps N] tetrio-s2 <种子> <落块数 1..10000> (离线对照，无对手)
+  goshawk [--threads N] [--pps 左[,右]] s2-duel <左策略> <右策略> <种子> <帧数> [记录.json] [--width N] [--depth N] [--budget-us N] [--phase-frames P2首手目标延后帧数] [--blind] [--rival 可信本地绝对路径，限一席 tbp] [--rival-root 外部配置目录绝对路径]
+  goshawk s2-replay <记录.json>
+  goshawk s2-watch <记录.json> [同一位置的换招记录.json] <离线复盘.html>
+  goshawk s2-fork <记录.json> <动作序号> <替代输入或 same> <新记录.json> [--window 帧数] [--future 种子] [--rival 可信本地绝对路径] [--rival-root 外部配置目录绝对路径]
+  goshawk s2-probe <记录.json> <动作序号> <束宽> [替代策略] [--depth N] [--routes]
   S2 策略 immediate/surge/free/tactical/triple，选填 :lanes/:bank/:release/:dig/:timing/:cadence/:shelter/:horizon/:horizon16/:roof/:allspin/:swift/:steady，洞位可加 @frame/@sample/@median。PPS 逐手用正数，平均用 avg:正数，不限速用 raw
-  tetrisbot tgm --help                 Steam 规则离线决策、复验与对战
-  tetrisbot weights [tactics]
-  tetrisbot [--pps 速度] [--p2-pps 速度] selfplay <种子> <P1.json> <P2.json>
-  tetrisbot [--threads 1..8] [--pps 速度] [--weights 文件.json] tbp / duel / timed / lab ...
-  tetrisbot frames <回放文件>            验证 Jstris 记录并导出 JSON 帧
-  tetrisbot replay <回放文件> [查看时刻毫秒]
+  goshawk tgm --help                 Steam 规则离线决策、复验与对战
+  goshawk weights [tactics]
+  goshawk [--pps 速度] [--p2-pps 速度] selfplay <种子> <P1.json> <P2.json>
+  goshawk [--threads 1..8] [--pps 速度] [--weights 文件.json] tbp / duel / timed / lab ...
+  goshawk frames <回放文件>            验证 Jstris 记录并导出 JSON 帧
+  goshawk replay <回放文件> [查看时刻毫秒]
 默认种子为 42。省略回放文件时只输出赛果。回放会验证整局。";
 
 fn option(args: &mut Vec<String>, key: &str) -> Result<Option<String>, String> {
@@ -44,8 +44,8 @@ fn option(args: &mut Vec<String>, key: &str) -> Result<Option<String>, String> {
     Ok(args.drain(i..i + 2).nth(1))
 }
 
-fn pace(s: String) -> Result<tetrisbot::Cadence, String> {
-    tetrisbot::Cadence::from_pps(s.parse().map_err(|_| "无效 PPS")?)
+fn pace(s: String) -> Result<goshawk::Cadence, String> {
+    goshawk::Cadence::from_pps(s.parse().map_err(|_| "无效 PPS")?)
 }
 
 fn run() -> Result<(), String> {
@@ -122,13 +122,13 @@ fn run() -> Result<(), String> {
 
 fn execute(
     mut args: Vec<String>,
-    periods: [tetrisbot::Cadence; 2],
+    periods: [goshawk::Cadence; 2],
     budget: Option<u32>,
     threads: usize,
 ) -> Result<(), String> {
     let period = periods[0];
     let read = |path: &str| {
-        tetrisbot::Weights::parse(&fs::read_to_string(path).map_err(|e| format!("{path} {e}"))?)
+        goshawk::Weights::parse(&fs::read_to_string(path).map_err(|e| format!("{path} {e}"))?)
     };
     let weights = if args.first().is_some_and(|s| s == "--weights") {
         if !matches!(
@@ -141,7 +141,7 @@ fn execute(
         args.drain(..2);
         w
     } else {
-        tetrisbot::Weights::default()
+        goshawk::Weights::default()
     };
     match args.first().map(String::as_str) {
         Some("lab" | "timed")
@@ -151,7 +151,7 @@ fn execute(
             let ix = if args[0] == "lab" { 3 } else { 4 };
             let seed = args[ix].parse().map_err(|_| "种子应为非负整数")?;
             let report = if ix == 3 {
-                tetrisbot::arena::lab_with_clock(
+                goshawk::arena::lab_with_clock(
                     seed,
                     [args[1].parse()?, args[2].parse()?],
                     [
@@ -165,7 +165,7 @@ fn execute(
                     budget,
                 )?
             } else {
-                tetrisbot::arena::timed_at(
+                goshawk::arena::timed_at(
                     seed,
                     &args[1],
                     args[2].parse()?,
@@ -195,18 +195,18 @@ fn execute(
                 .map_or(Ok(96), |s| s.parse())
                 .map_err(|_| "无效束宽")?;
             let log = fs::read_to_string(&args[1]).map_err(|e| e.to_string())?;
-            println!("{}", tetrisbot::arena::diagnose(&log, width)?);
+            println!("{}", goshawk::arena::diagnose(&log, width)?);
         }
         Some("solo") if (3..=4).contains(&args.len()) => {
             let seed = args[1].parse().map_err(|_| "无效种子")?;
             let limit = args[2].parse().map_err(|_| "无效落块数")?;
             let result = if let Some(style) = args.get(3) {
-                tetrisbot::solo::with_style(seed, limit, weights, style.parse()?)?
+                goshawk::solo::with_style(seed, limit, weights, style.parse()?)?
             } else {
-                tetrisbot::solo::run(
+                goshawk::solo::run(
                     seed,
                     limit,
-                    tetrisbot::SearchConfig {
+                    goshawk::SearchConfig {
                         weights,
                         ..Default::default()
                     },
@@ -215,7 +215,7 @@ fn execute(
             println!("{result}");
         }
         Some("weights") if args.len() == 2 && args[1] == "tactics" => {
-            println!("{}", tetrisbot::Weights::tactics_space())
+            println!("{}", goshawk::Weights::tactics_space())
         }
         Some("weights") if args.len() == 1 => println!("{}", weights.json()),
         Some("selfplay") if args.len() == 4 => {
@@ -229,7 +229,7 @@ fn execute(
         }
         #[cfg(not(target_arch = "wasm32"))]
         Some("tbp") if args.len() == 1 || (args.len() == 2 && args[1] == "--ponder") => {
-            return tetrisbot::tbp::serve_at(weights, period, args.len() == 2, threads);
+            return goshawk::tbp::serve_at(weights, period, args.len() == 2, threads);
         }
         Some("battle" | "duel")
             if (args[0] == "battle" && args.len() <= 4)
@@ -249,11 +249,11 @@ fn execute(
             let report = if is_duel {
                 let width = args
                     .get(3)
-                    .map_or(Ok(tetrisbot::SearchConfig::default().width), |s| s.parse())
+                    .map_or(Ok(goshawk::SearchConfig::default().width), |s| s.parse())
                     .map_err(|_| "无效束宽")?;
                 let depth = args
                     .get(4)
-                    .map_or(Ok(tetrisbot::SearchConfig::default().depth), |s| s.parse())
+                    .map_or(Ok(goshawk::SearchConfig::default().depth), |s| s.parse())
                     .map_err(|_| "无效深度")?;
                 duel_at(seed, width, depth, opponent, weights, period)?
             } else {
@@ -277,7 +277,7 @@ fn execute(
         }
         Some("frames") if args.len() == 2 => {
             let log = fs::read_to_string(&args[1]).map_err(|e| e.to_string())?;
-            let data = tetrisbot::arena::watch(&log)?;
+            let data = goshawk::arena::watch(&log)?;
             println!("{data}");
         }
         Some("replay") if (2..=3).contains(&args.len()) => {

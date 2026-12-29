@@ -13,7 +13,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FIXTURES = HERE / "fixtures"
-DEFAULT = ROOT / "target/release/tetrisbot"
+DEFAULT = ROOT / "target/release/goshawk"
 SOURCES = {"jstris": "jstris-vs", "s2": "tetrio-s2-vs", "tgm": "tgm-steam"}
 VERIFY = {"jstris": ["replay"], "s2": ["s2-replay"], "tgm": ["tgm", "verify"]}
 # Match scripts/bench.py and scripts/s2_bench.py. SHIRANUI emits both legs itself.
@@ -179,6 +179,12 @@ def check(args):
     for game, source in SOURCES.items():
         exe = args.baselines / source / "tetrisbot" if args.baselines else args.engine
         expected = reference["games"][game]
+        if game == "jstris" and not args.baselines:
+            # The frozen TBP handshake predates the rename.
+            expected = {**expected, "decisions": [
+                {**expected["decisions"][0], "name": "Goshawk", "author": "Goshawk contributors"},
+                *expected["decisions"][1:],
+            ]}
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             count = history(game, exe, folder, reference["fixtures"])
@@ -219,7 +225,7 @@ def main():
     if args.baselines:
         args.baselines = args.baselines.resolve()
     if args.wasm and (args.baselines or args.engine != DEFAULT):
-        parser.error("browser/test-worker.cjs compares against target/release/tetrisbot only")
+        parser.error("browser/test-worker.cjs compares against target/release/goshawk only")
     if args.repeat < 1:
         parser.error("--repeat must be positive")
     if args.report and args.report.exists():

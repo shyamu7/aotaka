@@ -1,5 +1,5 @@
 use Piece::*;
-use tetrisbot::{
+use goshawk::{
     Board, Piece, Spin,
     games::tetrio::{
         Lock,

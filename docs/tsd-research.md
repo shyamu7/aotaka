@@ -47,7 +47,7 @@
 - [cc-tbp-1，39.5 秒](../artifacts/frozen/assets/tetrisbot/data/target/m2-final/cc-tbp-1.tmr) 当前 L，40.5 秒实际完成 TSD。保留作成功对照。
 - [cc-tbp-42，7.5 秒](../artifacts/frozen/assets/tetrisbot/data/target/m2-final/cc-tbp-42.tmr) 有两步 TSD，实际选择了四消。不能把所有放弃 TSD 的决策都标成错误。
 
-复看命令为 `target/release/tetrisbot replay artifacts/frozen/assets/tetrisbot/data/target/m2-final/cc-tbp-0.tmr 72000`。原始录像已在本机实验资产快照中保留。外部 Bot 再跑相同种子也可能走出不同路径。
+复看命令为 `target/release/goshawk replay artifacts/frozen/assets/tetrisbot/data/target/m2-final/cc-tbp-0.tmr 72000`。原始录像已在本机实验资产快照中保留。外部 Bot 再跑相同种子也可能走出不同路径。
 
 ## 源码中值得移植的思想
 

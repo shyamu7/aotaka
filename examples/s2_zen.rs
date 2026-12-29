@@ -1,7 +1,6 @@
 //! Offline input visualizer. With no arguments, replay the original 2 PPS demo.
 //! cargo run --release --example s2_zen -- --pps 3.7 > zen.html
-use serde_json::{Value, json};
-use tetrisbot::{
+use goshawk::{
     Piece,
     games::tetrio::{
         movement::physics::{Flight, Tick},
@@ -9,6 +8,7 @@ use tetrisbot::{
         solo,
     },
 };
+use serde_json::{Value, json};
 
 const DEMO_PERIOD: usize = 30;
 const SEED: u32 = 101;

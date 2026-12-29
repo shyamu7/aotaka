@@ -5,9 +5,7 @@
 //! With --plans PPS, compare local searches from the previous placement.
 #[path = "s2_terrain/lookahead.rs"]
 mod lookahead;
-use serde_json::{Value, json};
-use std::io::{self, BufRead};
-use tetrisbot::{
+use goshawk::{
     Board, Piece, Spin,
     games::tetrio::{
         Duel, Lock, Rotation,
@@ -15,6 +13,8 @@ use tetrisbot::{
         planner::Pace,
     },
 };
+use serde_json::{Value, json};
+use std::io::{self, BufRead};
 
 fn piece(s: &str) -> Piece {
     match s {

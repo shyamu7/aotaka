@@ -8,8 +8,8 @@ pub mod record;
 pub mod rival;
 pub mod solo;
 
+use goshawk_core::{Board, Piece, Spin};
 use std::collections::VecDeque;
-use tetrisbot_core::{Board, Piece, Spin};
 
 /// Present only for a surviving last rotation. Test mobility before clearing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,4 +1,4 @@
-use tetrisbot::{
+use goshawk::{
     Board, Piece,
     games::tetrio::{
         Lock,
@@ -250,7 +250,7 @@ fn phase_of_arrival_changes_rise_on_a_non_clear() {
     let visible = [Piece::O; 6];
     let first = p.plan(&visible, paced(2.)).unwrap();
     let fast = p.plan(&visible, paced(5.)).unwrap();
-    let rows = |t: &tetrisbot::games::tetrio::planner::Turn| {
+    let rows = |t: &goshawk::games::tetrio::planner::Turn| {
         t.outcome.risen.iter().map(|p| p.lines).sum::<u64>()
     };
     assert_eq!((rows(&first.turns[0]), rows(&first.turns[1])), (8, 1));

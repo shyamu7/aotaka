@@ -275,7 +275,7 @@ def compare(stream, engine):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, epilog="Exit 0 match, 1 mismatch, 2 invalid, 3 all unknown.")
     parser.add_argument("samples", help="Manual JSONL file or - for stdin. Use action:null for unknown inputs.")
-    binary = "tetrisbot.exe" if sys.platform == "win32" else "tetrisbot"
+    binary = "goshawk.exe" if sys.platform == "win32" else "goshawk"
     parser.add_argument("--engine", type=Path, default=Path("target/release") / binary)
     args = parser.parse_args(argv)
     try:

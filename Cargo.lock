@@ -138,71 +138,71 @@ dependencies = [
 ]
 
 [[package]]
-name = "tetrisbot"
+name = "goshawk"
 version = "0.13.0"
 dependencies = [
  "rayon",
  "serde",
  "serde_json",
- "tetrisbot-core",
- "tetrisbot-engine",
- "tetrisbot-jstris",
- "tetrisbot-tetrio",
- "tetrisbot-tgm",
+ "goshawk-core",
+ "goshawk-engine",
+ "goshawk-jstris",
+ "goshawk-tetrio",
+ "goshawk-tgm",
 ]
 
 [[package]]
-name = "tetrisbot-core"
+name = "goshawk-core"
 version = "0.13.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
-name = "tetrisbot-engine"
+name = "goshawk-engine"
 version = "0.13.0"
 dependencies = [
- "tetrisbot-core",
+ "goshawk-core",
 ]
 
 [[package]]
-name = "tetrisbot-jstris"
-version = "0.13.0"
-dependencies = [
- "rayon",
- "serde_json",
- "tetrisbot-core",
- "tetrisbot-engine",
- "tetrisbot-protocol-tbp",
-]
-
-[[package]]
-name = "tetrisbot-protocol-tbp"
-version = "0.13.0"
-dependencies = [
- "serde_json",
- "tetrisbot-core",
-]
-
-[[package]]
-name = "tetrisbot-tetrio"
+name = "goshawk-jstris"
 version = "0.13.0"
 dependencies = [
  "rayon",
  "serde_json",
- "tetrisbot-core",
- "tetrisbot-engine",
- "tetrisbot-protocol-tbp",
+ "goshawk-core",
+ "goshawk-engine",
+ "goshawk-protocol-tbp",
 ]
 
 [[package]]
-name = "tetrisbot-tgm"
+name = "goshawk-protocol-tbp"
+version = "0.13.0"
+dependencies = [
+ "serde_json",
+ "goshawk-core",
+]
+
+[[package]]
+name = "goshawk-tetrio"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "serde_json",
+ "goshawk-core",
+ "goshawk-engine",
+ "goshawk-protocol-tbp",
+]
+
+[[package]]
+name = "goshawk-tgm"
 version = "0.13.0"
 dependencies = [
  "serde",
  "serde_json",
- "tetrisbot-core",
- "tetrisbot-engine",
+ "goshawk-core",
+ "goshawk-engine",
 ]
 
 [[package]]

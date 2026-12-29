@@ -9,8 +9,8 @@ use search::live::{Planner, Style, View};
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
 
-pub(crate) use tetrisbot_protocol_tbp::encode;
-use tetrisbot_protocol_tbp::{Target, piece, target};
+pub(crate) use goshawk_protocol_tbp::encode;
+use goshawk_protocol_tbp::{Target, piece, target};
 // At most one send per millisecond of the 180 s local simulation.
 const MAX_PACKETS: usize = 180_000;
 
@@ -170,8 +170,8 @@ impl Position {
 }
 
 fn info() -> Value {
-    json!({"type":"info","name":"Tetrisbot","version":env!("CARGO_PKG_VERSION"),
-        "author":"Tetrisbot contributors","features":["move_info","randomizer"]})
+    json!({"type":"info","name":"Goshawk","version":env!("CARGO_PKG_VERSION"),
+        "author":"Goshawk contributors","features":["move_info","randomizer"]})
 }
 
 #[cfg(not(target_arch = "wasm32"))]

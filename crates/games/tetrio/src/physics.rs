@@ -407,7 +407,7 @@ impl Field {
         if !self.valid() || !(1..=41).contains(&h.sdf) {
             return false;
         }
-        let north = tetrisbot_core::srs::north(piece);
+        let north = goshawk_core::srs::north(piece);
         let y = SPAWN.y + 1;
         let fits = |y| {
             north
@@ -1387,7 +1387,7 @@ fn spawn_filter_matches_flight_for_all_pieces_and_clutch_heights() {
         field.board.0[3..=6].fill((1 << height) - 1);
         check(field, h, 10_000);
     }
-    let mut rng = tetrisbot_core::supply::Stream(4711);
+    let mut rng = goshawk_core::supply::Stream(4711);
     for frame in 0..2048 {
         // Keep the edges empty so irregular centers never fill a row.
         for c in &mut field.board.0[3..=6] {

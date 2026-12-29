@@ -1,6 +1,6 @@
 #![cfg(not(target_arch = "wasm32"))]
 
-use tetrisbot::{
+use goshawk::{
     Board, Piece,
     tgm::{Action, Block, Drop, Entry, Input, Medals, Mode, Path, Phase, Position, Style, Supply},
 };
@@ -202,12 +202,12 @@ fn hidden_cyclone_turns_cannot_be_submitted_to_the_planner() {
             turn: 3,
         },
     ];
-    assert!(tetrisbot::tgm::suggest(&s, &visible, Default::default()).is_err());
+    assert!(goshawk::tgm::suggest(&s, &visible, Default::default()).is_err());
 }
 
 #[test]
 fn master_builds_quads_before_cyclone_then_releases_singles_for_medal_bonus() {
-    use tetrisbot::tgm::{Config, suggest};
+    use goshawk::tgm::{Config, suggest};
     let q = [Piece::I.into(), Piece::O.into()];
     let mut s = setup(102);
     s.board = Board([1, 1, 1, 1, 1, 1, 1, 1, 1, 0]);
@@ -242,7 +242,7 @@ fn late_locks_do_not_change_the_board_or_get_credit_after_the_encore() {
 
 #[test]
 fn short_ice_window_uses_the_staircase_to_clear_without_closing_the_channel() {
-    use tetrisbot::tgm::{Config, suggest};
+    use goshawk::tgm::{Config, suggest};
     let mut s = setup(1450);
     s.ae.medals = Medals {
         quads: 50,
@@ -264,7 +264,7 @@ fn short_ice_window_uses_the_staircase_to_clear_without_closing_the_channel() {
 
 #[test]
 fn preparation_for_rewind_cannot_turn_a_clean_clear_into_mixed_ice() {
-    use tetrisbot::tgm::{Batch, Config, suggest};
+    use goshawk::tgm::{Batch, Config, suggest};
     let mut s = setup(1800);
     s.frames = 1000;
     s.ae.medals = Medals {
@@ -318,7 +318,7 @@ fn ars_extra_hard_drop_shortens_the_next_normal_entry() {
 
 #[test]
 fn staircase_processes_skew_pairs_even_with_a_temporary_overhang() {
-    use tetrisbot::tgm::{Config, suggest};
+    use goshawk::tgm::{Config, suggest};
     for style in [Style::Ars, Style::Srs] {
         let mut s = Position::new(Mode::AeMaster, style, 1450);
         s.ae.medals = Medals {
@@ -452,7 +452,7 @@ fn cyclone_can_store_the_rotation_from_irs_before_an_active_hold() {
 
 #[test]
 fn rounds_base_uses_both_sides_of_every_rewind_boundary() {
-    use tetrisbot::tgm::RoundsEstimate;
+    use goshawk::tgm::RoundsEstimate;
     // Inclusive high and low endpoints, listed from strongest to weakest.
     for (lo, hi, expected) in [
         (0, 1299, "King of Rounds"),

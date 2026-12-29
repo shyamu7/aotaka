@@ -1,5 +1,4 @@
-use std::time::Instant;
-use tetrisbot::{
+use goshawk::{
     Board,
     Piece::{self, *},
     Spin,
@@ -9,6 +8,7 @@ use tetrisbot::{
         planner::{Pace, Policy, Position, Search, Selection},
     },
 };
+use std::time::Instant;
 
 fn quad() -> Lock {
     Lock {
@@ -19,8 +19,8 @@ fn quad() -> Lock {
 
 #[test]
 fn roof_bonus_requires_a_visible_t_a_low_root_and_an_empty_queue() {
+    use goshawk::games::tetrio::planner::{SearchObserver, Turn};
     use std::collections::BTreeMap;
-    use tetrisbot::games::tetrio::planner::{SearchObserver, Turn};
     #[derive(Default)]
     struct Root(BTreeMap<String, i64>);
     impl SearchObserver for Root {
@@ -468,7 +468,7 @@ fn no_opponent_and_unknown_bags_have_explicit_fallbacks() {
         Some(opponent),
     );
     assert_eq!(a.input, b.input);
-    let projections = |d: &tetrisbot::games::tetrio::planner::Decision| {
+    let projections = |d: &goshawk::games::tetrio::planner::Decision| {
         d.alternatives
             .iter()
             .map(|c| (c.score, c.pressure))

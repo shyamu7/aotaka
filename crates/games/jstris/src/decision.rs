@@ -9,8 +9,8 @@ pub use crate::{
     rules::Chain,
     search::live::{Style, View},
 };
+pub use goshawk_core::supply::Bag;
 use std::time::Instant;
-pub use tetrisbot_core::supply::Bag;
 
 pub struct Jstris;
 

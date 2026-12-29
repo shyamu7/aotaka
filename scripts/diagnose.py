@@ -14,7 +14,7 @@ MODES = ("blind", "meter", "bag", "rescue", "tactics", "power", "spin", "coach")
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", type=Path, nargs="+")
-    parser.add_argument("--engine", type=Path, default=Path("target/release/tetrisbot"))
+    parser.add_argument("--engine", type=Path, default=Path("target/release/goshawk"))
     parser.add_argument("--width", type=int, default=96)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()

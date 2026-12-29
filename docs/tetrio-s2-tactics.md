@@ -100,7 +100,7 @@ Tactical 更适合作为下一轮对战基线。Triple 在安静环境下第三�
 ```sh
 cargo build --release --offline --locked --bins --examples
 ./dev verify
-for n in $(seq 101 116); do target/release/tetrisbot --threads 4 tetrio-s2 "$n" 140 | grep ' locks '; done
+for n in $(seq 101 116); do target/release/goshawk --threads 4 tetrio-s2 "$n" 140 | grep ' locks '; done
 for n in $(seq 201 212); do
   target/release/examples/s2_duel "$n" 1200 4 tactical surge
   target/release/examples/s2_duel "$n" 1200 4 surge tactical

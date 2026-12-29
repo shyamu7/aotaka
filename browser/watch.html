@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tetrisbot · 对战观测台</title>
+<title>Goshawk · 对战观测台</title>
 <link rel="icon" href="data:,">
 <style>
 *{box-sizing:border-box} :root{color-scheme:dark;--a:#53ebcb;--b:#ff9674;--muted:#93a2bc;--line:#283345;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;--cell:clamp(15px,min(2.65vh,2.52vw),28px)}
@@ -194,7 +194,7 @@ dialog::backdrop{background:#050914c9}
 }
 </style>
 <main>
-<header><div class="brand"><svg viewBox="0 0 32 32" fill="#53ebcb"><path d="M1 4h9v9H1zm11 0h9v9h-9zm11 0h9v9h-9zM12 15h9v9h-9z"/><path fill="#90a2bc" d="M1 20h7v7H1zm23 0h7v7h-7z"/></svg>TETRISBOT <small id="version"></small></div>
+<header><div class="brand"><svg viewBox="0 0 32 32" fill="#53ebcb"><path d="M1 4h9v9H1zm11 0h9v9h-9zm11 0h9v9h-9zM12 15h9v9h-9z"/><path fill="#90a2bc" d="M1 20h7v7H1zm23 0h7v7h-7z"/></svg>GOSHAWK <small id="version"></small></div>
 <div class="sub"><span class="desktop">双人观战　 /　 本地引擎　 /　</span> 本局 <span id="pps">2</span> PPS</div>
 <div class="match-settings">
 <select id="mode" aria-label="对局模式">
@@ -296,7 +296,7 @@ const forms={I:'00001111',O:'01100110',T:'01001110',S:'01101100',Z:'11000110',J:
 
 const teams=['left','right'].map((id,i)=>{
  const el=$(id);
- el.innerHTML='<div class="person"><div class="avatar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="'+(i?'M3 3h3v3H3zm15 0h3v3h-3zM6 6h3v3H6zm9 0h3v3h-3zM3 9h18v9h-3v3h-3v-3H9v3H6v-3H3zM0 12h3v6H0zm21 0h3v6h-3z':'M10 2h4v4h-4zM4 7h16v12H4zM1 10h2v6H1zm20 0h2v6h-2zM7 20h3v2H7zm7 0h3v2h-3z')+'"/><path fill="#111927" d="M7 11h3v4H7zm7 0h3v4h-3z"/></svg></div><b>'+(i?'Cold Clear':'Tetrisbot')+'</b><div class="tag">P'+(i+1)+'</div></div><div class="field"><div class="aux"><div class="box hold"><div class="caption">HOLD</div><canvas class="preview"></canvas></div><div class="box next"><div class="caption">NEXT</div>'+('<canvas class="preview"></canvas>'.repeat(5))+'</div><div class="box garbage"><small>待收</small><strong></strong></div></div><div class="well"><canvas class="board" width="300" height="600"></canvas><span></span></div></div>';
+ el.innerHTML='<div class="person"><div class="avatar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="'+(i?'M3 3h3v3H3zm15 0h3v3h-3zM6 6h3v3H6zm9 0h3v3h-3zM3 9h18v9h-3v3h-3v-3H9v3H6v-3H3zM0 12h3v6H0zm21 0h3v6h-3z':'M10 2h4v4h-4zM4 7h16v12H4zM1 10h2v6H1zm20 0h2v6h-2zM7 20h3v2H7zm7 0h3v2h-3z')+'"/><path fill="#111927" d="M7 11h3v4H7zm7 0h3v4h-3z"/></svg></div><b>'+(i?'Cold Clear':'Goshawk')+'</b><div class="tag">P'+(i+1)+'</div></div><div class="field"><div class="aux"><div class="box hold"><div class="caption">HOLD</div><canvas class="preview"></canvas></div><div class="box next"><div class="caption">NEXT</div>'+('<canvas class="preview"></canvas>'.repeat(5))+'</div><div class="box garbage"><small>待收</small><strong></strong></div></div><div class="well"><canvas class="board" width="300" height="600"></canvas><span></span></div></div>';
  return {name:el.querySelector('.person b'),board:el.querySelector('.board'),previews:[...el.querySelectorAll('.preview')],text:el.querySelector('.well span'),pending:el.querySelector('strong')};
 });
 function block(c,x,y,k,size,ghost=false){
@@ -775,7 +775,7 @@ function start(data){
  filterHint();
  const recorded=match.replay || match.phase_ms || periods[0]!==periods[1];
  const timed=match.style && match.style!=='duel';
- const first=timed?(match.style+(match.budget_ms?' · '+match.budget_ms+' ms':'')):'Tetrisbot';
+ const first=timed?(match.style+(match.budget_ms?' · '+match.budget_ms+' ms':'')):'Goshawk';
  names=match.styles||(recorded?['选手 1','选手 2']:[first,'Cold Clear']);
  teams.forEach((team,i)=>team.name.textContent=names[i]);
  const rates=periods.map(pps);

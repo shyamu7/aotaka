@@ -14,8 +14,8 @@ const worker = {
     postMessage(m) { last = JSON.parse(JSON.stringify(m)); }
 };
 const attack = process.argv.includes('--attack');
-vm.runInNewContext(fs.readFileSync(attack ? 'target/browser-attack/tetrisbot.js' :
-    'target/browser/tetrisbot.js', 'utf8'), worker);
+vm.runInNewContext(fs.readFileSync(attack ? 'target/browser-attack/goshawk.js' :
+    'target/browser/goshawk.js', 'utf8'), worker);
 function send(data) {
     last = undefined;
     worker.onmessage({data});
@@ -44,8 +44,8 @@ const suggest = {type:'suggest'};
             tm_next_ms:333, tm_due:3, tm_packets:[3], tm_delayed:[]}};
     const styles = ['spin','spin-180','spin-180-gate','spin-180-dig','spin-180-cover','tdpc','spin-fifo','spin-clean','spin-ren','spin-flow','spin-check','spin-tie','pc-risk','pc-watch','pc-scout','pc-forecast','pc-rush','pc-guard'];
     const messages = [game,...styles.map(tm_style => ({...suggest,tm_style}))];
-    const expected = execFileSync(attack ? 'target/offense/release/tetrisbot' :
-        'target/release/tetrisbot',['tbp'],{
+    const expected = execFileSync(attack ? 'target/offense/release/goshawk' :
+        'target/release/goshawk',['tbp'],{
         input:messages.map(m=>JSON.stringify(m)+'\n').join(''),encoding:'utf8'
     }).trim().split('\n').slice(1).map(m=>JSON.parse(m));
     const replies = messages.map(send).slice(1);
@@ -163,7 +163,7 @@ const suggest = {type:'suggest'};
 for (const period of [2000,500,308,200]) {
     const game = {...start,tm_period_ms:period,...observation};
     const messages = [game,...['nnue','tree','nova','pc','tempo','tactics','coach','app','power','chain','spin','tdpc'].map(tm_style => ({...suggest,tm_style}))];
-    const expected = execFileSync('target/release/tetrisbot',['tbp'],{
+    const expected = execFileSync('target/release/goshawk',['tbp'],{
         input:messages.map(m=>JSON.stringify(m)+'\n').join(''),encoding:'utf8'
     }).trim().split('\n').slice(1).map(m=>JSON.parse(m));
     const replies = messages.map(send).slice(1);
@@ -202,7 +202,7 @@ console.log('Native/Worker parity, forecast, per-game deadlines and cancellation
     const request = {...suggest,tm_style:'spin',tm_max:true,tm_partition:[0,1,256]};
     const game = {...start,tm_period_ms:333,tm_interval_ns:333333333,tm_lock_index:6};
     const messages = [game, request];
-    const expected = execFileSync('target/release/tetrisbot',['tbp'],{
+    const expected = execFileSync('target/release/goshawk',['tbp'],{
         input:messages.map(m=>JSON.stringify(m)+'\n').join(''),encoding:'utf8'
     }).trim().split('\n').slice(1).map(m=>JSON.parse(m));
     assert.deepEqual(messages.map(send).filter(Boolean),expected);
@@ -215,7 +215,7 @@ console.log('Native/Worker parity, forecast, per-game deadlines and cancellation
     const td = {...suggest,tm_style:'tdpc'};
     const messages = [rules,known,td,{...td,tm_due:1},{...td,tm_delayed:[[2,150]]},td,start,td,
                       {type:'rules'},known,td];
-    const expected = execFileSync('target/release/tetrisbot',['tbp'],{
+    const expected = execFileSync('target/release/goshawk',['tbp'],{
         input:messages.map(m=>JSON.stringify(m)+'\n').join(''),encoding:'utf8'
     }).trim().split('\n').slice(1).map(m=>JSON.parse(m));
     const replies = messages.map(send).filter(Boolean);
@@ -235,7 +235,7 @@ console.log('Opening proof, garbage interruption and unknown bag fallback passed
     const board = start.board.map((_,y)=>columns.map(c=> y<20 && (c>>y&1) ? 'G' : null));
     const spin = {...suggest,tm_style:'spin'};
     const messages = [{...start,queue:[...'SJTZTI'],board},spin,{...spin,tm_delayed:[[4,300]]}];
-    const expected = execFileSync('target/release/tetrisbot',['tbp'],{
+    const expected = execFileSync('target/release/goshawk',['tbp'],{
         input:messages.map(m=>JSON.stringify(m)+'\n').join(''),encoding:'utf8'
     }).trim().split('\n').slice(1).map(m=>JSON.parse(m));
     const replies = messages.map(send).filter(Boolean);
@@ -332,7 +332,7 @@ for (const [pps,mode,rival] of [
     if (mode==='spin_max') {
         assert.equal(settings.tmOptions.replica,pps > 3 ? undefined : 'blob:local');
         const maxWorker = {...worker,tmOptions:settings.tmOptions};
-        vm.runInNewContext(fs.readFileSync('target/browser/tetrisbot.js','utf8'),maxWorker);
+        vm.runInNewContext(fs.readFileSync('target/browser/goshawk.js','utf8'),maxWorker);
         maxWorker.onmessage({data:{...start,...observation}});
         maxWorker.onmessage({data:suggest});
         assert.equal(last.move_info.width,256);
@@ -355,7 +355,7 @@ const probe = {
         postMessage(data){flags.push(JSON.parse(JSON.stringify(data)));}
     }
 };
-vm.runInNewContext(fs.readFileSync('target/browser/tetrisbot.js','utf8'),probe);
+vm.runInNewContext(fs.readFileSync('target/browser/goshawk.js','utf8'),probe);
 for (const data of [start,suggest,suggest,{...suggest,...observation},suggest,{type:'stop'},
                     {...start,queue:['T','O']},suggest]) probe.onmessage({data});
 assert.deepEqual(flags,[
@@ -424,7 +424,7 @@ console.log('Guest telemetry, delayed garbage, visible preview and independent f
     const ctx = {TextEncoder,TextDecoder,atob,onmessage:null,tmOptions:{style:'coach'},
         setTimeout(fn){task=fn;return 1;},clearTimeout(){task=null;},
         postMessage(reply){replies.push(JSON.parse(JSON.stringify(reply)));}};
-    vm.runInNewContext(fs.readFileSync('target/browser/tetrisbot.js','utf8'),ctx);
+    vm.runInNewContext(fs.readFileSync('target/browser/goshawk.js','utf8'),ctx);
     ctx.onmessage({data:start});
     task();
     assert.equal(replies.length,1);
@@ -459,7 +459,7 @@ console.log('Coach preparation, fresh opponent clock and cancellation passed');
             terminate(){this.closed=true;}
         }
     };
-    const script = fs.readFileSync('target/browser/tetrisbot.js','utf8');
+    const script = fs.readFileSync('target/browser/goshawk.js','utf8');
     vm.runInNewContext(script,parallel);
     assert.equal(lanes.length,2);
     const frame=data=>parallel.onmessage({data});

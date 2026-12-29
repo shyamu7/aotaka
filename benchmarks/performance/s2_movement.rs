@@ -1,5 +1,5 @@
 //! Isolated local timing, with identical outputs required at each worker count.
-use tetrisbot::{
+use goshawk::{
     Piece,
     games::tetrio::{
         self,

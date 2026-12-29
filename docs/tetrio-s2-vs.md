@@ -14,7 +14,7 @@ python3 -B browser/s2_lab.py
 打开 [127.0.0.1:18766](http://127.0.0.1:18766/)。也可以用 `--port 0` 让系统选空闲端口，打开终端显示的地址。初始局为种子 101，P1 自由搜索，P2 战术开局，分别 2.7、4.25 PPS。任一席可改用正数、小数、科学计数法或 `raw`。改完后点“生成对局”。两席单线程、束宽 8、深度 3。页面一次只处理一局，单条引擎命令最多 120 秒。长局和需要保存 JSON 的对局用命令行。
 
 ```sh
-B=target/release/tetrisbot
+B=target/release/goshawk
 D=$(mktemp -d target/s2.XXXXXX)
 "$B" --pps 2.7,4.25 s2-duel free:timing@sample tactical 198426783 1800 "$D/game.json" --width 8 --depth 3
 "$B" s2-replay "$D/game.json"
@@ -56,7 +56,7 @@ echo "$D/game.html"
 原始单人和示例仍可使用。无参 `s2_zen` 保留旧演示的输入分布，显式指定速度时按新时钟搜索。`s2_duel` 示例的 trace 只作诊断，标准复盘用 `s2-duel` 的 JSON。
 
 ```sh
-target/release/tetrisbot --pps 3.7 tetrio-s2 42 40
+target/release/goshawk --pps 3.7 tetrio-s2 42 40
 cargo build --release --locked --examples
 target/release/examples/s2_duel 201 1200 4 tactical surge trace --pps 5.55,6.02
 target/release/examples/s2_zen --pps 3.7 > "$D/solo.html"

@@ -1,12 +1,12 @@
 //! One JSON object per match, optionally including the lock trace.
-use serde_json::json;
-use tetrisbot::{
+use goshawk::{
     Spin,
     games::tetrio::{
         battle::{Stop, play},
         planner::{Pace, Policy, Search},
     },
 };
+use serde_json::json;
 fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     let usage = "s2_duel <seed> <frames> <workers 1..8> <surge|tactical|triple|immediate> <policy> [trace] [--pps N[,M] (positive, avg:positive or raw)]";

@@ -1,14 +1,15 @@
 [package]
-name = "tetrisbot-tetrio"
+name = "goshawk-tetrio"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [dependencies]
-tetrisbot-core.workspace = true
-tetrisbot-engine.workspace = true
-tetrisbot-protocol-tbp.workspace = true
+goshawk-core.workspace = true
+goshawk-engine.workspace = true
+goshawk-protocol-tbp.workspace = true
 serde_json.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

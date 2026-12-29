@@ -3,8 +3,8 @@ use super::{
     Field, Landing, Outcome, Packet, Piece, Position, RevealedHole, Search, Turn, projection,
 };
 use crate::movement::physics::MoveLimits;
-use tetrisbot_core::supply::Bag;
-use tetrisbot_engine::preview;
+use goshawk_core::supply::Bag;
+use goshawk_engine::preview;
 
 #[derive(Clone, Copy)]
 pub(super) struct Draw {

@@ -1,11 +1,11 @@
-use std::process::Command;
-use tetrisbot::{
+use goshawk::{
     Board, Piece,
     games::{
         jstris,
         tetrio::movement::{Field, Timing},
     },
 };
+use std::process::Command;
 
 #[test]
 fn shared_board_keeps_rule_specific_moves() {
@@ -48,7 +48,7 @@ fn shared_board_keeps_rule_specific_moves() {
 #[test]
 fn s2_cli_runs_all_policies_and_rejects_incompatible_options() {
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_tetrisbot"))
+        Command::new(env!("CARGO_BIN_EXE_goshawk"))
             .args(args)
             .output()
             .unwrap()

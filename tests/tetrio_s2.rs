@@ -1,4 +1,4 @@
-use tetrisbot::{
+use goshawk::{
     Board, Piece, Spin,
     games::tetrio::{self, *},
 };

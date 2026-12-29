@@ -12,7 +12,7 @@ from tune import save, tournament
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=Path("target/release/tetrisbot"))
+    parser.add_argument("--engine", type=Path, default=Path("target/release/goshawk"))
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--start", type=int, default=151000)
     parser.add_argument("--seed", type=int, default=219)

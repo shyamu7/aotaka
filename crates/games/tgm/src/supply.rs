@@ -1,7 +1,7 @@
 //! Local repeatable supplies for experiments, not a reconstruction of a Steam RNG.
 use super::{Block, Mode, Position, Style};
+use goshawk_core::{Piece, supply::Stream};
 use std::collections::VecDeque;
-use tetrisbot_core::{Piece, supply::Stream};
 
 const ALL: [Piece; 7] = [
     Piece::I,

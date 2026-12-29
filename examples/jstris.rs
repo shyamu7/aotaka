@@ -1,7 +1,7 @@
 //! Machine-readable offline experiments. One JSON result per verified replay.
+use goshawk::arena;
 use std::io::Write;
 use std::{env, fs};
-use tetrisbot::arena;
 fn main() -> Result<(), String> {
     let mut args = env::args().skip(1);
     let mode = args.next().ok_or("需要实验名称")?;

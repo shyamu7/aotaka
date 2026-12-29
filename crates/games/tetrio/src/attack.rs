@@ -1,6 +1,6 @@
 //! S2 raw packets. Queue cancellation and simultaneous exchange belong to the referee.
 use crate::{Lock, Outcome};
-use tetrisbot_core::{Spin, attack::ClearTable};
+use goshawk_core::{Spin, attack::ClearTable};
 
 pub(super) const S2: AttackRules = AttackRules {
     clears: ClearTable {

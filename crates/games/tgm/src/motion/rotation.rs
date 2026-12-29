@@ -1,6 +1,6 @@
 use super::{Motion, Pose, Shape};
 use crate::Style;
-use tetrisbot_core::{Piece, srs as moves};
+use goshawk_core::{Piece, srs as moves};
 
 // The Arika World I table is not obtained by reversing clockwise kicks.
 // Each pair is CW, CCW for a given source rotation. See tetris.wiki/SRS#Arika_SRS.

@@ -7,7 +7,7 @@ cargo run --release --offline --locked --example tetrio_s2 -- 42 140 4
 cargo test --release --offline --locked --test tetrio_s2
 ```
 
-[主程序](../src/main.rs)和[兼容示例](../examples/tetrio_s2.rs)都调用 [tetrio::solo::compare](../crates/games/tetrio/src/solo.rs)。[专项测试](../tests/tetrio_s2.rs)从同一个库导入裁判和规划器。主程序等价命令为 `target/release/tetrisbot --threads 4 tetrio-s2 42 140`。
+[主程序](../src/main.rs)和[兼容示例](../examples/tetrio_s2.rs)都调用 [tetrio::solo::compare](../crates/games/tetrio/src/solo.rs)。[专项测试](../tests/tetrio_s2.rs)从同一个库导入裁判和规划器。主程序等价命令为 `target/release/goshawk --threads 4 tetrio-s2 42 140`。
 
 ## 逐帧操作的校准依据
 

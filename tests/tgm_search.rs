@@ -1,6 +1,6 @@
 #![cfg(not(target_arch = "wasm32"))]
 
-use tetrisbot::{
+use goshawk::{
     Board, Piece,
     tgm::{Block, Config, Mode, Position, Style, Supply, suggest},
 };
@@ -137,7 +137,7 @@ fn a_reusable_bottom_row_needs_rewind_margin_only_on_the_first_pass() {
     assert_eq!(lock(&s), fast);
     s.frames = 0;
     s.ae.rewind_level = Some(1700);
-    s.phase = tetrisbot::tgm::Phase::Encore;
+    s.phase = goshawk::tgm::Phase::Encore;
     assert_eq!(lock(&s), fast);
 }
 
@@ -209,6 +209,6 @@ fn standard_can_soft_drop_a_t_into_a_ground_level_spin() {
     let (_, e) = s.play(&q, &action).unwrap();
     assert_eq!(
         (e.lines, e.lock.spin, e.attack),
-        (2, tetrisbot::Spin::Full, 4)
+        (2, goshawk::Spin::Full, 4)
     );
 }

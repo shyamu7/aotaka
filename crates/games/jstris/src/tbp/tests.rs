@@ -1,6 +1,6 @@
 use super::*;
 use Piece::*;
-use tetrisbot_protocol_tbp::ORIENTATIONS;
+use goshawk_protocol_tbp::ORIENTATIONS;
 
 fn start() -> Value {
     let rows = vec![vec![Value::Null; 10]; 40];

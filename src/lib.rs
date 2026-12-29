@@ -3,5 +3,5 @@ pub mod games;
 pub use games::jstris::{Cadence, SearchConfig, Weights, arena, moves, solo, tbp};
 #[cfg(not(target_arch = "wasm32"))]
 pub use games::tgm;
-pub use tetrisbot_core::{Board, Piece, Spin};
-pub use tetrisbot_engine as engine;
+pub use goshawk_core::{Board, Piece, Spin};
+pub use goshawk_engine as engine;

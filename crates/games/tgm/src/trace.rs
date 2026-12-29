@@ -5,13 +5,13 @@
 use super::{
     Action, Block, Config, Event, Mode, Phase, Position, Supply, ae::ENCORE, bot::Observation,
 };
+use goshawk_engine::Bot;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     collections::VecDeque,
     io::{BufRead, Read, Write},
     time::Instant,
 };
-use tetrisbot_engine::Bot;
 
 const VERSION: &str = "tgm-trace-v1";
 const ENCORE_STREAM: u64 = 0x454e_434f_5245_0001;

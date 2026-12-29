@@ -11,11 +11,11 @@ use crate::{
     rival::Rival,
     solo::bags,
 };
+use goshawk_engine::Bot;
 use routes::Routes;
 use serde_json::{Value, json};
 pub use settings::Settings;
 use std::time::{Duration, Instant};
-use tetrisbot_engine::Bot;
 pub use timeline::timeline;
 
 const LEGACY: &str = "s2-local-v1";

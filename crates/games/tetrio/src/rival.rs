@@ -5,9 +5,9 @@ use super::{
     planner::Search,
 };
 use crate::{Board, Piece};
+use goshawk_protocol_tbp::{self as tbp, Client as Opponent};
 use serde_json::{Value, json};
 use std::{path::Path, time::Instant};
-use tetrisbot_protocol_tbp::{self as tbp, Client as Opponent};
 
 pub struct Rival {
     bot: Opponent,

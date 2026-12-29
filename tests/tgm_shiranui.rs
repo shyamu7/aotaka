@@ -1,6 +1,6 @@
 #![cfg(not(target_arch = "wasm32"))]
 
-use tetrisbot::{
+use goshawk::{
     Board, Piece,
     tgm::{
         Action, Config, Mode, Motion, Phase, Position, Speed, Style, VsState,
@@ -38,7 +38,7 @@ fn four(s: &mut Position, empty: bool) -> u8 {
 
 #[test]
 fn tgm_type_can_commit_directly_without_a_separate_sonic_drop() {
-    use tetrisbot::tgm::Drop;
+    use goshawk::tgm::Drop;
     let s = Position::new(Mode::Shiranui, Style::Ars, 0);
     let motion = Motion::new(&s.board, Piece::O.into(), s.physics());
     let (lock, path) = motion
@@ -157,7 +157,7 @@ fn equal_bots_on_swapped_supplies_mirror_each_other() {
 
 #[test]
 fn a_deadline_never_plays_an_action_from_the_future() {
-    use tetrisbot::tgm::{Supply, suggest};
+    use goshawk::tgm::{Supply, suggest};
     let rules = Rules {
         round_frames: 1,
         ..Rules::default()

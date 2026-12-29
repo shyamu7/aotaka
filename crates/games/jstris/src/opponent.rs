@@ -1,11 +1,11 @@
 //! Local TBP child process. The arena remains authoritative on reachability.
 use crate::{Board, Piece, decision::Input, rules::Chain, supply::Bag, tbp};
+use goshawk_protocol_tbp::Client;
 use serde_json::{Value, json};
 use std::{
     thread,
     time::{Duration, Instant},
 };
-use tetrisbot_protocol_tbp::Client;
 
 // TBP describes the unordered remainder *after* the visible preview. This
 // order is fixed by Piece, not the order in which the supply will deliver it.

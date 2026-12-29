@@ -1,6 +1,6 @@
 # S2 离线旋转和按键路径
 
-[专项测试](../tests/tetrio_s2.rs)通过 `tetrisbot::games::tetrio` 调用[移动模块](../crates/games/tetrio/src/movement.rs)和[裁判](tetrio-s2-judge.md)。S2 使用项目已有的 Board、Piece、Spin，独立处理按键和攻击结算。
+[专项测试](../tests/tetrio_s2.rs)通过 `goshawk::games::tetrio` 调用[移动模块](../crates/games/tetrio/src/movement.rs)和[裁判](tetrio-s2-judge.md)。S2 使用项目已有的 Board、Piece、Spin，独立处理按键和攻击结算。
 
 ## 复现
 

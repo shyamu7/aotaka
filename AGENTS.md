@@ -1,4 +1,4 @@
-# Tetrisbot 项目约定
+# Goshawk 项目约定
 
 适用于整个仓库。先读当前工作树的 [README](README.md)，用 [Cargo.toml](Cargo.toml) 和 [CLI 入口](src/main.rs) 核对功能与参数。`docs/m*.md` 记录各轮实验，复现前检查相应的二进制、权重和数据是否仍可用。
 
@@ -51,8 +51,8 @@ python3 -B -m unittest discover -s scripts
 - 改回放或 CLI 时，构建后用以下命令验证一局。再次运行请换新文件名。这里的 `battle` 使用双方贪心策略，验证束搜索时改用 `duel greedy`。
 
   ```sh
-  target/release/tetrisbot battle 42 target/smoke.tmr
-  target/release/tetrisbot replay target/smoke.tmr
+  target/release/goshawk battle 42 target/smoke.tmr
+  target/release/goshawk replay target/smoke.tmr
   ```
 
 - 涉及 `attack` 时另跑 `cargo test --offline --locked --release --features attack --target-dir target/offense`，避免覆盖默认构建。

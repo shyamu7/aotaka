@@ -1,6 +1,6 @@
 //! TBP wire geometry and transport. Reachability and spin checks stay with each game.
+use goshawk_core::{Landing, Piece, Spin, srs};
 use serde_json::{Value, json};
-use tetrisbot_core::{Landing, Piece, Spin, srs};
 mod client;
 pub use client::Client;
 

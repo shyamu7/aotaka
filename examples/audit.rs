@@ -1,5 +1,5 @@
+use goshawk::{Weights, arena};
 use std::{env, fs};
-use tetrisbot::{Weights, arena};
 
 fn main() -> Result<(), String> {
     let mut args = env::args().skip(1);

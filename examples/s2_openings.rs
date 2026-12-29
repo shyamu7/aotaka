@@ -1,11 +1,11 @@
 //! Apply the same visible-queue constraint to each recorded sequence.
 //! Compare openings without importing opponent attacks or inferring intent.
-use serde_json::{Value, json};
-use std::io::{self, BufRead};
-use tetrisbot::{
+use goshawk::{
     Piece::*,
     games::tetrio::planner::{Policy, Position, Search},
 };
+use serde_json::{Value, json};
+use std::io::{self, BufRead};
 
 fn main() -> Result<(), String> {
     let cfg = Search {

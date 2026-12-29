@@ -12,8 +12,8 @@ mod search;
 mod supply;
 pub mod tbp;
 
-pub use tetrisbot_core::{Board, Piece, Spin};
-pub use tetrisbot_engine as engine;
+pub use goshawk_core::{Board, Piece, Spin};
+pub use goshawk_engine as engine;
 
 pub use search::Config as SearchConfig;
 

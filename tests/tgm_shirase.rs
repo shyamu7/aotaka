@@ -1,6 +1,6 @@
 #![cfg(not(target_arch = "wasm32"))]
 
-use tetrisbot::{
+use goshawk::{
     Board, Piece,
     tgm::{Action, Block, Drop, Entry, Input, Mode, Path, Phase, Position, Style},
 };
@@ -160,7 +160,7 @@ fn ti_clips_above_buffer_before_a_clear_can_pull_minos_back() {
 
 #[test]
 fn big_roll_spends_lock_slack_to_survive_but_main_clock_stays_fast() {
-    use tetrisbot::tgm::{Config, suggest};
+    use goshawk::tgm::{Config, suggest};
     let q = [Piece::O.into()];
     for level in [1200, 1300] {
         let s = setup(level);

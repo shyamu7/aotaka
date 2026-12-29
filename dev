@@ -32,10 +32,10 @@ SUITES = {
     "regression": ["benchmarks/regression/check.py"],
 }
 DRILLS = {
-    "geometry": [("-p", "tetrisbot-jstris", "--lib", "moves::tests::"),
-                 ("-p", "tetrisbot-tgm", "--lib", "motion::routes::")],
-    "openings": [("-p", "tetrisbot-jstris", "--lib", "search::setups::tests::")],
-    "tactics": [("-p", "tetrisbot-jstris", "--lib", name)
+    "geometry": [("-p", "goshawk-jstris", "--lib", "moves::tests::"),
+                 ("-p", "goshawk-tgm", "--lib", "motion::routes::")],
+    "openings": [("-p", "goshawk-jstris", "--lib", "search::setups::tests::")],
+    "tactics": [("-p", "goshawk-jstris", "--lib", name)
                 for name in ("six_lock_pc_drill", "setup_benchmark")],
     "replays": [("--test", "local", name) for name in
                 ("replay_100_matches", "swapped_profiles_and_supplies_swap_the_trace")],
@@ -105,8 +105,8 @@ def check(extended):
     if extended:
         run(*TEST, "--test", "local", "subprocess_duel", "--", "--ignored", "--exact")
         attack = ["--features", "attack", "--target-dir", "target/offense"]
-        run(*TEST, "-p", "tetrisbot-jstris", "--lib", *attack)
-        run(*TEST, "-p", "tetrisbot", "--test", "local", *attack)
+        run(*TEST, "-p", "goshawk-jstris", "--lib", *attack)
+        run(*TEST, "-p", "goshawk", "--test", "local", *attack)
         worker(attack=True)
         bench(["regression", "--repeat", "5"])
 

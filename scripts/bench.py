@@ -216,7 +216,7 @@ def summarize(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=Path("target/release/tetrisbot"))
+    parser.add_argument("--engine", type=Path, default=Path("target/release/goshawk"))
     parser.add_argument("--opponent", default="target/opponents/cc-tbp")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--start", type=int, default=1000)

@@ -1,4 +1,4 @@
-"""Local Tetrisbot research command line."""
+"""Local Goshawk research command line."""
 import argparse
 import json
 import subprocess

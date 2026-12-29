@@ -1,7 +1,7 @@
 //! Project a visible Jstris lock. No evaluation weights, future holes or hidden draws.
 use super::{Board, Piece, Spin, State, moves};
 use crate::rules::Attack;
-use tetrisbot_engine::preview;
+use goshawk_engine::preview;
 
 pub(super) struct Outcome {
     pub after: State,

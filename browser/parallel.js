@@ -66,7 +66,7 @@ function spinPool() {
     }
     try {
         for (let i=0; i<count; i++) {
-            const worker = new Worker(settings.replica,{name:'tetrisbot-spin-lane'});
+            const worker = new Worker(settings.replica,{name:'goshawk-spin-lane'});
             workers.push(worker);
             worker.onerror = retire;
             worker.onmessage = ({data}) => {

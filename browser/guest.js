@@ -92,9 +92,9 @@
                 }
                 const setup = 'globalThis.tmOptions = '+JSON.stringify(options)+';\n';
                 const ep = URL.createObjectURL(new Blob([setup,source],{type:'text/javascript'}));
-                room.BOT_TYPES.push({id:'TML',name:'Tetrisbot',ep});
+                room.BOT_TYPES.push({id:'TML',name:'Goshawk',ep});
                 rates = [pps,rivalPps];
-                room.setBots(['TML',rival.id].map((type,id)=>({id,type,name:id?(rival.name||rival.id):'Tetrisbot',speed:'PPS',pps:rates[id]})));
+                room.setBots(['TML',rival.id].map((type,id)=>({id,type,name:id?(rival.name||rival.id):'Goshawk',speed:'PPS',pps:rates[id]})));
                 opponent.disabled = speed.disabled = rivalSpeed.disabled = style.disabled = true;
                 display = (pps === rivalPps ? pps : rates.join(' 对 '))+' PPS';
                 button.textContent = '开始观战 · '+display;
@@ -102,7 +102,7 @@
             }
             if (!room.room.canBeStartedWithoutHuman() || room.bots.length!==2
                 || room.bots[0].botType?.id !== 'TML'
-                || !room.bots[0].player?.fullName?.startsWith('Tetrisbot')
+                || !room.bots[0].player?.fullName?.startsWith('Goshawk')
                 || !room.bots[1].player?.fullName || room.bots[1].botType?.id !== opponent.value) return;
             // Reopening the host configurator can replace the seats since load.
             if (room.bots.some((bot,i)=>!Number.isFinite(bot.moveDelayMs)

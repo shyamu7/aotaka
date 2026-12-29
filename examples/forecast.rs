@@ -1,7 +1,7 @@
 fn main() -> Result<(), String> {
     let mut totals = [0u64; 6];
     for path in std::env::args().skip(1) {
-        let report = tetrisbot::arena::forecast_errors(
+        let report = goshawk::arena::forecast_errors(
             &std::fs::read_to_string(path).map_err(|e| e.to_string())?,
         )?;
         for (i, n) in totals.iter_mut().enumerate() {

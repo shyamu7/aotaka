@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def render():
     run = subprocess.run(
-        ["cargo", "test", "--offline", "--locked", "--release", "-p", "tetrisbot-jstris", "--lib",
+        ["cargo", "test", "--offline", "--locked", "--release", "-p", "goshawk-jstris", "--lib",
          "export_atlas", "--", "--ignored", "--nocapture"],
         cwd=ROOT, check=True, text=True, stdout=subprocess.PIPE,
     )

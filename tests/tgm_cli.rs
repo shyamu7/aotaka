@@ -7,7 +7,7 @@ use std::{
 };
 
 fn command(args: &[&str]) -> Command {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_tetrisbot"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_goshawk"));
     cmd.arg("tgm").args(args);
     cmd
 }

@@ -3,7 +3,7 @@
 在仓库根目录构建。全部对局使用[本地裁判](../crates/games/jstris/src/rules.rs)，访客脚本默认仍为 `tactics`。以 `spin` 为旋消与爆发对照，对手 `tdpc` 换了定式、共享主要搜索，`tactics` 用另一套选招逻辑。下文的成绩只对应本地模型和指定对手。
 
 ```sh
-cargo build --release --locked --bin tetrisbot --example jstris --example watch
+cargo build --release --locked --bin goshawk --example jstris --example watch
 python3 -B browser/watch.py --lab spin tactics --pps 3.25 --p2-pps 3.025
 ```
 
@@ -39,8 +39,8 @@ python3 -B browser/watch.py --lab spin tactics --pps 3.25 --p2-pps 3.025
 ### 同一手换招的正反例
 
 ```sh
-target/release/tetrisbot --threads 1 --pps 2 lab spin spin 614213 target/base-614213.tmr
-target/release/tetrisbot --threads 1 --pps 2 lab spin-check spin 614213 target/check-614213.tmr
+target/release/goshawk --threads 1 --pps 2 lab spin spin 614213 target/base-614213.tmr
+target/release/goshawk --threads 1 --pps 2 lab spin-check spin 614213 target/check-614213.tmr
 python3 -B browser/watch.py --replay target/base-614213.tmr --compare target/check-614213.tmr --export target/compare-614213.html
 ```
 
@@ -57,8 +57,8 @@ A/B 比较的是两条完整策略。分歧之后双方都按新盘面继续决�
 反方向的例子是 623202-0 第 307 手。A 以 `SRRRCH` 挖掉一行垃圾，当下零攻击。B 的 `PLLLAH` 不消行。原供给随后十手净送 7 对 4，另两次匹配供给分别是 5 对 4、7 对 4。两条完整策略这局都打满 180 秒。
 
 ```sh
-target/release/tetrisbot --threads 1 --pps 2 lab spin tactics 623202 target/base-623202.tmr
-target/release/tetrisbot --threads 1 --pps 2 lab spin-tie tactics 623202 target/tie-623202.tmr
+target/release/goshawk --threads 1 --pps 2 lab spin tactics 623202 target/base-623202.tmr
+target/release/goshawk --threads 1 --pps 2 lab spin-tie tactics 623202 target/tie-623202.tmr
 python3 -B browser/watch.py --replay target/base-623202.tmr --compare target/tie-623202.tmr --export target/compare-623202.html
 target/release/examples/jstris fork spin tactics spin-tie 10 2 307 target/base-623202.tmr
 ```
@@ -194,7 +194,7 @@ python3 -B browser/build.py
 node browser/test-worker.cjs
 node browser/test-watch.cjs
 python3 -B browser/test_watch.py
-python3 -B scripts/latency.py --engine target/release/tetrisbot --threads 1 \
+python3 -B scripts/latency.py --engine target/release/goshawk --threads 1 \
   --style spin --seven-bag --meter --enemy --count 500 \
   --worker-html target/runs/worker-spin.html target/runs/spin/*.tmr
 ```

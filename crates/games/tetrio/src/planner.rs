@@ -2,12 +2,12 @@
 //! opponent locks until the next observation, and model pending packets only.
 use super::movement::{Field, Landing, physics::Handling};
 use super::{Duel, Outcome, Packet, Piece, parallel_map};
-use std::time::Instant;
-use tetrisbot_engine::{
+use goshawk_engine::{
     SearchBudget,
     beam::{self, Step},
     preview,
 };
+use std::time::Instant;
 mod simulation;
 pub(crate) use simulation::rise;
 mod evaluation;

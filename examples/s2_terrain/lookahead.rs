@@ -1,14 +1,14 @@
 //! Audit a two-placement setup. Labels from later records are read by the
 //! observer only. The search gets the earlier board, queue and clock.
 use super::{field, observed, piece};
-use serde_json::{Value, json};
-use tetrisbot::{
+use goshawk::{
     Piece, Spin,
     games::tetrio::{
         Duel,
         planner::{Pace, Policy, Position, Search, SearchObserver, Selection, Turn},
     },
 };
+use serde_json::{Value, json};
 
 struct Label {
     piece: Piece,

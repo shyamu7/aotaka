@@ -1,6 +1,6 @@
 //! Policy scores and terrain projections. These never mutate the simulated lock.
 use super::{ATTACK, Board, Piece, Spin, State, Weights, heights, moves, simulation, spin};
-use tetrisbot_engine::features;
+use goshawk_engine::features;
 
 // Project one open T cavity on a copy. The center and entry side must be
 // clear all the way up. Only the real move generator can award an attack.

@@ -1,9 +1,9 @@
 //! Offline standard SHIRANUI. Timing, attack tables and local assumptions are
 //! tracked in docs/tgm-steam.md. The search sees the meter but no garbage holes.
 use super::{Action, Block, Config, Event, Mode, Phase, Position, Speed, Style, Supply};
+use goshawk_core::{Board, Spin, supply::Stream};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
-use tetrisbot_core::{Board, Spin, supply::Stream};
 mod replay;
 use replay::Tape;
 pub use replay::{Frame, record, timeline, verify};

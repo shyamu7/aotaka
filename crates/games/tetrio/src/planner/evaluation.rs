@@ -1,6 +1,6 @@
 //! S2-specific weights shared by leaf scoring and median garbage projection.
 use super::{Outcome, Policy, Position, Turn};
-use tetrisbot_engine::features::{Surface, heights};
+use goshawk_engine::features::{Surface, heights};
 
 impl Turn {
     pub(super) fn gain(&self, start: u32) -> i64 {

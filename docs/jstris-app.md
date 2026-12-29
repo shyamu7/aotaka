@@ -35,7 +35,7 @@ cargo build --offline --release --locked
 cargo build --offline --release --locked --example app
 python3 -B scripts/app_windows.py --jobs 5 target/validation/tempo-bag-{2,5}/*0[4-9]-*.tmr
 python3 -B scripts/app_windows.py --width 56 --jobs 5 target/validation/tempo-bag-{2,5}/*0[4-9]-*.tmr
-python3 -B scripts/latency.py --engine target/release/tetrisbot --style app --count 500 --seven-bag --meter --enemy target/validation/tempo-bag-2/21200[4-9]-*.tmr
+python3 -B scripts/latency.py --engine target/release/goshawk --style app --count 500 --seven-bag --meter --enemy target/validation/tempo-bag-2/21200[4-9]-*.tmr
 ```
 
 ## 反击实验 power
@@ -86,7 +86,7 @@ python3 -B scripts/app_windows.py --styles app power --jobs 5 target/validation/
 ```sh
 python3 -B scripts/app_windows.py --styles app power --span 120 --jobs 5 target/validation/pc-bag-{2,5}/*01[01]-*.tmr
 for name in app power; do
-  python3 -B scripts/latency.py --engine target/release/tetrisbot --style "$name" --count 500 --seven-bag --meter --enemy target/validation/tempo-bag-5/21300[4-9]-*.tmr
+  python3 -B scripts/latency.py --engine target/release/goshawk --style "$name" --count 500 --seven-bag --meter --enemy target/validation/tempo-bag-5/21300[4-9]-*.tmr
 done
 ```
 

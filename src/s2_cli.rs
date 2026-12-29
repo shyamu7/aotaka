@@ -1,14 +1,14 @@
 //! Offline S2 commands. No Jstris speed conversion or nested thread pool.
 use crate::USAGE;
+use goshawk::games::tetrio::{
+    planner::{Pace, Search},
+    record::{self, Settings},
+    solo,
+};
 use serde_json::{Value, json};
 use std::{
     fs::{self, OpenOptions},
     io::{self, Write},
-};
-use tetrisbot::games::tetrio::{
-    planner::{Pace, Search},
-    record::{self, Settings},
-    solo,
 };
 mod watch;
 

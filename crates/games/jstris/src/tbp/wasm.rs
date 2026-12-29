@@ -5,7 +5,7 @@ use std::cell::RefCell;
 const SIZE: usize = 64 * 1024;
 fn initial_session() -> Session {
     let mut session = Session::default();
-    if let Some(profile) = option_env!("TETRISBOT_WASM_WEIGHTS") {
+    if let Some(profile) = option_env!("GOSHAWK_WASM_WEIGHTS") {
         session.weights = crate::Weights::parse(profile).expect("invalid compiled profile");
     }
     session

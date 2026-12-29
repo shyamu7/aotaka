@@ -148,7 +148,7 @@ python3 -B scripts/s1_league.py petite_league path/to/x
 python3 -B scripts/s1_profile.py replays.zip
 python3 -B scripts/s1_terrain.py replays.zip --drills target/donations.jsonl
 tail -n +1001 target/donations.jsonl > target/donations-eval.jsonl
-DONATION_DRILLS="$PWD/target/donations-eval.jsonl" cargo test --release --offline --locked -p tetrisbot-jstris --lib donation_drills -- --ignored --nocapture
+DONATION_DRILLS="$PWD/target/donations-eval.jsonl" cargo test --release --offline --locked -p goshawk-jstris --lib donation_drills -- --ignored --nocapture
 ```
 
 下表的选手名链接到该人的一份原始比赛。横线表示没有对应数据。六月列为六月快照的名次。估算指官方末十场的 APM ÷ (60 × PPS)，APP 与送出按录像逐侧汇总。TSD、TST、四消、普消均为每百块次数，普消限非旋转的一至三消。B2B 与 Combo 为各局 topbtb、topcombo 的中位数。录像中的成绩只针对该存档的样本。

@@ -1,5 +1,5 @@
 #![cfg(not(target_arch = "wasm32"))]
-use tetrisbot::{
+use goshawk::{
     Piece,
     tgm::{Action, Controls, Drop, Entry, Input, Mode, Path, Position, Style},
 };
@@ -68,7 +68,7 @@ fn held_buttons_need_a_release_or_a_distinct_binding() {
 
 #[test]
 fn every_planned_landing_is_executable_after_losing_one_entry_frame() {
-    use tetrisbot::tgm::Motion;
+    use goshawk::tgm::Motion;
     let mut checked = 0;
     for (mode, level) in [
         (Mode::Shirase, 300),
@@ -115,7 +115,7 @@ fn every_planned_landing_is_executable_after_losing_one_entry_frame() {
 
 #[test]
 fn an_empty_entry_has_no_unseen_charge_or_held_buttons() {
-    use tetrisbot::tgm::{Button, ButtonFrame, Charge};
+    use goshawk::tgm::{Button, ButtonFrame, Charge};
     let mut s = state(Mode::Shirase);
     s.entry = 0;
     s.charge = Charge { dir: 1, ticks: 7 };
@@ -137,7 +137,7 @@ fn an_empty_entry_has_no_unseen_charge_or_held_buttons() {
 
 #[test]
 fn a_sonic_drop_can_reach_the_far_well_after_five_charged_updates() {
-    use tetrisbot::{Board, tgm::Motion};
+    use goshawk::{Board, tgm::Motion};
     let mut s = state(Mode::TiMaster);
     s.level = 82;
     s.entry = 27;

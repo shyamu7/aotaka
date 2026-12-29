@@ -6,37 +6,39 @@ resolver = "3"
 version = "0.13.0"
 edition = "2024"
 rust-version = "1.88"
+license = "MIT"
 publish = false
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 rayon = "1.12"
-tetrisbot-core = { path = "crates/core" }
-tetrisbot-engine = { path = "crates/engine" }
-tetrisbot-protocol-tbp = { path = "crates/protocol-tbp" }
+goshawk-core = { path = "crates/core" }
+goshawk-engine = { path = "crates/engine" }
+goshawk-protocol-tbp = { path = "crates/protocol-tbp" }
 
 [package]
-name = "tetrisbot"
+name = "goshawk"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [features]
-attack = ["tetrisbot-jstris/attack"]
+attack = ["goshawk-jstris/attack"]
 
 [dependencies]
 serde_json.workspace = true
-tetrisbot-core.workspace = true
-tetrisbot-engine.workspace = true
-tetrisbot-jstris = { path = "crates/games/jstris" }
-tetrisbot-tetrio = { path = "crates/games/tetrio" }
+goshawk-core.workspace = true
+goshawk-engine.workspace = true
+goshawk-jstris = { path = "crates/games/jstris" }
+goshawk-tetrio = { path = "crates/games/tetrio" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rayon.workspace = true
 serde.workspace = true
-tetrisbot-tgm = { path = "crates/games/tgm" }
+goshawk-tgm = { path = "crates/games/tgm" }
 
 [[bench]]
 name = "s2-movement"
