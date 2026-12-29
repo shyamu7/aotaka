@@ -1,10 +1,10 @@
 //! Offline SRS+ paths, from a fixed spawn without gravity or lock expiry.
 use super::{Duel, Error, Lock, Outcome, Rotation};
 use crate::{Board, Piece, Spin};
+use tetrisbot_core::srs::{self, Point as Offset};
 
 #[path = "kicks.rs"]
 mod kicks;
-type Offset = (i8, i8);
 type Cells = [(u8, u8); 4];
 const HEIGHT: i8 = 40;
 
@@ -69,26 +69,11 @@ struct Shape {
     forms: [[Offset; 4]; 4],
 }
 impl Shape {
-    fn north(piece: Piece) -> [Offset; 4] {
-        use Piece::*;
-        match piece {
-            I => [(-1, 0), (0, 0), (1, 0), (2, 0)],
-            O => [(0, 0), (1, 0), (0, 1), (1, 1)],
-            J => [(-1, 1), (-1, 0), (0, 0), (1, 0)],
-            L => [(-1, 0), (0, 0), (1, 0), (1, 1)],
-            S => [(-1, 0), (0, 0), (0, 1), (1, 1)],
-            Z => [(-1, 1), (0, 1), (0, 0), (1, 0)],
-            T => [(-1, 0), (0, 0), (1, 0), (0, 1)],
-        }
-    }
     fn new(piece: Piece) -> Self {
-        let mut forms = [Self::north(piece); 4];
-        if piece != Piece::O {
-            for r in 1..4 {
-                forms[r] = forms[r - 1].map(|(x, y)| (y + i8::from(piece == Piece::I), -x));
-            }
+        Self {
+            piece,
+            forms: srs::shapes(piece),
         }
-        Self { piece, forms }
     }
     fn cells(&self, p: Pose) -> Cells {
         let mut cells =

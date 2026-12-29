@@ -1,4 +1,5 @@
 //! Offline TETRA LEAGUE S2 judge. The caller supplies resolved lock events.
+mod attack;
 pub mod battle;
 pub mod bot;
 pub mod movement;
@@ -77,7 +78,7 @@ pub struct Outcome {
 impl Outcome {
     /// Stored, unscaled Surge after this lock.
     pub fn charge(&self) -> u32 {
-        self.b2b.filter(|&n| n >= 4).unwrap_or(0)
+        attack::charge(self.b2b)
     }
 }
 
@@ -123,57 +124,10 @@ impl Player {
         initial - budget
     }
 
-    fn score(&mut self, frame: u32, lock: Lock) -> Outcome {
-        // +0.008 per second after 180 s at 60 Hz. Apply before flooring.
-        let scale = |amount: f64| {
-            (amount * (7500.0 + f64::from(frame.saturating_sub(10800))) / 7500.0).floor() as u64
-        };
-        let mut raw = Vec::new();
-        let mut released = 0;
-        if lock.lines == 0 {
-            self.combo = None;
-        } else {
-            let combo = self.combo.map_or(0, |n| n + 1);
-            self.combo = Some(combo);
-            let spin = lock.spin();
-            let special = lock.lines == 4 || spin != Spin::None;
-            if special || lock.perfect_clear {
-                self.b2b = Some(self.b2b.map_or(0, |n| n + 1));
-            } else if let Some(n @ 4..) = self.b2b.take() {
-                released = scale(f64::from(n));
-                let third = (released + 1) / 3;
-                raw.extend([third, third, released - 2 * third]);
-            }
-            let base = match (spin, lock.lines) {
-                (Spin::Full, n) => 2 * u64::from(n),
-                (Spin::Mini, 4) => 10, // Triangle spin-quad entry
-                (_, n) => [0, 0, 1, 2, 4][n as usize],
-            };
-            let power = base + u64::from(self.b2b.is_some_and(|n| n > 0));
-            let c = f64::from(combo);
-            let mut damage = power as f64 * (1.0 + c / 4.0);
-            if combo >= 2 {
-                damage = damage.max((1.25 * c).ln_1p());
-            }
-            let regular = scale(damage) + u64::from(special && lock.garbage_lines > 0);
-            if regular > 0 {
-                raw.push(regular);
-            }
-            if lock.perfect_clear {
-                raw.push(scale(5.0));
-            }
-        }
-        Outcome {
-            combo: self.combo,
-            b2b: self.b2b,
-            released,
-            raw,
-            ..Outcome::default()
-        }
-    }
-
     fn lock(&mut self, frame: u32, lock: Lock, assumptions: Assumptions) -> Outcome {
-        let mut result = self.score(frame, lock);
+        let mut result = attack::S2.score(self.b2b, self.combo, frame, lock);
+        self.b2b = result.b2b;
+        self.combo = result.combo;
         if lock.lines == 0 {
             let delay = 20 + u32::from(assumptions.activate_after_boundary);
             if let Some(through) = frame.checked_sub(delay) {

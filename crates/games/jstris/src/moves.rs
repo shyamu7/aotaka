@@ -5,7 +5,7 @@ use crate::{Board, Piece, Spin};
 use std::collections::BTreeSet;
 
 pub use tetrisbot_core::Landing;
-use tetrisbot_core::srs::{I_KICKS, JLSTZ, Point, Shape, shapes};
+use tetrisbot_core::srs::{JSTRIS, RotationSystem, Shape, shapes};
 
 pub(crate) struct QuarterMatch {
     pub same_cells: bool,
@@ -42,10 +42,9 @@ pub enum Rotations {
     Jstris180,
 }
 
-// After an in-place half turn fails, try one cell in the *starting*
-// direction. The I pivot correction is already in shapes(). Coordinates
-// point up here. See docs/jstris-rotations.md for sources and limitations.
-const HALF_KICK: [Point; 4] = [(0, 1), (1, 0), (0, -1), (-1, 0)];
+// Search policy chooses the permitted keys. This profile governs their
+// ordered offsets for replay, first moves and the bit-parallel frontier.
+const ROTATION: &RotationSystem = &JSTRIS;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 struct Pose {
@@ -71,27 +70,22 @@ fn step(piece: Piece, from: Pose, key: u8, fits: impl Fn(Pose) -> bool) -> Optio
         b'L' => from.offset(-1, 0),
         b'R' => from.offset(1, 0),
         b'D' => from.offset(0, -1),
-        b'F' if piece != Piece::O => {
-            let flipped = Pose {
-                r: from.r ^ 2,
-                ..from
+        b'C' | b'A' | b'F' if piece != Piece::O => {
+            let turn = match key {
+                b'C' => 1,
+                b'A' => 3,
+                _ => 2,
             };
-            if fits(flipped) {
-                return Some((flipped, 1));
-            }
-            let (dx, dy) = HALF_KICK[from.r];
-            let kicked = flipped.offset(dx, dy);
-            return fits(kicked).then_some((kicked, 2));
-        }
-        b'C' | b'A' if piece != Piece::O => {
-            let cw = key == b'C';
-            let r = (from.r + if cw { 1 } else { 3 }) % 4;
-            let table = if piece == Piece::I { &I_KICKS } else { &JLSTZ };
-            let sign = if cw { 1 } else { -1 };
-            for (k, &(x, y)) in table[if cw { from.r } else { r }].iter().enumerate() {
+            let r = (from.r + turn) % 4;
+            for (k, &(x, y)) in ROTATION
+                .table(piece)
+                .offsets(from.r, turn)
+                .iter()
+                .enumerate()
+            {
                 let p = Pose {
                     r,
-                    ..from.offset(sign * x, sign * y)
+                    ..from.offset(x, y)
                 };
                 if fits(p) {
                     return Some((p, k + 1));
@@ -116,6 +110,12 @@ fn fits_cells(board: &Board, forms: &[Shape; 4], p: Pose) -> bool {
 
 pub fn can_spawn(board: &Board, piece: Piece) -> bool {
     fits_cells(board, &shapes(piece), SPAWN)
+}
+
+// Only quarter turns receive the fifth-test upgrade, even if an alternate
+// profile has five or more half-turn offsets. Traces retain the raw index.
+fn spin_kick(key: u8, kick: usize) -> usize {
+    if key == b'F' { 1 } else { kick }
 }
 
 fn classify(board: &Board, piece: Piece, p: Pose, kick: usize) -> Spin {
@@ -165,6 +165,7 @@ pub(crate) fn replay_traced(
     for &k in keys {
         (p, kick) = step(piece, p, k, fits)?;
         trace(k, kick, cells(&forms, p));
+        kick = spin_kick(k, kick);
     }
     while fits(p.offset(0, -1)) {
         p.y -= 1;
@@ -278,7 +279,7 @@ fn generate_with(board: &Board, piece: Piece, actions: &[u8]) -> Vec<Landing> {
         let y = (64 - blocked.leading_zeros()) as i8;
         let lock = Pose { y, ..p };
         let spin = if y == p.y {
-            classify(board, piece, p, kick)
+            classify(board, piece, p, spin_kick(key, kick))
         } else {
             Spin::None
         };

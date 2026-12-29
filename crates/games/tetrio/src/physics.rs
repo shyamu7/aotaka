@@ -407,7 +407,7 @@ impl Field {
         if !self.valid() || !(1..=41).contains(&h.sdf) {
             return false;
         }
-        let north = Shape::north(piece);
+        let north = tetrisbot_core::srs::north(piece);
         let y = SPAWN.y + 1;
         let fits = |y| {
             north

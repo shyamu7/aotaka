@@ -10,45 +10,12 @@ pub struct Chain {
     pub b2b: bool,
 }
 
-#[derive(Debug, Default, PartialEq, Eq)]
-pub(crate) struct Attack {
-    pub base: u8,
-    pub chain: u8,
-    pub combo: u8,
-    pub pc: bool,
-}
-impl Attack {
-    pub fn total(&self) -> u8 {
-        if self.pc {
-            10
-        } else {
-            self.base + self.chain + self.combo
-        }
-    }
-}
+mod attack;
+pub(crate) use attack::Attack;
 
 impl Chain {
     pub(crate) fn score(&mut self, lines: u8, spin: Spin, empty: bool) -> Attack {
-        if lines == 0 {
-            self.streak = 0;
-            return Attack::default();
-        }
-        let base = match spin {
-            Spin::Full => 2 * lines,
-            Spin::Mini if lines == 1 => 0,
-            _ => [0, 0, 1, 2, 4][lines as usize],
-        };
-        let difficult = lines == 4 || spin != Spin::None;
-        let chain = u8::from(difficult && self.b2b);
-        let combo = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5][self.streak.min(12) as usize];
-        self.streak = self.streak.saturating_add(1);
-        self.b2b = difficult;
-        Attack {
-            base,
-            chain,
-            combo,
-            pc: empty,
-        }
+        attack::JSTRIS.score(self, lines, spin, empty)
     }
 }
 

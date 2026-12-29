@@ -1,28 +1,11 @@
-// SRS+, y up. First test is always zero. See docs/tetrio-s2-movement.md.
+//! The offline and timed paths share a single ordered kick profile.
 use super::Offset;
+use tetrisbot_core::srs::{RotationSystem, SRS_PLUS};
 
+const ROTATION: &RotationSystem = &SRS_PLUS;
+
+#[inline]
 pub(super) fn offsets(i: bool, from: u8, to: u8) -> &'static [Offset] {
-    match (i, from, to) {
-        (true, 0, 1) => &[(0, 0), (1, 0), (-2, 0), (-2, -1), (1, 2)],
-        (true, 1, 0) => &[(0, 0), (-1, 0), (2, 0), (-1, -2), (2, 1)],
-        (true, 1, 2) => &[(0, 0), (-1, 0), (2, 0), (-1, 2), (2, -1)],
-        (true, 2, 1) => &[(0, 0), (-2, 0), (1, 0), (-2, 1), (1, -2)],
-        (true, 2, 3) => &[(0, 0), (2, 0), (-1, 0), (2, 1), (-1, -2)],
-        (true, 3, 2) => &[(0, 0), (1, 0), (-2, 0), (1, 2), (-2, -1)],
-        (true, 3, 0) => &[(0, 0), (1, 0), (-2, 0), (1, -2), (-2, 1)],
-        (true, 0, 3) => &[(0, 0), (-1, 0), (2, 0), (2, -1), (-1, 2)],
-        (true, 0, 2) => &[(0, 0), (0, 1)],
-        (true, 1, 3) => &[(0, 0), (1, 0)],
-        (true, 2, 0) => &[(0, 0), (0, -1)],
-        (true, 3, 1) => &[(0, 0), (-1, 0)],
-        (false, 0 | 2, 1) => &[(0, 0), (-1, 0), (-1, 1), (0, -2), (-1, -2)],
-        (false, 0 | 2, 3) => &[(0, 0), (1, 0), (1, 1), (0, -2), (1, -2)],
-        (false, 1, 0 | 2) => &[(0, 0), (1, 0), (1, -1), (0, 2), (1, 2)],
-        (false, 3, 0 | 2) => &[(0, 0), (-1, 0), (-1, -1), (0, 2), (-1, 2)],
-        (false, 0, 2) => &[(0, 0), (0, 1), (1, 1), (-1, 1), (1, 0), (-1, 0)],
-        (false, 1, 3) => &[(0, 0), (1, 0), (1, 2), (1, 1), (0, 2), (0, 1)],
-        (false, 2, 0) => &[(0, 0), (0, -1), (-1, -1), (1, -1), (-1, 0), (1, 0)],
-        (false, 3, 1) => &[(0, 0), (-1, 0), (-1, 2), (-1, 1), (0, 2), (0, 1)],
-        _ => unreachable!("rotation must change orientation"),
-    }
+    let table = if i { &ROTATION.i } else { &ROTATION.jlstz };
+    table.offsets(from as usize, ((to + 4 - from) % 4) as usize)
 }

@@ -1,4 +1,5 @@
 //! Shared values and geometry. No clocks, opponent models, strategies or protocol.
+pub mod attack;
 pub mod srs;
 pub mod supply;
 

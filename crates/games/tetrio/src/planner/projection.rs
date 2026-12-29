@@ -2,6 +2,7 @@
 //! cells. Each candidate sees the same scenarios regardless of worker count.
 use super::{Field, Packet, Search, rise};
 use tetrisbot_core::supply::Stream;
+use tetrisbot_engine::features::{Surface, heights};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Projection {
@@ -83,14 +84,8 @@ pub(super) fn project(
     let mut samples = [(0, base); 10];
     for (shift, item) in samples.iter_mut().enumerate() {
         let field = board(shift)?;
-        let h = field.board.0.map(|c| 64 - c.leading_zeros());
-        let holes =
-            h.iter().sum::<u32>() - field.board.0.iter().map(|c| c.count_ones()).sum::<u32>();
-        let rough = h.windows(2).map(|w| w[0].abs_diff(w[1])).sum::<u32>();
-        *item = (
-            38 * holes + 4 * rough + 6 * h.into_iter().max().unwrap(),
-            field,
-        );
+        let surface = Surface::measure(&field.board, &heights(&field.board), None);
+        *item = (super::evaluation::terrain_cost(surface), field);
     }
     samples.sort_by_key(|(cost, _)| *cost);
     Some(samples[5].1)

@@ -271,7 +271,7 @@ impl Decision {
                 | Selection::EarlyHorizon
                 | Selection::Swift
                 | Selection::Steady
-        ) || p.b2b().is_none_or(|n| n < 4)
+        ) || crate::attack::charge(p.b2b()) == 0
         {
             return fixed;
         }
@@ -297,7 +297,7 @@ impl Decision {
     }
 
     pub(super) fn rank(&mut self, pos: &Position, beam: &[Node], cfg: Search) -> usize {
-        let charged = pos.b2b().is_some_and(|n| n >= 4);
+        let charged = crate::attack::charge(pos.b2b()) > 0;
         let mut indices = Vec::new();
         for (i, n) in beam.iter().enumerate() {
             if indices
@@ -426,12 +426,7 @@ fn swift(pos: &Position, cfg: Search, options: &[Alternative]) -> usize {
 }
 
 fn top(board: Board) -> i64 {
-    board
-        .0
-        .iter()
-        .map(|c| 64 - i64::from(c.leading_zeros()))
-        .max()
-        .unwrap()
+    i64::from(tetrisbot_engine::features::peak(&board))
 }
 
 /// Opponent releases on a single, extends by a mini then releases, or

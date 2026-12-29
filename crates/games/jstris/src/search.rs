@@ -1,11 +1,21 @@
 //! Deterministic beam search over the observable queue only.
 use crate::{Board, Piece, Spin, Weights, moves, rules::Chain};
+use evaluation::*;
+use simulation::{blocked_after_rise, blocked_at_height, choices, raised_surface};
 use std::{cmp::Reverse, collections::HashSet};
+use tetrisbot_engine::{
+    SearchBudget,
+    beam::{self, Step},
+    features::heights,
+    preview,
+};
 
 mod book;
 mod cache;
+mod evaluation;
 mod graph;
 mod nnue;
+mod simulation;
 pub(crate) mod tree;
 
 pub(crate) mod live;
@@ -77,372 +87,6 @@ struct Node {
     inputs: usize,
 }
 
-// Project one open T cavity on a copy. The center and entry side must be
-// clear all the way up. Only the real move generator can award an attack.
-fn cavity(board: &Board, heights: &[i32; 10]) -> Option<(Board, u8)> {
-    open_slot(board, heights, false)
-}
-
-// A T can bridge a vertical well. The two side corners support the arms,
-// so the square below the stem need not be filled.
-fn open_slot(board: &Board, heights: &[i32; 10], bridges: bool) -> Option<(Board, u8)> {
-    let mut best = None;
-    for x in 1..9 {
-        let floor = if bridges {
-            heights[x - 1].min(heights[x + 1]) - 1
-        } else {
-            heights[x]
-        };
-        if floor < heights[x] {
-            continue;
-        }
-        let (l, r) = (heights[x - 1], heights[x + 1]);
-        let roof = if l == floor + 1 && r >= floor + 3 {
-            x + 1
-        } else if r == floor + 1 && l >= floor + 3 {
-            x - 1
-        } else {
-            continue;
-        };
-        if (board.0[roof] >> floor) & 7 != 5 {
-            continue;
-        }
-        let (x, y) = (x as u8, floor as u8 + 1);
-        let mut projected = *board;
-        let n = projected.lock_cells(&[(x - 1, y), (x, y), (x + 1, y), (x, y - 1)]);
-        if n == 2 {
-            return Some((projected, n));
-        }
-        if best.is_none_or(|(_, old)| n > old) {
-            best = Some((projected, n));
-        }
-    }
-    best
-}
-
-fn heights(board: &Board) -> [i32; 10] {
-    board.0.map(|v| 64 - v.leading_zeros() as i32)
-}
-
-// A T double needs a one-cell notch with room for a roof on one side.
-// Reward nearly complete rows only. A deep well is better left for an I.
-fn shelf(h: &[i32; 10], board: &Board, peak: i32) -> i32 {
-    if peak >= 11 {
-        return 0;
-    }
-    let mut best = 0;
-    for x in 1..9 {
-        let y = h[x];
-        let left = h[x - 1] - y;
-        let right = h[x + 1] - y;
-        if left.min(right) != 1 || left.max(right) > 2 {
-            continue;
-        }
-        let mut missing = 0;
-        for (i, c) in board.0.iter().enumerate() {
-            if i.abs_diff(x) > 1 {
-                missing += 2 - ((c >> y) & 3).count_ones();
-                if missing > 3 {
-                    break;
-                }
-            }
-        }
-        best = best.max(match missing {
-            0 => 100,
-            1 => 76,
-            2 => 48,
-            3 => 25,
-            _ => 0,
-        });
-    }
-    best
-}
-
-// A vertical T under a roof can kick into a triple. The column pattern is
-// just a cheap filter. Check reachable rotations before projecting a clear.
-fn triple(board: &Board, rotations: moves::Rotations) -> Option<Board> {
-    // A covered vertical channel must have at least four empty cells and
-    // an adjacent one-cell gap for the side arm of the T.
-    let possible = board.0.iter().enumerate().any(|(x, &col)| {
-        let open = !(col | (col >> 1) | (col >> 2) | (col >> 3));
-        if open & (col >> 4) == 0 {
-            return false;
-        }
-        let arm = |c: u64| c & !(c >> 1) & (c >> 2);
-        (x > 0 && arm(board.0[x - 1]) != 0) || (x < 9 && arm(board.0[x + 1]) != 0)
-    });
-    if !possible {
-        return None;
-    }
-    // A triple needs three vertically aligned vacancies with exactly one
-    // extra vacancy on the middle row. Stop early on unrelated buried holes.
-    let mut single = 0u64;
-    let mut none = u64::MAX;
-    let mut double = 0u64;
-    let mut vertical = 0u64;
-    for &c in &board.0 {
-        double = (double & c) | (single & !c);
-        single = (single & c) | (none & !c);
-        none &= c;
-        vertical |= !(c | (c >> 1) | (c >> 2));
-    }
-    if single & (double >> 1) & (single >> 2) & vertical == 0 {
-        return None;
-    }
-    let mut projected = None;
-    rotations.for_each_lock(board, Piece::T, |cells, spin| {
-        if spin == Spin::Full && projected.is_none() {
-            let mut after = *board;
-            if after.lock_cells(&cells) == 3 {
-                projected = Some(after);
-            }
-        }
-    });
-    projected
-}
-
-// A bottom row with one gap is a potential downstack entry, even when
-// the protocol does not label garbage. Only score the real board.
-fn buried_entry(board: &Board) -> i32 {
-    let mut gap = None;
-    for &col in &board.0 {
-        if col & 1 == 0 {
-            if gap.is_some() {
-                return 0;
-            }
-            gap = Some(col);
-        }
-    }
-    gap.map_or(0, |c| c.count_ones().min(6) as i32)
-}
-
-// Find the top entry of a contiguous stack of single-gap rows. At a
-// switch, blocks in the upper packet are unavoidable cover for the lower
-// gap. Count only additional cover above the packet.
-fn entry_cost(board: &Board) -> i32 {
-    let mut missing = 0u64;
-    let mut multiple = 0u64;
-    for &col in &board.0 {
-        multiple |= missing & !col;
-        missing |= !col;
-    }
-    let rows = (missing & !multiple).trailing_ones().min(40);
-    if rows < 2 {
-        return 40 * buried_entry(board);
-    }
-    let mut mask = (1u64 << rows) - 1;
-    let mut cost = 0;
-    for weight in [50, 25] {
-        let top = 63 - mask.leading_zeros();
-        let col = *board.0.iter().find(|&&c| c & (1 << top) == 0).unwrap();
-        cost += weight * (col >> rows).count_ones().min(6) as i32;
-        mask &= col;
-        if mask == 0 {
-            break;
-        }
-    }
-    cost
-}
-
-// Legacy evaluation projects slots even with no visible T. In Spin, each
-// projected cutout must be backed by a distinct T in Hold or the known tail.
-#[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
-enum Slots {
-    Legacy(bool),
-    Known(u8, moves::Rotations),
-}
-
-impl Slots {
-    fn rotations(self) -> moves::Rotations {
-        match self {
-            Self::Legacy(_) => moves::Rotations::Quarter,
-            Self::Known(_, rotations) => rotations,
-        }
-    }
-
-    fn new(focus: Option<moves::Rotations>, has_t: bool, after: &State, queue: &[Piece]) -> Self {
-        let Some(rotations) = focus else {
-            return Self::Legacy(has_t);
-        };
-        let held = u8::from(after.held == Some(Piece::T));
-        let visible = queue[after.cursor..]
-            .iter()
-            .filter(|&&p| p == Piece::T)
-            .count() as u8;
-        Self::Known(held + visible, rotations)
-    }
-}
-
-fn evaluate(s: &State, has_t: bool, w: &Weights) -> i32 {
-    terrain(s, Slots::Legacy(has_t), w)
-}
-
-// The relative columns omit the unknown bottom holes. Include a rise
-// in the headroom needed for a donation. At low height a fresh packet
-// may still be a useful well. Only charge its top-out cost near spawn.
-fn edge_terrain(
-    before: &State,
-    after: &State,
-    slots: Slots,
-    rise: u8,
-    rows: u64,
-    w: &Weights,
-) -> i32 {
-    let raised = if matches!(slots, Slots::Known(..)) {
-        u32::from(rise)
-            + if rows == 0 {
-                before.pending - after.pending
-            } else {
-                0
-            }
-    } else {
-        0
-    };
-    terrain_at(after, slots, w, raised as i32)
-}
-
-fn terrain(s: &State, slots: Slots, w: &Weights) -> i32 {
-    terrain_at(s, slots, w, 0)
-}
-
-fn terrain_at(s: &State, slots: Slots, w: &Weights, raised: i32) -> i32 {
-    let (has_t, mut left) = match slots {
-        Slots::Legacy(t) => (t, 3),
-        Slots::Known(n, _) => (n > 0, n),
-    };
-    let mut h = heights(&s.board);
-    let original_peak = *h.iter().max().unwrap();
-    let bridges = matches!(slots, Slots::Known(..))
-        && original_peak + raised + s.pending.min(40) as i32 <= 10;
-    let mut board = s.board;
-    let mut value = if ATTACK {
-        0
-    } else {
-        -40 * buried_entry(&s.board) - entry_cost(&s.board) / 2
-    };
-    if !ATTACK
-        && has_t
-        && let Some(after) = triple(&board, slots.rotations())
-    {
-        board = after;
-        h = heights(&board);
-        value += 530;
-        left -= 1;
-    }
-    if left > 0
-        && let Some((projected, n)) = open_slot(&board, &h, bridges)
-    {
-        let weights = if matches!(slots, Slots::Known(..)) {
-            [135, 320, 620]
-        } else {
-            match (ATTACK, has_t) {
-                (true, true) => [110, 182, 335],
-                (true, false) => [45, 125, 190],
-                (false, true) => [95, 210, 360],
-                (false, false) => [36, 128, 255],
-            }
-        };
-        value += weights[n as usize];
-        if bridges && n == 2 {
-            // Cover is temporary only if the projected clear actually opens
-            // a previously buried shaft. Never award lines for this estimate.
-            value += 40 * spin::reopened(&board, &projected);
-        }
-        if n == 2 || (n == 1 && has_t) {
-            board = projected;
-            h = heights(&board);
-            if !ATTACK
-                && left >= 2
-                && let Some((_, 2)) = open_slot(&board, &h, bridges)
-            {
-                value += 160;
-            }
-        }
-    }
-    let peak = if matches!(slots, Slots::Known(..)) && !bridges {
-        original_peak
-    } else {
-        *h.iter().max().unwrap()
-    };
-    let build = match slots {
-        Slots::Known(..) => board == s.board,
-        Slots::Legacy(_) => value == 0,
-    };
-    if has_t && build {
-        let flat = shelf(&h, &board, peak);
-        value += if bridges {
-            flat.max(spin::setup(&h, &board))
-        } else {
-            flat
-        };
-    }
-    if bridges && !has_t {
-        // A useful shelf outlives the preview. Preserve its option value
-        // without removing any cells or projecting an unavailable T.
-        value += if let Some((_, n)) = open_slot(&board, &h, true) {
-            (n as i32 + 1) * 156
-        } else {
-            spin::setup(&h, &board) * 13 / 10
-        };
-    }
-    if !ATTACK && s.chain.b2b {
-        value += 10 * (14 - peak).clamp(0, 10);
-    }
-    let well = (0..10).min_by_key(|&x| h[x]).unwrap();
-    let mut filled = u64::MAX;
-    let mut prev = None;
-    // Count horizontal transitions with solid walls relative to an empty field.
-    let mut last = u64::MAX;
-    for (x, &c) in board.0.iter().enumerate() {
-        value -= 4 * (c ^ last).count_ones() as i32;
-        last = c;
-        let holes = h[x] - c.count_ones() as i32;
-        if holes != 0 {
-            let cover = (c >> c.trailing_ones()).count_ones() as i32;
-            value -= w.holes * holes + w.cover * cover.min(8);
-        }
-        if x != well {
-            filled &= c;
-            if let Some(old) = prev {
-                let diff: i32 = h[x] - old;
-                value -= w.rough * diff.abs() + 7 * diff * diff;
-            }
-            prev = Some(h[x]);
-        }
-    }
-    value += 4 * (last.count_ones() as i32 + u64::BITS as i32);
-    let depth = (filled >> h[well]).trailing_ones().min(4) as i32;
-    if matches!(slots, Slots::Known(..)) {
-        value += spin::access(&board, &h, well);
-        if bridges && h[well] <= 1 && depth > 0 {
-            value += match well {
-                3 | 6 => 75,
-                0 | 2 | 7 | 9 => 60,
-                _ => 0,
-            };
-        }
-        if bridges && depth >= 3 && s.held == Some(Piece::I) {
-            value += 100;
-        }
-    }
-    let risk = peak + s.pending.min(40) as i32;
-    value
-        + w.well * depth
-        + 60 * i32::from(s.chain.b2b)
-        + (if ATTACK { 12 } else { 48 }) * s.chain.streak.min(6) as i32
-        - w.height * peak
-        - w.danger * (risk - 10).max(0)
-        - 370 * (risk + raised - 15).max(0)
-}
-
-fn safety_margin(board: &Board, pending: u32) -> i32 {
-    if ATTACK {
-        return 0;
-    }
-    let peak = 64 - board.0.iter().copied().max().unwrap().leading_zeros() as i32;
-    (14 - peak - pending.min(40) as i32).clamp(0, 6)
-}
-
 fn advance(s: State, piece: Piece, cells: &[(u8, u8); 4], spin: Spin, w: &Weights) -> (State, i32) {
     let (state, gain, _) = transition(s, piece, cells, spin, w);
     (state, gain)
@@ -459,7 +103,7 @@ fn transition(
 }
 
 fn transition_at(
-    mut s: State,
+    s: State,
     piece: Piece,
     cells: &[(u8, u8); 4],
     spin: Spin,
@@ -467,113 +111,10 @@ fn transition_at(
     deferred: u32,
     risen: u8,
 ) -> (State, i32, i32, u64) {
-    // Fade efficiency bonuses as the spawn area becomes crowded. A hard
-    // height cutoff used to make spending a T suddenly cheap after a rise.
-    let space = safety_margin(
-        &s.board,
-        s.pending
-            .saturating_sub(deferred)
-            .saturating_add(u32::from(risen)),
-    );
-    let streak = s.chain.streak;
-    let had_b2b = s.chain.b2b;
-    let rows = s.board.lock_rows(cells);
-    let lines = rows.count_ones() as u8;
-    let a = s
-        .chain
-        .score(lines, spin, risen == 0 && s.board == Board::default());
-    let cancelled = (a.total() as u32).min(s.pending);
-    s.pending -= cancelled;
-    let mut reward = if a.pc {
-        if ATTACK { 1100 } else { 1800 }
-    } else {
-        let base = match (lines, spin) {
-            (0, _) => 0,
-            (1, Spin::Full) => 140,
-            (2, Spin::Full) => w.double_spin,
-            (3, Spin::Full) => 630,
-            (4, _) => w.quad,
-            _ => -165 + 36 * lines as i32,
-        };
-        // Consecutive attacks reduce the time available to downstack.
-        let burst = if s.chain.streak >= 2 {
-            23 * i32::from(a.base)
-        } else {
-            0
-        };
-        base + if ATTACK { burst } else { 0 } + w.b2b * a.chain as i32 + w.combo * a.combo as i32
-    };
-    if piece == Piece::T && (lines == 0 || spin != Spin::Full) && !a.pc {
-        reward -= w.wasted_t;
-    }
-    if space > 0 && !a.pc {
-        let mut bonus = match (lines, spin) {
-            (0, _) => 0,
-            (1, Spin::Full) => 80,
-            (2, Spin::Full) => 465,
-            (3, Spin::Full) => 455,
-            (4, _) => -135,
-            _ => -170,
-        } + 100 * i32::from(a.chain);
-        if piece == Piece::T && (lines == 0 || spin != Spin::Full) {
-            bonus -= 195;
-        }
-        if had_b2b && !s.chain.b2b {
-            bonus -= 115;
-        }
-        reward += bonus * space / 6;
-    }
-    if !ATTACK && !a.pc && lines > 0 {
-        // Blend the tactical preferences with actual sent + cancelled lines.
-        // At high REN a single can send as much as a quad.
-        let actual = 165 * i32::from(a.total());
-        let share = (30 + 11 * streak.saturating_sub(1).min(7) as i32).min(100);
-        reward = (reward * (100 - share) + actual * share) / 100;
-    }
-    if space > 0 && !a.pc && streak >= 2 {
-        // Value pressure delivered before the combo breaks.
-        reward += 6 * space * (i32::from(a.total()) - cancelled as i32).min(5);
-    }
-    reward += 40 * cancelled as i32;
-    // Once garbage rises, later plies cannot cancel it. No hidden holes.
-    if lines == 0 && s.pending > deferred {
-        let risk = (s.pending - deferred).min(40) as i32;
-        let center = *heights(&s.board)[3..7].iter().max().unwrap();
-        reward -= risk * 50 + 400 * (center + risk - 17).max(0);
-        s.pending = deferred;
-    }
-    (s, reward, i32::from(a.total()) - cancelled as i32, rows)
-}
-
-// On a synchronous lock, all previously queued packets are due. A clear
-// blocks insertion. For <=20 lines the unknown holes are below spawn height.
-// Beyond 20 the spawn row itself has at most one empty cell.
-fn blocked_after_rise(state: &State, due: u32, next: Option<Piece>) -> bool {
-    let rise = if state.chain.streak == 0 { due } else { 0 };
-    blocked_at_height(state, rise, next)
-}
-
-fn blocked_at_height(state: &State, rise: u32, next: Option<Piece>) -> bool {
-    if rise > 20 {
-        return true;
-    }
-    if rise == 0 {
-        return state.board.0[3..7].iter().any(|v| v >> 20 != 0)
-            && next.is_some_and(|p| !moves::can_spawn(&state.board, p));
-    }
-    raised_surface(&state.board, rise)
-        .is_none_or(|shifted| next.is_some_and(|p| !moves::can_spawn(&shifted, p)))
-}
-
-// Unknown holes cannot be used as future landing sites. Treat inserted
-// rows as the floor for movement only. Scoring still uses surface-relative
-// coordinates so the artificial floor can never count as cleared rows.
-fn raised_surface(board: &Board, rise: u32) -> Option<Board> {
-    if rise > 20 || board.0.iter().any(|v| v >> (40 - rise) != 0) {
-        return None;
-    }
-    let floor = (1u64 << rise) - 1;
-    Some(Board(board.0.map(|col| (col << rise) | floor)))
+    let result = simulation::lock(s, cells, spin, deferred, risen);
+    let gain = evaluation::reward(&s, &result, piece, spin, w, deferred, risen);
+    let sent = i32::from(result.attack.total()) - result.cancelled as i32;
+    (result.after, gain, sent, result.rows)
 }
 
 const TOP_OUT: i32 = -1_000_000;
@@ -592,32 +133,9 @@ impl Node {
 // Partition small indices, not the full board records. Keep looking past
 // duplicate states until the beam is full or there are no more candidates.
 fn prune(candidates: &[Node], beam: &mut Vec<Node>, width: usize, spin_focus: bool) {
-    let mut indices: Vec<_> = (0..candidates.len()).collect();
-    let mut seen = HashSet::with_capacity(width);
-    beam.clear();
-    let key = |&i: &usize| (candidates[i].rank(), i);
-    let mut rest = &mut indices[..];
-    while !rest.is_empty() {
-        let n = (width * 2).min(rest.len());
-        if n < rest.len() {
-            rest.select_nth_unstable_by_key(n, key);
-        }
-        let (top, tail) = rest.split_at_mut(n);
-        top.sort_unstable_by_key(key);
-        for &i in top.iter() {
-            let c = candidates[i];
-            if c.score == TOP_OUT {
-                return;
-            }
-            if seen.insert(c.beam_key(spin_focus)) {
-                beam.push(c);
-                if beam.len() == width {
-                    return;
-                }
-            }
-        }
-        rest = tail;
-    }
+    beam::select_distinct(candidates, beam, width, Node::rank, |c| {
+        (c.score != TOP_OUT).then(|| c.beam_key(spin_focus))
+    });
 }
 
 // A reveal permits a new placement or a hold, never a change to the prefix.
@@ -825,26 +343,6 @@ pub(crate) fn suggest(
     search(board, queue, held, chain, pending, config, Extra::default())
 }
 
-fn choices(s: State, queue: &[Piece]) -> impl Iterator<Item = (bool, State, Piece, bool)> {
-    let current = queue[s.cursor];
-    let swapped = s.held.or_else(|| queue.get(s.cursor + 1).copied());
-    [(false, Some(current)), (true, swapped)]
-        .into_iter()
-        .filter_map(move |(hold, piece)| {
-            let piece = piece?;
-            if hold && piece == current {
-                return None;
-            }
-            let mut after = s;
-            after.cursor += 1 + usize::from(hold && s.held.is_none());
-            if hold {
-                after.held = Some(current);
-            }
-            let has_t = after.held == Some(Piece::T) || queue[after.cursor..].contains(&Piece::T);
-            Some((hold, after, piece, has_t))
-        })
-}
-
 fn search(
     board: &Board,
     queue: &[Piece],
@@ -858,12 +356,7 @@ fn search(
         return None;
     }
     // Keep lock counts equal when an empty hold consumes one extra preview.
-    let horizon = config.depth.min(
-        queue
-            .len()
-            .saturating_sub(usize::from(held.is_none()))
-            .max(1),
-    );
+    let horizon = preview::horizon(queue, held, config.depth);
     let initial = State {
         board: *board,
         held,
@@ -1010,7 +503,7 @@ fn beam_search(
         .as_ref()
         .map(|p| p.proposal.clone())
         .unwrap_or_default();
-    let mut beam = vec![Node {
+    let root = Node {
         route: if dynamic {
             tactics::Route::start(&initial.board, style == Some(live::Style::Spin180Dig))
         } else {
@@ -1021,13 +514,15 @@ fn beam_search(
         reward: 0,
         inputs: 0,
         score: 0,
-    }];
+    };
     let mut actions = Vec::new();
     let partition = extra.planner.as_ref().and_then(|p| p.partition);
     let mut root_index = 0;
     let mut decision = None;
     let mut next = Vec::with_capacity(config.width * 60);
-    for ply in 0..horizon {
+    let budget = SearchBudget::fixed(config.width, horizon);
+    let expand = |layer: beam::Layer, parents: &[Node], beam: &mut Vec<Node>| {
+        let ply = layer.ply;
         let window = schedule.window(ply);
         next.clear();
         let mut best = None;
@@ -1037,7 +532,7 @@ fn beam_search(
             p.graph.deferred
         });
         let pressure = extra.planner.as_ref().map_or(0, |p| p.pressure);
-        let neural = if ply + 1 == horizon {
+        let neural = if layer.remaining == 0 {
             extra.planner.as_ref().map_or(0, |p| p.neural())
         } else {
             0
@@ -1049,13 +544,13 @@ fn beam_search(
             && (p.expired()
                 || !p
                     .graph
-                    .prepare(&beam, queue, &config.weights, neural, p.deadline, focus))
+                    .prepare(parents, queue, &config.weights, neural, p.deadline, focus))
         {
-            return decision;
+            return Step::Stop;
         }
-        for parent in &beam {
+        for parent in parents {
             if ply > 0 && extra.planner.as_ref().is_some_and(|p| p.expired()) {
-                return decision;
+                return Step::Stop;
             }
             let s = parent.state;
             for (hold, after, piece, has_t) in choices(s, queue) {
@@ -1190,7 +685,7 @@ fn beam_search(
                         best = Some(rank);
                         best_route = route;
                     }
-                    if coach || explain || ply + 1 < horizon || !draws.is_empty() {
+                    if coach || explain || layer.remaining > 0 || !draws.is_empty() {
                         next.push(child);
                     }
                 };
@@ -1279,17 +774,17 @@ fn beam_search(
             );
         }
         let Some((Reverse(score), _, first)) = best else {
-            break;
+            return Step::Stop;
         };
         // A forced loss on a deeper ply must not override a surviving prefix.
         if score == TOP_OUT && decision.is_some() {
-            break;
+            return Step::Stop;
         }
         let mut comparison = (score * 2, 0);
         let mut check = None;
-        let first = if ply + 1 == horizon && !draws.is_empty() && score != TOP_OUT {
+        let first = if layer.remaining == 0 && !draws.is_empty() && score != TOP_OUT {
             let finalists = if partition.is_some() { 32 } else { 8 };
-            prune(&next, &mut beam, config.width.min(finalists), spin_focus);
+            prune(&next, beam, layer.width.min(finalists), spin_focus);
             // A missing reply invalidates the whole forecast, not just one move.
             let evaluate_reply = |node: &Node| {
                 if extra.planner.as_ref().is_some_and(|p| p.expired()) {
@@ -1345,7 +840,7 @@ fn beam_search(
                 && best_route.recheck()
                 && !extra.planner.as_ref().unwrap().expired()
             {
-                let roots = missing_roots(&next, &beam, actions.len());
+                let roots = missing_roots(&next, beam, actions.len());
                 let mut evaluated = Vec::new();
                 for n in &roots {
                     let Some((key, count)) = evaluate_reply(n) else {
@@ -1479,14 +974,17 @@ fn beam_search(
             nodes,
             depth: ply + 1,
         });
-        if score == TOP_OUT || ply + 1 == horizon {
-            break;
+        if score == TOP_OUT || layer.remaining == 0 {
+            return Step::Stop;
         }
-        prune(&next, &mut beam, config.width, spin_focus);
+        prune(&next, beam, layer.width, spin_focus);
         if dynamic {
-            tactics::reserve(&next, &mut beam, &config.weights, spin_focus);
+            tactics::reserve(&next, beam, &config.weights, spin_focus);
         }
-    }
+        Step::Advance
+    };
+    // Final leaves are scored in place; no path copies are needed for them.
+    beam::search(root, budget, expand)?;
     decision
 }
 

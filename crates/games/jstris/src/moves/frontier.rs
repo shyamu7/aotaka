@@ -118,7 +118,11 @@ fn enumerate(
     plain[START] = SPAWN_BIT; // A grounded spawn can hard-drop without rotating.
     let mut turned = [0u64; SLOTS];
     let mut fifth = [0u64; SLOTS];
-    let kicks = if piece == Piece::I { &I_KICKS } else { &JLSTZ };
+    let kicks = ROTATION.table(piece);
+    let turns: &[usize] = match rotations {
+        Rotations::Quarter => &[1, 3],
+        Rotations::Jstris180 => &[2, 1, 3],
+    };
     while dirty != 0 {
         let i = dirty.trailing_zeros() as usize;
         dirty &= dirty - 1;
@@ -145,41 +149,18 @@ fn enumerate(
         if piece == Piece::O {
             continue;
         }
-        if rotations == Rotations::Jstris180 {
-            let opposite = (r ^ 2) * WIDTH;
-            let j = opposite + x as usize;
-            let direct = ys & fit[j];
-            add(j, direct);
-            if piece == Piece::T {
-                turned[j] |= direct;
-            }
-            // Resolve priority per source height, not per destination. Neither
-            // test can qualify for the quarter-turn fifth-kick exception.
-            let (dx, dy) = HALF_KICK[r];
-            let nx = x + dx;
-            if (0..WIDTH as i8).contains(&nx) {
-                let j = opposite + nx as usize;
-                let kicked = shifted(ys & !direct, dy) & fit[j];
-                add(j, kicked);
-                if piece == Piece::T {
-                    turned[j] |= kicked;
-                }
-            }
-        }
-        for cw in [true, false] {
-            let nr = (r + if cw { 1 } else { 3 }) % 4;
-            let sign = if cw { 1 } else { -1 };
+        for &turn in turns {
+            let nr = (r + turn) % 4;
             let mut remaining = ys;
-            for (k, &(dx, dy)) in kicks[if cw { r } else { nr }].iter().enumerate() {
-                let nx = x + sign * dx;
+            for (k, &(dx, dy)) in kicks.offsets(r, turn).iter().enumerate() {
+                let nx = x + dx;
                 if !(0..WIDTH as i8).contains(&nx) {
                     continue;
                 }
                 let j = nr * WIDTH + nx as usize;
-                let dy = dy * sign;
                 let bits = shifted(remaining, dy) & fit[j];
                 if piece == Piece::T {
-                    if k == 4 {
+                    if turn != 2 && k == 4 {
                         fifth[j] |= bits;
                     } else {
                         turned[j] |= bits;

@@ -1,5 +1,8 @@
 //! Shared decision boundary. A bot receives only a game's public observation.
 //! The referee owns clocks, supplies, settlement and replay verification.
+pub mod beam;
+pub mod features;
+pub mod preview;
 pub use tetrisbot_core::{Board, Piece, Spin};
 
 /// The visible sequence starts with the current block. TGM blocks carry IRS data.

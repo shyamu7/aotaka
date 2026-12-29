@@ -8,8 +8,8 @@
 
 | 位置 | 负责的内容 | 调用边界 |
 |---|---|---|
-| [core](../crates/core/src/lib.rs) | 按列棋盘、块、落点、碰撞、消行、SRS 几何和可复用的随机流 | 不含对手、时钟、攻击表或策略 |
-| [engine](../crates/engine/src/lib.rs) | 规则类型、观察、策略、决策、操作、预算、诊断、对战与适配接口 | 通过关联类型保留每套规则的操作和计时语义 |
+| [core](../crates/core/src/lib.rs) | 按列棋盘、块、落点、碰撞、消行、SRS 几何与踢墙表、基础攻击表类型、随机流 | 具体攻击数值、时钟、旋消判定和策略留在游戏内 |
+| [engine](../crates/engine/src/lib.rs) | 决策接口、束搜索、可见预览与 Hold、地形特征 | 通过关联类型保留每套规则的操作和计时语义 |
 | [protocol-tbp](../crates/protocol-tbp/src/lib.rs) | 协议单元格坐标与方向转换、外部进程通信 | 不判断某一游戏能否走到该位置。接收方按本游戏路径和旋消分类再验证 |
 | [Jstris](../crates/games/jstris/src/lib.rs) | 毫秒时钟、移动、攻防策略、双人裁判、TMR、TBP 和 Worker | [可见输入](../crates/games/jstris/src/decision.rs)内没有发块和洞位随机流。基础束搜索、实验策略与贪心对照互相独立 |
 | [TETR.IO S2](../crates/games/tetrio/src/lib.rs) | 60 Hz 移动、攻击、相消、在途动作、对手估计与战术搜索 | [对战](../crates/games/tetrio/src/battle.rs)根据出生时快照规划，按实际锁定时刻结算。[记录](../crates/games/tetrio/src/record.rs)负责校验、换招与路线诊断 |
@@ -18,6 +18,24 @@
 | [本地服务](../tools/lab/README.md)与[前端](../web/README.md) | 引擎身份、白名单配置、录制与导入、帧、基准报告和展示 | 浏览器不直接启动外部程序，也不依据搜索评分重新结算 |
 
 参考了 Attax 的[共享核心设计](https://github.com/souta-lab/attax/blob/de66bf56210cddbf2a51638b676e63d474ecd814/docs/UNIFIED-CORE.md)和[对战控制器](https://github.com/souta-lab/attax/blob/de66bf56210cddbf2a51638b676e63d474ecd814/src/versus/controller.ts)。这里采用统一调用边界，保留三套裁判。S2 的锁定时间、Jstris 的落块时刻以及 TGM 的重力和入场在不同单位下推进，不做跨游戏分数或耗时排名。
+
+## Jstris 和 S2 的共用部分
+
+- [可见供块](../crates/engine/src/preview.rs)只接收当前块、可见队列和 Hold。空 Hold 额外消耗一块。是否跳过同块交换以及换块耗时仍由游戏决定。
+- [束搜索](../crates/engine/src/beam.rs)管理宽深、父层和下一层缓冲区。只有完整的下一层才会替换父层。Jstris 按排名去重，最后一层直接保留最佳动作，深层无解可退回已有选择。S2 在稳定排序后保留特定战术分支，超时退回上个完整层，确认无解时返回空。两者不共用节点和缓存。
+- [地形特征](../crates/engine/src/features.rs)计算列高、洞、起伏和井深。Jstris 在计算起伏时跳过井列，S2 计算所有相邻列。权重和奖励分别在 [Jstris 评价](../crates/games/jstris/src/search/evaluation.rs)和 [S2 评价](../crates/games/tetrio/src/planner/evaluation.rs)。
+- [Jstris 推演](../crates/games/jstris/src/search/simulation.rs)跟踪抵消、应涨行和相对高度，不猜洞位。[S2 推演](../crates/games/tetrio/src/planner/simulation.rs)按帧推进，调用本地裁判的结算，再用公开信息投影上涨。TGM 保留独立的逐帧搜索。
+
+### 更换规则
+
+规则预设在编译时选择。修改下表对应入口后重新构建。更换基础数值不需要修改搜索循环。改变规则语义时还要核对策略假设、路径可达性和旧回放的适用版本。
+
+| 规则 | Jstris | TETR.IO S2 |
+|---|---|---|
+| [基础攻击表](../crates/core/src/attack.rs) | [JSTRIS](../crates/games/jstris/src/rules/attack.rs) 处理连击、B2B、全消替代 | [S2](../crates/games/tetrio/src/attack.rs) 处理蓄力、释放、倍率和分包 |
+| [旋转预设](../crates/core/src/srs.rs) | [ROTATION](../crates/games/jstris/src/moves.rs) 共用于首步、回放和后续层 | [ROTATION](../crates/games/tetrio/src/kicks.rs) 共用于计时与非计时路径 |
+
+旋转预设适用于 SRS 轴心，四分之一转有五个按优先级排列的测试，首项为原位。半转偏移可以为空，按键许可仍由游戏控制。新轴心、重力或锁定机制需要相应的移动实现。
 
 ## 扩展方式
 

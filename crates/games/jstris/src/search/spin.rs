@@ -131,13 +131,7 @@ struct Donation {
 type First = (bool, Piece, [(u8, u8); 4], Spin);
 
 fn other_holes(board: &Board, well: usize) -> u32 {
-    board
-        .0
-        .iter()
-        .enumerate()
-        .filter(|&(x, _)| x != well)
-        .map(|(_, c)| 64 - c.leading_zeros() - c.count_ones())
-        .sum()
+    tetrisbot_engine::features::holes(board, Some(well))
 }
 
 impl Donation {

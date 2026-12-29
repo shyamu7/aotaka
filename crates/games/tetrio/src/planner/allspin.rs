@@ -4,9 +4,7 @@ use super::{Child, Piece, Position, Search, evaluate};
 use crate::{Board, Spin};
 
 fn holes(b: Board) -> u32 {
-    b.0.iter()
-        .map(|c| 64 - c.leading_zeros() - c.count_ones())
-        .sum()
+    tetrisbot_engine::features::holes(&b, None)
 }
 
 fn continuation(n: &Child<'_>, q: &[Piece], before: Board, cfg: Search) -> Option<i64> {

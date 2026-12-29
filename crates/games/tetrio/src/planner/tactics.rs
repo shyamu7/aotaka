@@ -80,7 +80,7 @@ pub(super) fn prune(nodes: &mut Vec<Child<'_>>, width: usize, left: usize, prote
 // Value usable I wells and T roofs near the surface, only with a visible
 // matching piece. These are frontier hints; timed_moves decides reachability.
 pub(super) fn potential(board: Board, hold: Option<Piece>, q: &[Piece], pending: u64) -> i64 {
-    let h = board.0.map(|c| 64 - c.leading_zeros());
+    let h = tetrisbot_engine::features::heights(&board).map(|v| v as u32);
     let top = *h.iter().max().unwrap();
     if top + pending.min(20) as u32 >= 15 {
         return 0;
@@ -89,13 +89,8 @@ pub(super) fn potential(board: Board, hold: Option<Piece>, q: &[Piece], pending:
     let mut best = 0;
     if visible(Piece::I) {
         for (x, &y) in h.iter().enumerate() {
-            let filled = board
-                .0
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| *i != x)
-                .fold(!0, |mask, (_, c)| mask & c);
-            best = best.max([0, 0, 24, 58, 120][(filled >> y).trailing_ones().min(4) as usize]);
+            let depth = tetrisbot_engine::features::well_depth(&board, x, y);
+            best = best.max([0, 0, 24, 58, 120][depth.min(4) as usize]);
         }
     }
     if visible(Piece::T) {
