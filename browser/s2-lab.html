@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>S2 · 本地对战</title>
+<style>
+:root{color-scheme:dark;--ink:#f1f5fa;--muted:#a5b7ce;--mint:#69e8cc;--amber:#ffb873}
+*{box-sizing:border-box}
+body{margin:0;background:#0b111b;color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+main{width:min(1100px,100%);margin:auto;padding:16px 24px 0}
+header{display:flex;gap:8px 18px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:20px;margin:0}small,label,output{font-size:12px;color:var(--muted)}
+output{margin-left:auto}output.error{color:#ff9999}
+#save{color:var(--mint);font-size:13px;text-underline-offset:3px}
+fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:10px;
+  grid-template-columns:1.7fr .95fr 1.7fr .95fr 1.25fr 1fr 1.2fr auto;align-items:end}
+label{min-width:0;display:grid;gap:5px}
+.rate{display:grid;gap:5px;min-width:0}
+.rate div,.average{display:flex;align-items:center;justify-content:space-between;gap:3px}
+.rate label{color:inherit;white-space:nowrap}
+.average{cursor:pointer}
+.average input{accent-color:currentColor;width:13px;height:13px;margin:0}
+.average:has(:disabled){opacity:.6}
+.p1{color:var(--mint)}.p2{color:var(--amber)}
+input,select,button{width:100%;min-width:0;color:var(--ink);font:14px system-ui,sans-serif;
+  padding:7px 8px;border-radius:7px;border:1px solid #33465f;background:#141e2c;height:36px}
+input:focus,select:focus{outline:2px solid currentColor}
+button{cursor:pointer;color:#0b111b;background:var(--mint);font-weight:650;padding:7px 14px;border:0}
+button:disabled{cursor:wait;opacity:.65}
+p{margin:8px 0 0}
+iframe{display:block;border:0;width:100%;height:max(920px,calc(100dvh - 145px))}
+iframe[hidden]{display:none}
+@media(max-width:980px){fieldset{grid-template-columns:1.5fr 1fr 1.5fr 1fr}main{padding:12px 14px 0}}
+@media(max-width:790px){iframe{height:1360px}main{padding:10px 10px 0}}
+@media(max-width:425px){iframe{height:1500px}}
+@media(max-width:360px){iframe{height:1580px}}
+@media(max-width:600px){fieldset{grid-template-columns:1.35fr 1fr}input,select{font-size:16px}output{margin-left:0}}
+</style>
+<main>
+  <header>
+    <h1>S2 本地对战</h1><small>单线程 · 束宽 8 · 深度 3</small>
+    <output role="status" aria-live="polite"></output>
+    <a id="save" download hidden>下载当前回放</a>
+  </header>
+  <form method="post" action="/match" autocomplete="off">
+    <fieldset>
+      <label class="p1">P1 策略<select name="left"></select></label>
+      <div class="rate p1">
+        <div><label for="pps1">P1 PPS</label><label class="average"><input type="checkbox" aria-label="P1 平均限速">均速</label></div>
+        <input id="pps1" name="pps1" value="2.7" required spellcheck="false">
+      </div>
+      <label class="p2">P2 策略<select name="right"></select></label>
+      <div class="rate p2">
+        <div><label for="pps2">P2 PPS</label><label class="average"><input type="checkbox" aria-label="P2 平均限速">均速</label></div>
+        <input id="pps2" name="pps2" value="4.25" required spellcheck="false">
+      </div>
+      <label>种子<input name="seed" type="number" min="0" max="4294967295" value="101" required></label>
+      <label>时限（帧）<input name="frames" type="number" min="1" max="108000" value="1800" required></label>
+      <label>P2 首手延后（帧）<input name="phase" type="number" min="0" max="108000" value="0" required></label>
+      <button>生成对局</button>
+    </fieldset>
+    <p><small>PPS 填正数或 raw（不限速）。默认逐手限速，勾选均速可在落后时缩短后续等待。60 帧为 1 秒。动作和自动锁定会影响实际速度。</small></p>
+  </form>
+</main>
+<iframe title="已校验的双人复盘" sandbox="allow-scripts" hidden></iframe>
+<script>
+'use strict';
+const form=document.querySelector('form'), viewer=document.querySelector('iframe');
+const statusLine=document.querySelector('output'), fields=document.querySelector('fieldset');
+const save=document.querySelector('#save');
+const styles={free:'自由搜索',tactical:'战术开局',triple:'三消开局',surge:'蓄力',immediate:'即时进攻',
+  'free:lanes':'保留分支','free:bank':'优先续链','free:release':'优先释放','free:dig':'优先挖掘',
+  'free:timing':'预测释放','free:cadence':'节拍预测释放','free:shelter':'高堆消行',
+  'free:horizon':'高压深搜 · 18 行','free:horizon16':'提前深搜 · 16 行',
+  'free:roof':'低压 T 槽加权 · 高压深搜',
+  'free:allspin':'全旋搭盖 · 用下一块回收',
+  'tactical:horizon':'战术开局 + 高压深搜','tactical@sample':'战术开局 + 洞位采样',
+  'free:swift':'高速短路径','free:steady':'低速控时',
+  'free@sample':'洞位采样','free@median':'洞位中位数'};
+for(const select of form.querySelectorAll('select')){
+  for(const [value,label] of Object.entries(styles))select.add(new Option(label,value));
+}
+form.elements.right.value='tactical';
+const rates=[...form.querySelectorAll('.rate')].map(el=>{
+  const input=el.querySelector('[name]'), average=el.querySelector('[type=checkbox]');
+  input.oninput=()=>{
+    average.disabled=input.value==='raw';
+    if(average.disabled)average.checked=false;
+  };
+  return {input,average};
+});
+form.onsubmit=async event=>{
+  event.preventDefault();
+  if(fields.disabled)return;
+  const body=new URLSearchParams(new FormData(form));
+  for(const {input,average} of rates){
+    if(average.checked)body.set(input.name,'avg:'+input.value);
+  }
+  fields.disabled=true;
+  statusLine.className='';
+  statusLine.textContent='正在计算并校验对局…';
+  try{
+    const response=await fetch(form.action,{method:'POST',body});
+    const page=await response.text();
+    if(!response.ok){
+      statusLine.className='error';
+      statusLine.textContent=page;
+      return;
+    }
+    viewer.hidden=false;
+    viewer.srcdoc=page;
+    if(save.href)URL.revokeObjectURL(save.href);
+    save.href=URL.createObjectURL(new Blob([page],{type:'text/html;charset=utf-8'}));
+    save.download='s2-'+body.get('seed')+'.html';
+    save.hidden=false;
+    statusLine.textContent='回放已生成，修改参数可再次计算';
+  }catch{
+    statusLine.className='error';
+    statusLine.textContent='无法连接本机服务，请确认 s2_lab.py 仍在运行';
+  }finally{
+    fields.disabled=false;
+  }
+};
+form.requestSubmit();
+</script>
+</html>

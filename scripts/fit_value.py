@@ -6,6 +6,8 @@ import csv
 import json
 import numpy as np
 
+from replay_clock import synchronized
+
 
 def features(side):
     d = dict(x.split("=", 1) for x in side.split() if "=" in x)
@@ -28,7 +30,7 @@ def samples(paths):
                 if row["result"] not in ("W", "L", "D"):
                     continue
                 lines = (path / row["file"]).read_text().splitlines()
-                if lines[0].split()[2] != "0":
+                if not synchronized(lines[0]):
                     raise ValueError("requires synchronous logs")
                 for seat in (1, 2):
                     sides = [line.split(" | ")[seat] for line in lines[1:-1]]

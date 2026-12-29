@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Tactical · 单人回放</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1019;color:#e9f2fb;font:14px system-ui,sans-serif;min-height:100dvh;display:grid;place-items:center}
+main{width:min(100%,1050px,calc((100dvh - 106px)*1.37));min-width:min(100%,595px);padding:8px}
+canvas{display:block;width:100%;height:auto}
+nav,footer{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px auto}
+button{border:1px solid #324052;border-radius:8px;background:#192435;color:#dde8f5;font:inherit;cursor:pointer;padding:8px 14px}
+button:hover{background:#2b3d55}button:disabled{opacity:.4}
+#toggle{color:#07151b;background:#78ebd4;width:86px;font-weight:600}input{min-width:90px;flex:1;accent-color:#78ebd4}
+output{font:13px ui-monospace,monospace;color:#bccde1}footer button{background:transparent;border:none;color:#aabbd0;padding:4px 9px;font-size:13px}
+</style>
+<main>
+<canvas width="1440" height="1050" aria-label="Tactical 离线单人输入回放"></canvas>
+<nav>
+<button id="toggle">暂停</button><button id="prev">上一块</button><button id="next">下一块</button>
+<input type="range" min="0" value="0" step="1" aria-label="回放帧"><output></output>
+</nav>
+<footer></footer>
+</main>
+<script type="application/json" id="data">__TRACE__</script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const {seed,fps,target,average,stopped,moves}=JSON.parse($('#data').textContent);
+const total=moves[moves.length-1].lock,ctx=$('canvas').getContext('2d');
+const actual=(moves.length*fps/total).toFixed(2);
+const goal=target===null?'不限速 · raw':`${average?'平均目标':'目标'} ${target} PPS`;
+document.title=`Tactical · ${goal} · 实际 ${actual} PPS`;
+$('canvas').setAttribute('aria-label',`离线单人输入回放，${goal}，全程实际 ${actual} PPS`);
+const palette={I:'#60dcef',J:'#729bf9',L:'#ffac64',O:'#f9d863',S:'#73dca1',T:'#ba92fe',Z:'#ff7889'};
+const shapes={I:['1111'],J:['100','111'],L:['001','111'],O:['11','11'],S:['011','110'],T:['010','111'],Z:['110','011']};
+const keys={L:'左移',R:'右移',C:'顺旋',A:'逆旋',S:'软降',H:'硬降',F:'180°',X:'暂存',l:'按住左',r:'按住右'};
+const symbols={L:'←',R:'→',C:'↻',A:'↺',S:'↓',H:'⇊',F:'180°',X:'HOLD',l:'⇐',r:'⇒'};
+const mint='#78ebd4',ink='#eef5ff',mute='#95a9c2',panel='#131e2e';
+function box(x,y,w,h,r,fill){
+  ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+}
+function text(s,x,y,n,color=ink,weight=500,align='left',mono=false,maxWidth=1440){
+  ctx.fillStyle=color;ctx.font=weight+' '+n+'px '+(mono?'ui-monospace,Menlo,monospace':'system-ui,sans-serif');
+  ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(String(s),x,y,maxWidth);
+}
+function tile(x,y,size,p){
+  box(x+1,y+1,size-2,size-2,3,palette[p]);
+  box(x+3,y+2,size-6,2,1,'#ffffff54');box(x+2,y+size-5,size-4,3,1,'#00000029');
+}
+function icon(p,cx,cy,size){
+  if(!p){text('—',cx,cy,24,mute,500,'center');return}
+  const form=shapes[p];
+  form.forEach((row,j)=>[...row].forEach((v,i)=>{
+    if(v==='1')tile(cx+(i-row.length/2)*size,cy+(j-form.length/2)*size,size,p);
+  }));
+}
+function event(t){
+  if(t.pc)return '全消  PC';
+  if(t.surge)return 'Surge 释放 '+t.surge;
+  const lines=['','单消','双消','三消','四消'][t.lines];
+  return (t.spin==='Full'?'T 旋':t.spin==='Mini'?t.piece+' Mini ':'')+lines;
+}
+const blank=()=>Array(10).fill('');
+const states=[{board:[],sent:0,lines:0,events:[]}];
+const startOf=i=>i===0?0:moves[i-1].lock;
+// At the lock frame the previous board has settled and the next piece spawns.
+function locked(frame){
+  let lo=0,hi=moves.length;
+  while(lo<hi){
+    const mid=Math.floor((lo+hi)/2);
+    if(moves[mid].lock<=frame)lo=mid+1;
+    else hi=mid;
+  }
+  return lo;
+}
+for(const [i,t] of moves.entries()){
+  const prev=states[i], board=prev.board.map(r=>r.slice());
+  const interval=t.lock-startOf(i);
+  if(interval<=0||t.keys.length!==interval||t.frames.length!==interval)throw Error('节奏不一致 '+i);
+  for(const [x,y] of t.cells){
+    while(board.length<=y)board.push(blank());
+    if(board[y][x])throw Error('重复占格');
+    board[y][x]=t.piece;
+  }
+  const after=board.filter(row=>!row.every(Boolean));
+  if(board.length-after.length!==t.lines||t.board.some((bits,x)=>after.reduce((a,row,y)=>a+(row[x]?2**y:0),0)!==bits))throw Error('盘面不一致 '+i);
+  const events=t.lines?[[i+1,event(t),t.sent],...prev.events].slice(0,4):prev.events;
+  states.push({board:after,sent:prev.sent+t.sent,lines:prev.lines+t.lines,events});
+}
+const time=f=>String(Math.floor(f/fps/60)).padStart(2,'0')+':'+String(Math.floor(f/fps)%60).padStart(2,'0');
+const size=26, left=350, bottom=662;
+function draw(frame){
+  const i=locked(frame),k=frame-startOf(i),s=states[i],t=moves[i],last=moves[i-1];
+  const active=t&&t.swap&&k===0?t.current:t?.piece;
+  ctx.setTransform(1.5,0,0,1.5,0,0);ctx.fillStyle='#0a1019';ctx.fillRect(0,0,960,700);
+  text('TACTICAL',48,48,25,ink,750);text('S2  /  单人输入回放',48,82,16,mute);
+  box(48,112,250,120,14,panel);text(goal,68,139,15,mute,500,'left',false,210);
+  text(actual,66,188,43,mint,650,'left',true);text('实际 PPS',205,196,16,mint,600);
+  box(48,248,250,112,14,panel);text('HOLD',68,275,14,mute,650);
+  icon(t?(t.swap&&k>0?t.stored:t.hold):last.stored,173,313,24);
+  text('输入记录',48,400,16,mute,600);
+  const recent=[];
+  for(let f=frame-1,j=i;f>=Math.max(0,frame-100)&&recent.length<5;f--){
+    if(f<startOf(j))j--;
+    const cmd=moves[j].keys[f-startOf(j)];
+    if(cmd!=='.')recent.push([f,cmd]);
+  }
+  recent.forEach(([f,cmd],j)=>{
+    const y=436+j*42;
+    box(48,y-17,66,34,7,j===0?mint:panel);
+    text(symbols[cmd],81,y,cmd==='X'?13:19,j===0?'#10222c':ink,650,'center');
+    text(keys[cmd],130,y,16,j===0?ink:mute);
+    text('F'+(f+1),291,y,14,mute,400,'right',true);
+  });
+  text('离线  ·  种子 '+seed+'  ·  60 帧/秒',48,662,14,mute);
+  box(left-11,53,282,620,12,'#1d2a3b');
+  box(left,64,260,598,3,'#0c1522');
+  for(let y=0;y<23;y++)for(let x=0;x<10;x++){
+    const X=left+x*size,Y=bottom-(y+1)*size;
+    box(X+1,Y+1,size-2,size-2,2,y>=20?'#19293b':'#121e2e');
+    if(s.board[y]?.[x])tile(X,Y,size,s.board[y][x]);
+  }
+  if(t){
+    for(const [x,y] of t.cells){
+      const xx=left+x*size,yy=bottom-(y+1)*size;
+      box(xx+1,yy+1,size-2,size-2,3,palette[t.piece]+'75');
+      box(xx+3,yy+3,size-6,size-6,2,'#111e2e');
+    }
+    for(const [x,y] of t.frames[k])tile(left+x*size,bottom-(y+1)*size,size,active);
+  }
+  text('第 '+i+' / '+moves.length+' 块',left,28,16,ink,600);
+  text(time(frame),left+260,28,16,mint,600,'right',true);
+  if(last?.lines&&k<14){
+    box(365,249,230,50,10,'#162a3df2');
+    text(event(last)+'   +'+last.sent,480,274,20,mint,700,'center');
+  }
+  text('NEXT',661,48,15,mute,650);
+  const q=t?(t.swap&&k>0?t.next:t.preview):last.next;
+  [...q].forEach((p,j)=>icon(p,689+j*48,91,11));
+  box(661,137,251,176,14,panel);
+  const stats=[['消行',s.lines],['攻击',s.sent],['B2B',last?.b2b??'–'],['REN',last?.ren??'–']];
+  stats.forEach(([name,n],j)=>{
+    const x=681+(j%2)*115,y=164+Math.floor(j/2)*80;
+    text(name,x,y,14,mute,550);text(n,x,y+35,30,ink,600,'left',true);
+  });
+  text('近期消行',661,358,16,mute,600);
+  s.events.forEach(([n,name,attack],j)=>{
+    const y=401+j*47;
+    text('#'+n,661,y,14,mute,500,'left',true);text(name,715,y,16,ink,550);
+    text('+'+attack,911,y,17,mint,600,'right',true);
+  });
+  if(last){
+    const kind=last.keys.endsWith('H')?'硬降':'自动锁定';
+    text(`上手 ${last.keys.length} 帧 · ${kind}`,661,620,16,ink,550);
+  }
+  const stop=stopped==='block_out'?'出生受阻':stopped==='no_plan'?'未找到可行路线':'回放结束';
+  text(t?'空心格为计划落点':stop,661,654,14,mute);
+  box(left,684,260,3,1,'#1e3340');box(left,684,260*frame/total,3,1,mint);
+  $('input').value=frame;$('output').textContent=`F${frame} · ${time(frame)} / ${time(total)}`;
+  $('#prev').disabled=frame===0;$('#next').disabled=frame===total;
+}
+const slider=$('input');slider.max=total;
+let current=0,origin=performance.now(),playing=true;
+function seek(frame,run){
+  current=Math.max(0,Math.min(total,frame));playing=run&&current<total;
+  origin=performance.now()-current*1000/fps;
+  $('#toggle').textContent=playing?'暂停':current===total?'重播':'播放';
+  draw(current);
+}
+function update(now){
+  if(playing){
+    const frame=Math.max(0,Math.floor((now-origin)*fps/1000));
+    if(frame>=total)seek(total,false);
+    else if(frame!==current){current=frame;draw(frame)}
+  }
+  requestAnimationFrame(update);
+}
+$('#toggle').onclick=()=>seek(current===total?0:current,!playing);
+$('#prev').onclick=()=>seek(startOf(locked(current-1)),false);
+$('#next').onclick=()=>seek(moves[locked(current)]?.lock??total,false);
+slider.oninput=()=>seek(+slider.value,false);
+const cleared=moves.filter(m=>m.lines);
+const surges=cleared.filter(m=>m.surge);
+const highlights=new Set([cleared.find(m=>m.spin==='Full')??cleared[0],cleared.find(m=>m.pc),
+    surges[0],surges.length>1?surges[surges.length-1]:cleared[cleared.length-1]]);
+for(const [i,m] of moves.entries()){
+  if(!highlights.has(m))continue;
+  const n=i+1;
+  const b=document.createElement('button');b.textContent='#'+n+'  '+event(m);
+  b.onclick=()=>seek(startOf(Math.max(0,i-1)),true);$('footer').append(b);
+}
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('button,input')||e.repeat)return;
+  const id=({Space:'#toggle',ArrowLeft:'#prev',ArrowRight:'#next'})[e.code];
+  if(id){e.preventDefault();$(id).click()}
+});
+seek(0,true);requestAnimationFrame(update);
+</script>
+</html>

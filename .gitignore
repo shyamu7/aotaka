@@ -5,3 +5,7 @@
 /.serena/
 __pycache__/
 *.py[cod]
+
+/artifacts/
+/web/node_modules/
+/web/dist/

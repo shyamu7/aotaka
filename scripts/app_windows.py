@@ -19,6 +19,17 @@ def summarize(rows):
         sides.append(dict(attack=attack, sent=sent, cancelled=attack-sent, deaths=deaths,
                           tsd=tsd, zero_attack_clears=zero, b2b_breaks=breaks, pc=pc,
                           app=round(attack/locks, 6), sent_per_piece=round(sent/locks, 6)))
+        if all("t_usage" in row for row in rows):
+            usage = {k: sum(row["t_usage"][i][k] for row in rows)
+                     for k in ("t", "tss", "tst", "no_clear", "tt", "tt_no_clear")}
+            t = usage["t"]
+            multi = tsd + usage["tst"]
+            sides[-1].update(usage, t_multi_share=round(multi/t, 6) if t else None,
+                             t_full_share=round((multi+usage["tss"])/t, 6) if t else None)
+            if all("mini" in row["t_usage"][i] for row in rows):
+                mini = sum(row["t_usage"][i]["mini"] for row in rows)
+                sides[-1].update(t_mini_clear=mini,
+                                 t_spin_share=round((multi+usage["tss"]+mini)/t, 6) if t else None)
     return dict(**result, sides=sides)
 
 
@@ -26,22 +37,37 @@ def paired_intervals(rows):
     # Re-sample supply pairs, never individual overlapping locks or windows.
     games = {(r["period"], r["seed"]): r for r in rows}
     pairs = []
+    track_t = all("t_usage" in r for r in rows)
     for (period, seed), row in games.items():
         other = games.get((period, seed ^ SWAP))
         if other is None:
             return None
         if seed < (seed ^ SWAP):
-            pairs.append((row["locks"] + other["locks"],
-                          *(sum(r["sides"][1][k] - r["sides"][0][k] for r in (row,other))
-                            for k in (0, 1))))
+            pair = (row, other)
+            counts = [sum(r["locks"] for r in pair)]
+            counts.extend(sum(r["sides"][1][k] - r["sides"][0][k] for r in pair)
+                          for k in (0, 1))
+            if track_t:
+                # Hold can change the total number of locked Ts. Bootstrap
+                # both numerators and both denominators with the same pairs.
+                for i in (0, 1):
+                    counts.extend((sum(r["t_usage"][i]["t"] for r in pair),
+                                   sum(r["sides"][i][3] + r["t_usage"][i]["tst"] for r in pair),
+                                   sum(r["t_usage"][i]["tss"] for r in pair)))
+            pairs.append(counts)
     if len(pairs) < 2:
         return None
     rng = random.Random(42)
     draws = [list(map(sum, zip(*rng.choices(pairs,k=len(pairs))))) for _ in range(10000)]
-    def bounds(k):
-        diffs = sorted(row[k]/row[0] for row in draws)
+    def bounds(metric):
+        diffs = sorted(map(metric, draws))
         return [round(diffs[i],6) for i in (250,9749)]
-    return dict(pairs=len(pairs), app=bounds(1), sent_per_piece=bounds(2))
+    result = dict(pairs=len(pairs), app=bounds(lambda r: r[1]/r[0]),
+                  sent_per_piece=bounds(lambda r: r[2]/r[0]))
+    if track_t and all(r[3] and r[6] for r in draws):
+        result.update(t_multi_share=bounds(lambda r: r[7]/r[6] - r[4]/r[3]),
+                      t_full_share=bounds(lambda r: (r[7]+r[8])/r[6] - (r[4]+r[5])/r[3]))
+    return result
 
 
 def main():

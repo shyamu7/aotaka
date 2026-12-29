@@ -1,0 +1,14 @@
+{
+  "position": {"level": 300, "frames": 40, "entry": 6, "style": "Ars"},
+  "visible": [{"piece": "O"}, {"piece": "T"}],
+  "observed_buttons": [
+    {"frame": 41, "down": []}, {"frame": 42, "down": []},
+    {"frame": 43, "down": []}, {"frame": 44, "down": []},
+    {"frame": 45, "down": []}, {"frame": 46, "down": []},
+    {"frame": 47, "down": []}
+  ],
+  "observed_frame": {
+    "frame": 47, "block": {"piece": "O", "turn": 0},
+    "cells": [[4,0],[4,1],[5,0],[5,1]]
+  }
+}

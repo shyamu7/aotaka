@@ -26,11 +26,19 @@ if args.weights:
                    text=True, cwd=root, check=True, stdout=subprocess.DEVNULL)
     env["TETRISBOT_WASM_WEIGHTS"] = json.dumps(json.loads(raw), separators=(",", ":"))
 out.mkdir(parents=True, exist_ok=True)
-subprocess.run(['cargo','build','--locked','--release','--lib','--target','wasm32-unknown-unknown','--target-dir',str(target)] + (['--features', 'attack'] if attack else []), cwd=root, check=True, env=env)
-raw = (target / 'wasm32-unknown-unknown/release/tetrisbot.wasm').read_bytes()
+# Keep feature-specific binaries independent even when two builds overlap.
+build = target / ("offense" if attack else "tuned") if attack or args.weights else target
+command = ["cargo", "build", "--locked", "--release", "-p", "tetrisbot-jstris", "--lib",
+           "--target", "wasm32-unknown-unknown", "--target-dir", str(build)]
+if attack:
+    command += ["--features", "attack"]
+subprocess.run(command, cwd=root, check=True, env=env)
+raw = (build / "wasm32-unknown-unknown/release/tetrisbot_jstris.wasm").read_bytes()
 source = (root / 'browser/worker.js').read_text().replace('__TETRISBOT_WASM__',base64.b64encode(raw).decode())
+source = source.replace('__SPIN_POOL__', (root / 'browser/parallel.js').read_text())
 (out / 'tetrisbot.js').write_text(source)
 print('Worker:',out / 'tetrisbot.js',len(raw),'wasm bytes')
 adapter = (root / 'browser/guest.js').read_text()
+adapter = adapter.replace('__ATTACK__', json.dumps(attack))
 adapter = adapter.replace('__OBSERVE_SEATS__', (root / 'browser/observe.js').read_text())
 (out / 'guest.js').write_text(adapter.replace('__WORKER_SOURCE__', json.dumps(source)))

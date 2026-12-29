@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>S2 · 双人复盘</title>
+<style>
+:root{color-scheme:dark;--bg:#0b111b;--panel:#141e2c;--rule:#2a394e;--label:#a5b7ce;--a:#69e8cc;--b:#ffb873;--text:#f1f5fa}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:var(--bg);font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1100px,100%);margin:auto;padding:14px 24px}
+header,nav,.top,.tools,.numbers,.tags{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;margin-bottom:12px}
+h1{font-size:21px;margin:0;letter-spacing:.04em}
+h2{font:600 16px ui-monospace,monospace;margin:0;overflow-wrap:anywhere}
+small,.sub,#meta,footer,.keys{color:var(--label);font-size:12px}
+#result{color:var(--a);min-width:5em;text-align:right}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card,.transport{border-radius:14px;background:var(--panel);border:1px solid #1e2c40}
+.card{--player:var(--a);padding:14px 18px 16px;min-width:0}
+.card:nth-child(2){--player:var(--b)}
+@supports(grid-template-rows:subgrid){
+  .card{display:grid;grid-template-rows:subgrid;grid-row:span 2;row-gap:0}
+  .split{align-content:start}
+}
+.last{display:block;text-wrap:balance}
+.top{margin-bottom:12px}
+.badge{color:var(--bg);background:var(--player);font-weight:800;border-radius:6px;padding:3px 7px;letter-spacing:.04em}
+.locks{margin-left:auto;white-space:nowrap}
+.split{display:grid;grid-template-columns:min(40%,clamp(134px,51vh / 2.4,210px)) minmax(0,1fr);gap:20px;align-items:start}
+.board{width:100%;height:auto;background:#0b131f;border-radius:4px}
+.rate{font-size:26px;font-weight:650;color:var(--player);line-height:1.15}
+.numbers{justify-content:space-between;flex-wrap:wrap;gap:4px}
+.goal{overflow-wrap:anywhere}
+.info{display:flex;flex-direction:column;gap:12px;min-width:0}
+.queue,.recent,.note{border-top:1px solid var(--rule);padding-top:10px}
+.queue{font:600 17px ui-monospace,monospace;color:var(--player);display:flex;justify-content:space-between;align-items:center;gap:3px}
+.queue b{font:12px system-ui,sans-serif;color:var(--label)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px}
+.stats strong{font-size:20px;display:block;font-variant-numeric:tabular-nums}
+.stats .eff{font-size:16px}
+.recent{min-height:70px}
+.event{font-size:15px;font-weight:600;line-height:1.65}
+.flow{color:var(--player);font-size:13px}
+.note{color:var(--label);font-size:12px;line-height:1.75}
+.keys{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.prediction{color:var(--player)}
+.prediction.miss{color:#ffc184}
+.frame-action{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;color:var(--player)}
+.frame-action button{padding:2px 6px;font-size:12px}
+.transport{padding:12px 18px;margin-top:14px}
+.tools,nav{flex-wrap:wrap;justify-content:space-between}
+.tags{flex-wrap:wrap;gap:6px}
+button,select{color:var(--text);font:inherit;background:#1e2e42;border:1px solid #33465f;border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover,select:hover{background:#314761}
+button:disabled{opacity:.4;cursor:default}
+#toggle{background:var(--a);color:var(--bg);font-weight:700;min-width:70px;border:1px solid var(--a)}
+.tools button,.tools select{padding:3px 9px;font-size:12px}
+.spin-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#spinKey{color:var(--a)}
+#chart{width:100%;display:block;height:46px;margin-top:6px;cursor:crosshair}
+input{display:block;width:100%;margin:0 0 10px;accent-color:var(--a);cursor:ew-resize}
+output{font:13px ui-monospace,monospace}
+footer{text-align:center;margin-top:10px}
+@media(max-width:950px){.split{gap:12px}.card{padding:12px}.info{gap:8px}.stats{gap:5px}.stats strong{font-size:18px}.rate{font-size:23px}}
+@media(max-width:790px){main{padding:10px}.duel{gap:8px}.split{grid-template-columns:1fr}.board{max-width:155px;justify-self:center}.card{padding:10px}.top{flex-wrap:wrap;gap:6px}h2{font-size:13px}.locks{font-size:11px}.note,.keys,.flow{font-size:11px}.stats small,.queue b{font-size:11px}.queue{font-size:14px;flex-wrap:wrap}.queue,.recent,.note{padding-top:6px}.recent{min-height:0}.transport{padding:10px}.event{font-size:13px}.rate{font-size:20px}.stats strong{font-size:16px}button,select{padding:6px 8px}footer{font-size:11px}}
+@media(max-width:790px){
+  .top{align-content:start}
+  .locks{width:100%;white-space:normal}
+  .last{font-size:11px}
+}
+@media(max-width:425px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 6px}
+  .stats .eff{font-size:14px}
+  .stats>div:last-child{grid-column:1/-1;display:flex;align-items:baseline;gap:8px}
+  .frame-action{font-size:11px}
+}
+</style>
+<main>
+<header><div><h1>S2 双人复盘</h1><div id="meta"></div></div><strong id="result"></strong></header>
+<section class="duel" aria-label="两席逐帧对照"></section>
+<template id="seat">
+  <article class="card">
+    <div class="top"><span class="badge"></span><h2></h2><small class="locks"></small></div>
+    <div class="split">
+      <canvas class="board" width="300" height="720"></canvas>
+      <div class="info">
+        <div class="numbers"><div class="rate"></div><small class="goal"></small></div>
+        <div class="queue"><b>暂存</b><span class="held"></span><b>预览</b><span class="next"></span></div>
+        <div class="stats">
+          <div><small>原始攻击</small><strong class="raw"></strong></div>
+          <div><small>净发</small><strong class="sent"></strong></div>
+          <div><small>对方已涨</small><strong class="landed"></strong></div>
+          <div><small>待收</small><strong class="pending"></strong></div>
+          <div><small>B2B</small><strong class="chain"></strong></div>
+          <div><small>REN</small><strong class="combo"></strong></div>
+          <div title="原始攻击行数除以锁定手数"><small>每块攻击</small><strong class="eff app"></strong></div>
+          <div title="单消次数占所有消行次数的比例"><small>单消占比</small><strong class="eff share"></strong></div>
+          <div title="未旋消、未释放、未挖垃圾且无原始攻击的单消次数"><small>普通零攻</small><strong class="eff zero"></strong></div>
+          <div title="原始攻击除以实际消除的行数"><small>每行攻击</small><strong class="eff apl"></strong></div>
+          <div title="抵消和对冲后的净发除以锁定手数"><small>每块净发</small><strong class="eff spp"></strong></div>
+          <div title="低压时未修洞、未续连、下一手未消行的普通零攻单消"><small>孤立单消</small><strong class="eff isolated"></strong></div>
+        </div>
+        <div class="recent">
+          <small class="last"></small><div class="event"></div>
+          <div class="flow"></div>
+        </div>
+        <div class="note"><div class="search"></div><div class="keys"></div><div class="prediction"></div>
+          <div class="frame-action"><span class="key"></span><button class="rewind" title="回到上一块的首次输入前">复看本手</button></div>
+        </div>
+      </div>
+    </div>
+  </article>
+</template>
+<section class="transport" aria-label="回放控制">
+  <div class="tools">
+    <div class="tags"><small>最高列高度 · 虚线为 20 行</small><button id="fork" hidden></button></div>
+    <div class="tags">
+      <div class="spin-tools" role="group" aria-label="按最后一次有效旋转跳转">
+        <select id="spinKey" aria-label="旋消方向"><option value="">全部旋向</option><option value="A">左旋 90°</option><option value="C">右旋 90°</option><option value="F">180°</option></select>
+        <button id="digSpin">下次旋消挖掘</button><button id="renSpin">下次旋消续连</button><button id="bothSpin">挖掘并续连</button>
+      </div>
+      <button id="plain">下次普通零攻</button>
+      <button id="isolated">下次孤立单消</button>
+      <button id="surge">下次释放</button><button id="rise">下次上涨</button><button id="choice">下次改选</button><button id="drift">下次偏速</button><button id="miss" hidden>下次预测偏差</button>
+    </div>
+  </div>
+  <canvas id="chart" aria-label="双方堆高随模拟时间的变化"></canvas>
+  <input type="range" min="0" value="0" step="1" aria-label="模拟帧">
+  <nav>
+    <div class="tags">
+      <button id="toggle">播放</button><button id="prev">上一手</button><button id="next">下一手</button>
+      <button id="frameBack">上一帧</button><button id="frameNext">下一帧</button>
+      <select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    </div>
+    <output></output>
+  </nav>
+</section>
+<footer>灰格标记垃圾行。净发已扣除抵消与同帧对冲。每块攻击按原始攻击计算，单消占比按消行次数计算。<br>
+普通零攻排除了旋消、释放、全消和挖垃圾。孤立单消还要求落块前最高不超过 12 行、无待收，未修洞、未续连，且下一手没消行。该标签用于事后复盘，仍有可能为后续铺路。对照时从分歧点累计。<br>
+A 左旋 · C 右旋 · F 旋转 180° · 踢墙位移向右、向上为正。空格播放或暂停，左右键逐手，按住 Shift 逐帧。</footer>
+</main>
+<script type="application/json" id="data">__REPLAY__</script>
+<script>
+'use strict';
+const $=selector=>document.querySelector(selector);
+const original=JSON.parse($('#data').textContent);
+const {settings,summary,events,branch,alternate}=original;
+const start=alternate?branch.frame:0;
+const total=Math.max(summary.frames,alternate?.summary.frames??0);
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const raised=e=>sum(e.risen.map(p=>p[2]));
+const colors=['#69e8cc','#ffb873'];
+const pieces={I:'#55d5ee',J:'#709fff',L:'#ffa75d',O:'#ffdc70',S:'#70d598',T:'#bd96fd',Z:'#ff7189'};
+const palette=['#377d76','#985e35'];
+const time=f=>[Math.floor(f/3600), Math.floor(f/60)%60].map(n=>String(n).padStart(2,'0')).join(':');
+const empty=()=>({frame:0,board:Array(10).fill(0),garbage:0,raw:0,sent:0,risen:0,cancelled:0,height:0,locks:0,clears:0,lines:0,singles:0,zero:0,isolated:0});
+const plainZero=e=>e.lines===1&&e.spin==='None'&&!e.released&&!e.dig&&!e.pc&&!sum(e.raw);
+const holes=board=>sum(board.map(c=>c?c.toString(2).split('0').length-1:0));
+function context(e,next,prev,pending){
+  if(prev.height>12||pending>0)return '受压';
+  if(e.combo>0)return '续连';
+  if(holes(e.board)<holes(prev.board))return '修洞';
+  if(!next)return '下一手未知';
+  return next.lines?'下手接消':'孤立单消';
+}
+const marks={surge:[],rise:[],choice:[],drift:[],miss:[],plain:[],isolated:[]};
+const spinEvents=[];
+const stops=[...new Set([start,...[...events,...(alternate?.events??[])].map(e=>e.frame).filter(f=>f>start),total])].sort((a,b)=>a-b);
+const seats=[0,1].map(i=>{
+  const el=$('#seat').content.firstElementChild.cloneNode(true);
+  $('.duel').append(el);
+  const set=(s,v)=>{el.querySelector(s).textContent=v};
+  const game=i&&alternate?alternate:original,player=alternate?branch.side:i;
+  const side=game.summary.sides[player],actions=game.moves.filter(m=>m.side===player);
+  const turns=game.events.filter(e=>e.side===player),states=[empty()],other=[empty()];
+  for(const e of game.events){
+    if(e.side===player)continue;
+    const prev=other.at(-1);
+    other.push({frame:e.frame,sent:prev.sent+sum(e.sent),
+      risen:prev.risen+sum(e.risen.filter(p=>p[0]>start).map(p=>p[2]))});
+  }
+  if(alternate){
+    const m=actions[branch.ply-1],hold=m.input?.startsWith('S');
+    set('.badge',i?'换招':'原招');
+    set('h2',m.input?(hold?'暂存换出 '+(m.held??m.visible[1]):'当前块 '+m.visible[0]):'无可用方案');
+  }else{
+    set('h2',side.style);set('.badge','P'+(i+1));
+  }
+  const average=game.settings.average?.[player];
+  set('.goal',side.target_pps===null?'不限速 · raw':(average?'平均目标 ':'目标 ')+side.target_pps+' PPS');
+  for(const [j,e] of turns.entries()){
+    const prev=states[j];
+    const label=plainZero(e)?context(e,turns[j+1],prev,
+      other[at(other,actions[j].start)].sent-prev.risen-prev.cancelled):'';
+    states.push({frame:e.frame,board:e.board,garbage:e.garbage,raw:prev.raw+sum(e.raw),
+      label,lines:prev.lines+e.lines,isolated:prev.isolated+(label==='孤立单消'),
+      locks:j+1,clears:prev.clears+(e.lines>0),singles:prev.singles+(e.lines===1),zero:prev.zero+plainZero(e),
+      sent:prev.sent+sum(e.sent),risen:prev.risen+raised(e),cancelled:prev.cancelled+e.cancelled,
+      height:Math.max(...e.board.map(c=>c?Math.floor(Math.log2(c))+1:0))});
+    if(e.frame<=start)continue;
+    if(e.released)marks.surge.push(e.frame);
+    if(e.spin!=='None'&&e.lines&&(e.dig||e.combo>0))
+      spinEvents.push({frame:e.frame,key:actions[j].rotation?.[0],dig:e.dig>0,ren:e.combo>0});
+    if(plainZero(e))marks.plain.push(e.frame);
+    if(label==='孤立单消')marks.isolated.push(e.frame);
+    if(e.risen.length)marks.rise.push(e.frame);
+    if(actions[j]?.selected>0)marks.choice.push(e.frame);
+    const target=actions[j].target;
+    if(actions[j].beyond_limit || (target!=null && e.frame!==target))marks.drift.push(e.frame);
+  }
+  const ctx=el.querySelector('canvas').getContext('2d');
+  const rewind=el.querySelector('.rewind');
+  rewind.onclick=()=>seek(actions[at(states,frame)-1]?.start??start);
+  return {set,states,turns,actions,ctx,rewind,annotation:el.querySelector('.prediction'),
+    other,side,end:game.summary.frames,initial:states[at(states,start)]};
+});
+for(const seat of seats){
+  // A faster player can revise the same forecast before the opponent lands.
+  // Reveal the result only once observed, counting all revisions.
+  const forecasts=new Map();
+  for(const {prediction:p} of seat.actions){
+    if(!p)continue;
+    const actual=seat.other[p.index+1];
+    if(!actual||actual.frame<=start)continue;
+    const previous=forecasts.get(actual.frame);
+    forecasts.set(actual.frame,{frame:actual.frame,guess:p.at,fitted:p.fitted,
+      count:(previous?.count??0)+1,misses:(previous?.misses??0)+Number(p.at!==actual.frame)});
+  }
+  seat.history=[...forecasts.values()];
+  for(const p of seat.history){
+    if(p.misses)marks.miss.push(p.frame);
+  }
+}
+$('#miss').hidden=!seats.some(s=>s.history.length);
+$('#meta').textContent='种子 '+summary.seed+' · 60 Hz · '+(original.format==='s2-local-v1'?'旧时钟 v1':'时钟 v2')+' · 束宽 '+settings.width+' · 深度 '+settings.depth+
+  (settings.phase_frames?' · P2 首手目标 +'+settings.phase_frames+' 帧 · 实际首锁 '+[0,1].map(i=>{const e=events.find(t=>t.side===i);return e?'F'+e.frame:'无'}).join(' / '):'')+
+  (settings.budget_us?' · 限时 '+settings.budget_us+' μs':' · 固定搜索规模')+(settings.blind?' · 无对手视野':'')+
+  (settings.future?' · 余袋与洞位重采样 '+settings.future[1]:'');
+if(alternate){
+  document.title=$('h1').textContent='换招对照 · P'+(branch.side+1)+' 第 '+branch.ply+' 手';
+  $('footer').prepend('两侧为同一席位，攻击统计仅计分歧后新发的包。提前结束时画面停在最终帧。',document.createElement('br'));
+}
+if(branch){
+  const jump=$('#fork');
+  jump.hidden=false;
+  jump.textContent=alternate?'回到分歧 F'+start:'P'+(branch.side+1)+' 第 '+branch.ply+' 手 · '+(branch.same?'原招':'换招')+' F'+branch.frame;
+  jump.onclick=()=>seek(branch.frame);
+}
+function jumpButton(id,list){
+  list.sort((a,b)=>a-b);
+  const b=$('#'+id);
+  b.disabled=!list.length;
+  b.title=list.length?'共 '+list.length+' 次，跳到末尾后从头查找':'当前范围内没有匹配的锁定';
+  b.onclick=()=>seek(list.find(f=>f>frame)??list[0]);
+}
+for(const [id,list] of Object.entries(marks))jumpButton(id,list);
+function spinButtons(){
+  const key=$('#spinKey').value;
+  const hits=spinEvents.filter(e=>!key||key===e.key);
+  for(const [id,select] of [['digSpin',e=>e.dig],['renSpin',e=>e.ren],['bothSpin',e=>e.dig&&e.ren]]){
+    const frames=hits.filter(select).map(e=>e.frame);
+    jumpButton(id,frames);
+    const button=$('#'+id);
+    button.dataset.label??=button.textContent;
+    button.textContent=button.dataset.label+' · '+frames.length;
+  }
+}
+$('#spinKey').onchange=spinButtons;
+spinButtons();
+function at(states,frame){
+  let l=0,r=states.length;
+  while(l<r){const m=(l+r)>>1;if(states[m].frame<=frame)l=m+1;else r=m}
+  return l-1;
+}
+function drawBoard(i,state,move,offset){
+  const ctx=seats[i].ctx;
+  ctx.fillStyle='#09121f';ctx.fillRect(0,0,300,720);
+  const tile=(x,y,color)=>{
+    ctx.fillStyle=color;ctx.fillRect(x*30+1,691-y*30,28,28);
+  };
+  const bit=(bits,n)=>Math.floor(bits/2**n)%2;
+  for(let x=0;x<10;x++)for(let y=0;y<24;y++){
+    const c=bit(state.board[x],y)?(bit(state.garbage,y)?'#8192a6':palette[i]):(y<20?'#142335':'#1d3046');
+    tile(x,y,c);
+  }
+  if(move?.frames[offset]){
+    const piece=move.input[0]==='S'&&offset>0?(move.held||move.visible[1]):move.visible[0];
+    for(const [x,y] of move.frames[offset])tile(x,y,pieces[piece]);
+  }
+  ctx.fillStyle='#8da8c3';ctx.fillRect(0,119,300,2);
+}
+function describe(e,m){
+  const spin=e.spin==='Full'?'T 旋 ':e.spin==='Mini'?e.piece+' Mini ':'';
+  const tags=[(e.lines?spin:'')+['未消行','单消','双消','三消','四消'][e.lines]];
+  if(e.pc)tags.push('全消');
+  if(m.rotation&&e.lines){
+    const [key,[x,y]]=m.rotation;
+    const direction={A:'左旋',C:'右旋',F:'180°'}[key];
+    tags.push(direction+(x||y?' 踢('+x+','+y+')':''));
+  }
+  if(e.dig)tags.push('挖 '+e.dig);
+  if(e.combo>0)tags.push('REN '+e.combo);
+  if(plainZero(e))tags.push('普通零攻');
+  return tags.join(' · ');
+}
+const inputs={L:'左移',R:'右移',l:'按住左移',r:'按住右移',A:'左旋 90°',C:'右旋 90°',F:'旋转 180°',S:'软降',H:'硬降','.':'等待'};
+function nextInput(m,now,end){
+  if(!m?.input||now>=end)return '';
+  const hold=m.input.startsWith('S'),offset=now-m.start;
+  const name=hold&&offset===0?'暂存':inputs[m.input[offset+(hold?0:1)]];
+  return name?'下一帧 · '+name:'';
+}
+function render(i){
+  const {set,states,turns,actions,initial,side,end}=seats[i];
+  const now=Math.min(frame,end),k=at(states,now);
+  const other=seats[i].other[at(seats[i].other,now)];
+  const s=states[k],m=actions[k],last=turns[k-1],played=actions[k-1];
+  const pending=other.sent-s.risen-s.cancelled;
+  const speed=now===end?side.pps:now?k*60/now:0;
+  const swapped=m?.input?.startsWith('S')&&now>m.start;
+  const held=m?(swapped?m.visible[0]:m.held):played?.input?.startsWith('S')?played.visible[0]:played?.held;
+  const status={BlockOut:'出生失败',Overflow:'溢出',Limit:'到时',NoPlan:'无方案'};
+  set('.locks',k+' 手 · 高 '+s.height+(alternate&&now===end?' · '+(status[side.stop]??'胜')+' F'+end:''));
+  set('.rate',speed.toFixed(2)+' PPS');
+  set('.held',held??'–');
+  set('.next',m?m.visible.slice(swapped&&!m.held?2:1).split('').join(' '):'–');
+  set('.raw',s.raw-initial.raw);set('.sent',s.sent-initial.sent);set('.landed',other.risen);
+  const count=k-initial.locks,clears=s.clears-initial.clears;
+  set('.app',count?((s.raw-initial.raw)/count).toFixed(3):'–');
+  const lines=s.lines-initial.lines;
+  set('.apl',lines?((s.raw-initial.raw)/lines).toFixed(3):'–');
+  set('.spp',count?((s.sent-initial.sent)/count).toFixed(3):'–');
+  set('.isolated',s.isolated-initial.isolated);
+  set('.share',clears?((s.singles-initial.singles)*100/clears).toFixed(1)+'%':'–');
+  set('.zero',s.zero-initial.zero);
+  set('.pending',pending);set('.chain',last?.b2b??'–');set('.combo',last?.combo??'–');
+  const lag=last&&played.target!=null?s.frame-played.target:0;
+  const recovered=side.recoveries!=null&&k>1&&lag<=0&&actions[k-2].target!=null&&states[k-1].frame>actions[k-2].target;
+  const drift=played?.beyond_limit?' · 提前强锁，目标超出本局':
+    lag>0?' · 晚 '+lag+' 帧':lag<0?' · 早 '+(-lag)+' 帧':recovered?' · 已追平':'';
+  set('.last',last?'第 '+k+' 手 · F'+s.frame+' · '+(s.frame-states[k-1].frame)+' 帧'+drift:'等待首次锁定');
+  set('.event',last?describe(last,played)+(s.label?' · '+s.label:'')+(last.released?' · 释放 '+last.released:'')+
+      (last.risen.length?' · 上涨 '+raised(last):''):'—');
+  set('.flow',last?'抵消 '+last.cancelled+' · 对冲 '+last.crossed+' · 净发 '+sum(last.sent):'');
+  set('.search',played?.suggest_us!=null&&played?.us!=null?'外部 '+played.depth+' 层 · 往返 '+(played.suggest_us/1000).toFixed(2)+' ms · 合计 '+(played.us/1000).toFixed(2)+' ms':
+    played?.us!=null?'搜索 '+played.depth+' 层 · '+(played.us/1000).toFixed(2)+' ms'+
+      (played.expired?' · 超时':'')+(played.selected>0?' · 改选 #'+(played.selected+1):''):last?'指定输入':'');
+  set('.keys',last?(last.input[0]==='S'?'HOLD  ':'')+last.input.slice(1).replace(/\.{3,}/g,v=>'·×'+v.length):'');
+  set('.key',nextInput(m,now,end));
+  seats[i].rewind.disabled=!played||played.start<start;
+  const {history,annotation}=seats[i];
+  const p=history[at(history,frame)];
+  annotation.classList.toggle('miss',!!p?.misses);
+  const method=p?.count>1?'末次':p?.fitted?'节拍':'上次间隔';
+  annotation.textContent=p?'对方落块 · '+method+'预测 F'+p.guess+' · 实际 F'+p.frame+
+    (p.count>1?' · '+p.count+' 次中偏差 '+p.misses+' 次':''):'';
+  drawBoard(i,s,m,now-(m?.start??0));
+}
+const progress=frame=>(frame-start)/(total-start||1);
+const chart=$('#chart'),ctx=chart.getContext('2d');
+const graph=document.createElement('canvas');
+function plot(){
+  const width=Math.max(1,Math.floor(chart.clientWidth*2)),height=92;
+  graph.width=chart.width=width;graph.height=chart.height=height;
+  const g=graph.getContext('2d');
+  const cap=seats.reduce((h,s)=>s.states.reduce((n,t)=>Math.max(n,t.height),h),24);
+  const y=h=>height-3-(height-6)*h/cap;
+  g.setLineDash([8,6]);g.strokeStyle='#6a809a';g.beginPath();g.moveTo(0,y(20));g.lineTo(width,y(20));g.stroke();g.setLineDash([]);
+  seats.forEach((s,i)=>{
+    g.beginPath();g.moveTo(0,y(0));g.strokeStyle=colors[i];g.lineWidth=2;g.globalAlpha=.84;
+    let previous=s.initial.height;
+    for(const t of s.states){
+      if(t.frame<=start)continue;
+      const x=width*progress(t.frame);
+      g.lineTo(x,y(previous));g.lineTo(x,y(t.height));
+      previous=t.height;
+    }
+    g.lineTo(width*progress(s.end),y(s.states.at(-1).height));g.stroke();
+  });
+}
+const slider=$('input'),toggle=$('#toggle');
+let frame=0,playing=false,origin=0,base=0;
+const speed=()=>Number($('#speed').value);
+function draw(){
+  for(const i of [0,1])render(i);
+  slider.value=frame;
+  $('output').textContent='F'+frame+(alternate?' · 分歧后 '+(frame-start)+' 帧':' · '+time(frame)+' / '+time(total));
+  $('#prev').disabled=$('#frameBack').disabled=frame===start;
+  $('#next').disabled=$('#frameNext').disabled=frame===total;
+  toggle.textContent=playing?'暂停':frame===total?'重播':'播放';
+  const names={p1:'P1 胜',p2:'P2 胜',limit:'到时平局',double_ko:'双败',no_plan:'无可用方案'};
+  $('#result').textContent=frame===total?(alternate?'对照结束':names[summary.result]):playing?'播放中':'已暂停';
+  ctx.clearRect(0,0,chart.width,chart.height);ctx.drawImage(graph,0,0);
+  ctx.fillStyle='#fff';ctx.fillRect(progress(frame)*(chart.width-2),0,2,chart.height);
+}
+function seek(n,run=false){
+  frame=Math.min(total,Math.max(start,n));
+  playing=run&&frame<total;origin=performance.now();base=frame;
+  draw();
+}
+function tick(now){
+  if(playing){
+    const n=base+Math.max(0,Math.floor((now-origin)*speed()*.06));
+    if(n>=total)seek(total);else if(n!==frame){frame=n;draw()}
+  }
+  requestAnimationFrame(tick);
+}
+toggle.onclick=()=>seek(frame===total?start:frame,!playing);
+$('#prev').onclick=()=>seek(stops.findLast(f=>f<frame)??start);
+$('#next').onclick=()=>seek(stops.find(f=>f>frame)??total);
+$('#frameBack').onclick=()=>seek(frame-1);
+$('#frameNext').onclick=()=>seek(frame+1);
+$('#speed').onchange=()=>seek(frame,playing);
+slider.max=total;slider.min=start;slider.oninput=()=>seek(Number(slider.value));
+chart.onclick=e=>seek(start+Math.round((total-start)*e.offsetX/chart.clientWidth));
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select')||e.repeat)return;
+  if(e.target.matches('button')&&e.code==='Space')return;
+  const id=({Space:'#toggle',ArrowLeft:e.shiftKey?'#frameBack':'#prev',ArrowRight:e.shiftKey?'#frameNext':'#next'})[e.code];
+  if(id){e.preventDefault();$(id).click()}
+});
+window.addEventListener('resize',()=>{plot();draw()});
+const offset=()=>Number(location.hash.match(/^#f=(\d+)$/)?.[1]??branch?.frame??0);
+window.addEventListener('hashchange',()=>seek(offset()));
+plot();seek(offset());requestAnimationFrame(tick);
+</script>
+</html>

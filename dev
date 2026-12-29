@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Build, check and run the local research platform.
+
+  ./dev web [--port 8765]            Build and serve the studio on loopback
+  ./dev build                        Build the native engine and web assets
+  ./dev serve [--port 8765]          Serve an existing build
+  ./dev catalog | list | reports     Profiles, recorded runs or benchmarks
+  ./dev run GAME PROFILE SEED ...    Record and verify one or more runs
+  ./dev import GAME FILE ...         Verify and copy existing local replays
+  ./dev check                        Daily tests including native/Worker parity
+  ./dev verify                       Daily + release, attack and fixed histories
+  ./dev bench SUITE ...              Optional experiments, see ./dev bench
+  ./dev snapshot NAME                Verified source copy in artifacts/stages/
+"""
+import hashlib
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+ROOT = Path(__file__).resolve().parent
+PYTHON = [sys.executable, "-B"]
+TEST = ["cargo", "test", "--release", "--locked", "--offline"]
+SUITES = {
+    "jstris": ["scripts/bench.py"],
+    "tetrio": ["scripts/s2_bench.py", "run"],
+    "tgm": ["scripts/tgm_bench.py"],
+    "latency": ["scripts/latency.py"],
+    "regression": ["benchmarks/regression/check.py"],
+}
+DRILLS = {
+    "geometry": [("-p", "tetrisbot-jstris", "--lib", "moves::tests::"),
+                 ("-p", "tetrisbot-tgm", "--lib", "motion::routes::")],
+    "openings": [("-p", "tetrisbot-jstris", "--lib", "search::setups::tests::")],
+    "tactics": [("-p", "tetrisbot-jstris", "--lib", name)
+                for name in ("six_lock_pc_drill", "setup_benchmark")],
+    "replays": [("--test", "local", name) for name in
+                ("replay_100_matches", "swapped_profiles_and_supplies_swap_the_trace")],
+    "tgm-long": [("--test", name) for name in ("tgm_trace", "tgm_cli")],
+}
+
+
+def run(*argv):
+    print("+", *argv, file=sys.stderr, flush=True)
+    subprocess.run(argv, check=True)
+
+
+def native():
+    run("cargo", "build", "--release", "--locked")
+
+
+def node():
+    # Use an already installed Node 24 if the login shell selects an older
+    # version. Only the environment of this command and its children changes.
+    exe = shutil.which("node")
+    if exe and int(subprocess.check_output([exe, "-p", "process.versions.node.split('.')[0]"])) >= 24:
+        return
+    home = Path(os.environ.get("NVM_DIR", Path.home() / ".nvm"))
+    for exe in sorted((home / "versions/node").glob("v24.*/bin/node"), reverse=True):
+        if os.access(exe, os.X_OK):
+            os.environ["PATH"] = str(exe.parent) + os.pathsep + os.environ["PATH"]
+            return
+    sys.exit("Node.js 24+ is required for the web console and Worker checks")
+
+
+def frontend(test=False):
+    node()
+    npm = ["npm", "--prefix", "web"]
+    web = ROOT / "web"
+    stamp = web / "node_modules/.lab-deps"
+    version = hashlib.sha256((web / "package-lock.json").read_bytes()
+                             + (web / "package.json").read_bytes()).hexdigest()
+    if not stamp.is_file() or stamp.read_text() != version:
+        run(*npm, "ci", "--ignore-scripts", "--no-audit", "--no-fund")
+        stamp.write_text(version)
+    if test:
+        run(*npm, "test")
+    run(*npm, "run", "build")
+
+
+def stamp():
+    return datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S-%fZ")
+
+
+def worker(attack=False):
+    flags = ["--attack"] if attack else []
+    run(*PYTHON, "browser/build.py", *flags)
+    run("node", "browser/test-worker.cjs", *flags)
+
+
+def check(extended):
+    native()
+    run("cargo", "fmt", "--all", "--check")
+    run("cargo", "clippy", "--workspace", "--locked", "--offline", "--all-targets",
+        "--", "-D", "warnings")
+    run(*TEST, "--workspace", "--no-fail-fast")
+    for directory in ("scripts", "browser", "tools/lab"):
+        run(*PYTHON, "-m", "unittest", "discover", "-s", directory)
+    frontend(test=True)
+    run("node", "browser/test-watch.cjs")
+    worker()
+    if extended:
+        run(*TEST, "--test", "local", "subprocess_duel", "--", "--ignored", "--exact")
+        attack = ["--features", "attack", "--target-dir", "target/offense"]
+        run(*TEST, "-p", "tetrisbot-jstris", "--lib", *attack)
+        run(*TEST, "-p", "tetrisbot", "--test", "local", *attack)
+        worker(attack=True)
+        bench(["regression", "--repeat", "5"])
+
+
+def bench(args):
+    if not args or args[0] in ("-h", "--help"):
+        print("Usage: ./dev bench SUITE [options]")
+        print("Research tools:", *SUITES, "(use SUITE --help for options)")
+        print("On demand:", *DRILLS, "s2-movement")
+        return
+    name, *opts = args
+    if name in SUITES:
+        if name in ("jstris", "tetrio", "tgm", "regression") and not {"-h", "--help"} & set(opts):
+            key = "--report" if name == "regression" else "--out"
+            if not any(x == key or x.startswith(key + "=") for x in opts):
+                path = Path("artifacts/benchmarks") / name / stamp()
+                opts += [key, str(path) + (".json" if key == "--report" else "")]
+        run(*PYTHON, *SUITES[name], *opts)
+    elif name in DRILLS and not opts:
+        for spec in DRILLS[name]:
+            run(*TEST, *spec, "--", "--ignored", "--nocapture")
+    elif name == "s2-movement" and not opts:
+        run("cargo", "bench", "--locked", "--offline", "--bench", name)
+    else:
+        sys.exit("Unknown benchmark or options, see ./dev bench")
+
+
+def main(args):
+    os.chdir(ROOT)
+    if not args or args[0] in ("-h", "--help"):
+        print(__doc__)
+        return
+    action, *rest = args
+    if action in ("build", "check", "verify") and rest:
+        sys.exit("Unexpected arguments, see ./dev --help")
+    if action in ("web", "build"):
+        native()
+        frontend()
+        if action == "build":
+            return
+        action = "serve"
+    if action in ("serve", "catalog", "run", "list", "reports", "import"):
+        os.execv(sys.executable, [*PYTHON, "-m", "tools.lab", action, *rest])
+    elif action in ("check", "verify"):
+        check(action == "verify")
+    elif action == "bench":
+        bench(rest)
+    elif action == "snapshot" and len(rest) == 1 and re.fullmatch("[a-zA-Z0-9_-]+", rest[0]):
+        run(*PYTHON, "tools/checkpoint.py", "source", "artifacts/stages/" + rest[0])
+    else:
+        sys.exit("Invalid arguments, see ./dev --help")
+
+
+if __name__ == "__main__":
+    try:
+        main(sys.argv[1:])
+    except subprocess.CalledProcessError as error:
+        sys.exit(error.returncode)
+    except OSError as error:
+        sys.exit(str(error))

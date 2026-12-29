@@ -1,18 +1,44 @@
-[package]
-name = "tetrisbot"
+[workspace]
+members = ["crates/core", "crates/engine", "crates/protocol-tbp", "crates/games/*"]
+resolver = "3"
+
+[workspace.package]
 version = "0.13.0"
 edition = "2024"
 rust-version = "1.88"
 publish = false
 
-[dependencies]
-serde_json = "1"
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+rayon = "1.12"
+tetrisbot-core = { path = "crates/core" }
+tetrisbot-engine = { path = "crates/engine" }
+tetrisbot-protocol-tbp = { path = "crates/protocol-tbp" }
 
-[lib]
-crate-type = ["rlib", "cdylib"]
+[package]
+name = "tetrisbot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
 
 [features]
-attack = []
+attack = ["tetrisbot-jstris/attack"]
+
+[dependencies]
+serde_json.workspace = true
+tetrisbot-core.workspace = true
+tetrisbot-engine.workspace = true
+tetrisbot-jstris = { path = "crates/games/jstris" }
+tetrisbot-tetrio = { path = "crates/games/tetrio" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rayon = "1.12"
+rayon.workspace = true
+serde.workspace = true
+tetrisbot-tgm = { path = "crates/games/tgm" }
+
+[[bench]]
+name = "s2-movement"
+path = "benchmarks/performance/s2_movement.rs"
+harness = false

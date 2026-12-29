@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旋消图鉴 · Tetrisbot</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0c121a;--card:#151f2a;--line:#2c3a49;--soft:#a3b5c6;--teal:#6debc9;--lav:#cfadff;--num:ui-monospace,"SFMono-Regular",monospace}
+body{margin:0;background:var(--bg);color:#f3f7fa;font:14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+header,main{max-width:1110px;margin:auto;padding:0 26px}
+header,.row,.top,.tools,.steps,.tags{display:flex;align-items:center;gap:10px}
+header{height:76px;border-bottom:1px solid var(--line)}
+strong{font-size:18px;letter-spacing:-.6px}
+.logo{width:26px;height:17px;background:var(--lav);clip-path:polygon(0 0,100% 0,100% 50%,67% 50%,67% 100%,33% 100%,33% 50%,0 50%)}
+header span:last-child{margin-left:auto}
+small,p,.quiet,header span{color:var(--soft)}
+main{display:grid;grid-template-columns:211px minmax(0,1fr);gap:34px;margin:23px auto}
+nav{height:calc(100vh - 124px);position:sticky;top:18px;overflow:auto;scrollbar-width:thin;padding-right:11px}
+nav b{font:600 12px/1.6 var(--num);color:var(--soft);display:block;margin:22px 0 8px 12px;letter-spacing:1px}
+nav b:first-child{margin-top:0}
+button,select{background:transparent;color:inherit;font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:6px 12px}
+button:hover,select:hover{background:#263442}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--teal)}
+nav button{color:#c3d3e0;text-align:left;display:block;width:100%;border:0;line-height:1.75}
+button[aria-pressed=true]{color:var(--teal);background:#193833;border-color:#315e56}
+nav button[aria-pressed=true]{box-shadow:inset 3px 0 var(--teal);font-weight:600}
+select{display:none}
+.top{justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(22px,3vw,29px);line-height:1.3;margin:0;letter-spacing:-.5px}
+p{margin:9px 0 16px;font-size:14px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{padding:16px 20px;border:1px solid var(--line);border-radius:15px;background:var(--card);--side:var(--teal);min-width:0}
+article+article{--side:#ffbe81}
+.label{color:var(--side);font-weight:650;letter-spacing:.2px}
+.row{justify-content:space-between}
+.result{font:700 18px var(--num);color:var(--side)}
+.hold{font:12px var(--num);color:var(--soft);margin:14px 0 11px;display:flex;align-items:center;justify-content:center;gap:5px}
+.hold i{background:#0c131c;border-radius:4px;display:grid;place-items:center;width:22px;height:24px;font:700 15px var(--num)}
+.hold i:first-of-type{margin-right:8px}
+.hold .use{outline:1px solid currentColor}
+canvas{display:block;width:min(100%,270px);height:auto;margin:auto;border-radius:6px;background:#090f17}
+.event{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px;font-size:13px;margin-top:12px}
+.event b{font-size:15px}
+.path{margin-top:9px;border-top:1px solid var(--line);padding-top:10px;font:13px/1.65 var(--num);color:var(--soft);overflow-wrap:anywhere}
+.path span{color:white}
+.steps{margin-top:19px;flex-wrap:wrap}
+.steps button{font-size:14px;min-width:40px;line-height:20px}
+#play{color:#071f1a;background:var(--teal);font-weight:650;min-width:68px}
+#pos{font:600 14px var(--num)}
+input[type=range]{flex:1;min-width:60px;accent-color:var(--teal)}
+.tags{flex-wrap:wrap;gap:6px;margin-top:13px}
+.tags button{padding:3px 8px;font:12px/1.7 var(--num);color:var(--lav)}
+.tags button[aria-pressed=true]{background:var(--lav);color:#231332}
+footer{margin:21px 0 28px;padding-top:13px;border-top:1px solid var(--line);font-size:12px;line-height:1.8;color:var(--soft)}
+@media(max-width:870px){
+ header,main{padding:0 16px}header{height:58px}main{display:block;margin-top:15px}
+ select{display:block;width:100%;margin-bottom:16px;background:var(--card)}nav{display:none}
+ article{padding:12px}.duo{gap:10px}.hold{gap:3px}.hold i{width:19px}
+}
+@media(max-width:540px){
+ body{font-size:12px}header,main{padding:0 11px}header span:last-child{font-size:11px}
+ h1{font-size:21px}.top button,.steps button{font-size:12px;padding:5px 8px}.steps{gap:6px;margin-top:12px}
+ .duo{gap:7px}article{padding:9px 7px;border-radius:10px}.hold{font-size:10px;gap:2px;margin:9px 0}.hold i{width:15px;height:20px;font-size:12px}.hold i:first-of-type{margin-right:3px}
+ .row,.tools{gap:4px}.result{font-size:14px}.event{font-size:11px;margin-top:9px}.event b{font-size:13px}.path{font-size:11px}
+ p{font-size:13px;margin:8px 0 11px}.tags{margin-top:9px}.steps button{min-width:32px}#play{min-width:52px}#pos{font-size:12px}
+}
+</style>
+<header><i class="logo"></i><strong>Tetrisbot</strong><span>旋消图鉴</span><span id="count"></span></header>
+<main>
+<nav aria-label="地形与定式"></nav>
+<section>
+<select id="pick" aria-label="选择地形与定式"></select>
+<div class="top"><h1></h1><div class="tools">
+<button id="flip" aria-pressed="false">镜像</button><button id="after" aria-pressed="false">消行后</button>
+</div></div>
+<p id="note"></p>
+<div class="duo"><article></article><article></article></div>
+<div class="steps">
+<button id="play">播放</button><button id="prev" aria-label="上一步">←</button><button id="next" aria-label="下一步">→</button>
+<input id="seek" type="range" min="1" value="1" aria-label="锁定步数"><span id="pos"></span>
+</div>
+<div class="tags" aria-label="左侧消行节点"></div>
+<footer>
+<div id="source"></div>
+<div>高亮格为本手落点。按 ← → 逐步看，空格播放，点击消行标签跳转。两边独立使用 Hold，预览可能不同。</div>
+<div>动作串中 P 直接出块，S 先 Hold，L / R 横移，C / A 顺逆时针旋转，D 下移，H 硬降。数字表示重复次数。</div>
+</footer>
+</section>
+</main>
+<script>
+'use strict';
+const data=/*EXAMPLES*/null;
+const groups=[
+ ['01  捐赠与开井',[
+  ['SjDonation','SJ 捐赠','观察 S 和 J 如何暂时盖住井口。连续两次 T 双消后，用竖 I 收回四消。'],
+  ['LsDonation','LS 捐赠','和 SJ 使用同一地形，首块换成 L。比较两种补顶顺序，以及第二颗 T 的入口。'],
+  ['IjDonation','IJ 捐赠','井高超过四行，上沿也能参与造槽。重点看 T 消掉盖板后，底下是否真的能进 I。'],
+  ['Stmb','STMB 空中 T 槽','中央凹槽下面还留着空间。看 S 和 Z 补齐两侧后，T 能否在半空旋入并双消。'],
+  ['Parapet','Parapet 围墙','先用伸出的屋檐做 T 双消。消除盖板后，原来的井口重新打开。'],
+  ['Kaidan','Kaidan 阶梯','用阶梯高差造出屋檐。判断捐赠成功的依据是 T 双消后有可用的开口。'],
+  ['Shachiku','社畜列车','两颗 T 隔一块到达。观察中间的补形如何将第一个槽接到下一个槽。'],
+  ['CutCopy','Cut Copy','横向相邻的两个槽共享边界。比较两次 T 双消和四消连续发生时的攻击。']
+ ]],
+ ['02  连旋与地形',[
+  ['Icly','ICLY 的六手局面','取自 TC15 对 CZ 的 19.367 秒画面。Hold 为 J，刚完成 TSD。下方用本地规则重算，预览补块为模拟值，不代表比赛后续。'],
+  ['Syakegohan','迷走炮延迟出手','对 Kazu 首局第 16 块后，暂存 T 随时能打三消。原局下一块就打出 T 三。无来袭时，本地可以先补一手单消再接连旋。'],
+  ['KazuTuck','Kazu · S 插入之后','同一局另一侧，第 13 块 S 已插到左侧屋檐下。用相同的场地和供块，比较六手内如何打开下层。练习时去除对方来袭。'],
+  ['Kazu','Kazu · 高位捐赠','对 Syakegohan 第一局第 19 块后。原局用 Z 盖井，T 单、单消、四消连续出手。这里还原换块前的状态，不追加垃圾，观察第二个 Z 的落点。'],
+  ['KazuRush','Kazu · 延迟来袭','同一盘面加入模拟的 6 行垃圾，第二手到期。此时多等一手有什么代价？观察 T 单如何让第三块继续挡涨，给竖 I 腾出空间。'],
+  ['Parity','单消修形接双消','取自 How to Tetris 图 9-23。原图先旋入单消，另一侧补顶做双消。试比较同一初盘下，空 Hold 能否直接打两次双消。供块为练习用。'],
+  ['Fractal','Fractal 叠槽','两颗 T 依次消掉上下两个槽。先看第一颗 T 消行后的地形，再看第二颗的入口。'],
+  ['Stsd','STSD','上下结构错开，第一次双消露出下一层入口。两颗 T 已经可见，才有把握连打。'],
+  ['ImperialCross','帝王十字','十字形中间的空格要分两步利用。观察两次旋转的方向和消行后的残形。'],
+  ['TripleDouble','三消接双消','第一颗 T 深踢三消，再利用留下的屋檐打双消。两颗 T 连在袋边界上。'],
+  ['SixThree','6–3 堆叠','左六右三，中间留一列。先借井口做 T 双消，再用 I 四消。'],
+  ['SevenTwo','7–2 堆叠','把井移到右边两列旁。注意窄侧补形，以及竖 I 能否直达。'],
+  ['FourWide','中四列续连','起手已连续消了四块。比较怎样保住下一手的消行，再把四消接在连击末尾。']
+ ]],
+ ['03  开局与全消',[
+  ['Stray','迷走炮与 DPC','第 14 块三消，第 15 块双消，第 20 块全消。留一块接 DPC，观察第 28、35 块。'],
+  ['Honey','蜂蜜杯与 DPC','用互补的第一袋地形转入三消接双消。留意第一次送出攻击时已经过了多少块。'],
+  ['HoneyTuck','蜂蜜杯插入变体','第五袋的 T 还能打双消。用时间轴对比两次全消之间的 15 块如何打出 19 行攻击。'],
+  ['Sdpc','SDPC','第一袋横向 T 单消，第二袋再双消。单消保留了第二袋的转入位置。'],
+  ['Tki','TKI 转 TPC','这个样本从 TKI 转入六行全消。第 15 块清空后，第三袋还剩六块，继续看第 28 块。'],
+  ['Fast','六块速攻','五块搭底，第六块 T 双消。接力地形把第二颗 T 转成双消，再找全消。'],
+  ['Mko','MKO 转四行全消','第六块时保留多种出口。后续预览足以证明全消时，优先拿第 10 块的四行全消。'],
+  ['Castle','Castle 转全消','从速攻进入 Castle 候选。后续看到可完成的全消就改走收尾，不强制打第二次双消。'],
+  ['Lst','LST 转全消','先看 TKI 起手后的左侧形状。第二袋短暂采用 LST 目标，之后改走证明可行的全消。']
+ ]]
+];
+const titles={fast:'速攻',late:'七块双消',stray:'迷走炮',honey:'蜂蜜杯',honey_tuck:'蜂蜜杯插入变体',tki:'TKI',triple:'三消搭建',double:'双消收尾',
+ single:'SDPC 起手',sd:'SDPC 续接',mko:'MKO',mko_double:'MKO 双消',relay:'接力双消',castle:'Castle',lst:'LST',
+ mechanical:'机械双消',pco:'PCO',pco_i:'PCO 留 I',dpc:'DPC',tpc:'TPC',tpc_spin:'TPC 旋消',finish:'全消收尾',donation:'捐赠'};
+const colors={I:'#49cffa',T:'#ce97fc',S:'#96e27d',Z:'#ff7b82',O:'#ffe075',L:'#ffb369',J:'#81a5ff'};
+const $=s=>document.querySelector(s), entries=groups.flatMap(g=>g[1]);
+let id,frames,index=0,timer,flipped=false,after=false;
+function eventName(f){
+ if(f.pc)return 'PC';
+ if(!f.lines)return '搭建';
+ if(f.spin==='Full')return ['','TSS','TSD','TST'][f.lines];
+ if(f.spin==='Mini')return 'Mini × '+f.lines;
+ return ['','单消','双消','三消','四消'][f.lines];
+}
+function draw(canvas,f,rows){
+ const unit=48;
+ canvas.width=unit*10;
+ canvas.height=unit*rows;
+ const g=canvas.getContext('2d'), field=after?f.after:f.before;
+ for(let y=0;y<rows;y++)for(let x=0;x<10;x++){
+  const landed=!after&&f.cells.some(c=>c[0]===x&&c[1]===y);
+  const on=(field[x]>>>y)&1, left=unit*x, top=unit*(rows-1-y);
+  g.fillStyle=landed?colors[f.piece]:on?'#53677c':'#111a25';
+  g.fillRect(left+1,top+1,unit-2,unit-2);
+  if(on||landed){
+   g.fillStyle=landed?'#ffffff68':'#ffffff24';
+   g.fillRect(left+2,top+2,unit-4,4);
+  }
+ }
+}
+function paint(card,mode,items,rows){
+ const f=items[index], raw=items.slice(0,index+1).reduce((s,x)=>s+x.attack,0);
+ const used=f.action[0]==='S'?(f.hold?0:2):1;
+ const chip=(p,i)=>'<i class="'+(i===used?'use':'')+'" style="color:'+(colors[p]||'#8392a5')+'">'+(p||'·')+'</i>';
+ const path=f.action.replace(/(.)\1+/g,s=>s[0]+s.length);
+ card.innerHTML='<div class="row"><b class="label">'+mode+' </b><span>累计 <b class="result">'+raw+'</b> 行</span></div>'+
+  '<div class="hold">H '+chip(f.hold,0)+' Q '+[...f.queue].map((p,i)=>chip(p,i+1)).join('')+'</div>'+
+  '<canvas aria-label="'+mode+' 第 '+(index+1)+' 块"></canvas>'+
+  '<div class="event"><b style="color:'+colors[f.piece]+'">'+f.piece+' · '+eventName(f)+'</b>'+
+  '<span>+'+f.attack+' 行'+(f.b2b?' · B2B':'')+(f.streak>1?' · '+(f.streak-1)+' REN':'')+'</span></div>'+
+  (data[id].packet?'<div class="path">待抵消 '+f.pending+' · 本手送出 '+f.sent+'</div>':'')+
+  '<div class="path"><span>'+(titles[f.stage]||'常规搜索')+'</span> · '+(f.action[0]==='S'?'Hold':'直接出块')+'<br>'+path+'</div>';
+ draw(card.querySelector('canvas'),f,rows);
+}
+function render(next){
+ const [left,right]=frames.map(r=>r[1]), last=left.length-1;
+ index=Math.max(0,Math.min(next,last));
+ const rows=Math.max(9,...[left,right].flatMap(items=>items.map(f=>Math.max(...f.cells.map(c=>c[1]+2),...f.before.map(c=>33-Math.clz32(c))))));
+ document.querySelectorAll('article').forEach((card,n)=>paint(card,...frames[n],rows));
+ $('#pos').textContent=(index+1)+' / '+(last+1);
+ $('#prev').disabled=!index;
+ $('#next').disabled=index===last;
+ $('#seek').max=last+1;
+ $('#seek').value=index+1;
+ document.querySelectorAll('.tags button').forEach(b=>b.setAttribute('aria-pressed',Number(b.value)===index));
+ if(index===last)stop();
+}
+function stop(){
+ clearInterval(timer);timer=null;
+ $('#play').textContent='播放';
+}
+function jump(n){stop();render(n)}
+function show(key,restore=false){
+ const test=data[key], [,name,note]=entries.find(e=>e[0]===key);
+ id=key;
+ $('#pick').value=key;
+ $('h1').textContent=name;
+ $('#note').textContent=flipped?'左右反转地形和供块后独立重算。相同分数的落点可能有不同选择，按下方消行节点查看实走。':note;
+ $('#source').textContent=(test.seed?'开局种子 '+test.seed+' · 已知 7-bag':'指定中盘 · 未知余袋')+' · 同供给、同束宽 96，'+(test.packet?'第 2 手有 '+test.packet+' 行到期':'无来袭')+'。累计显示原始攻击。H 为暂存，Q 为当前块与五个预览。';
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.value===key));
+ frames=Object.entries(test.runs[Number(flipped)]).sort((a,b)=>Number(a[0]==='Power')-Number(b[0]==='Power'));
+ $('.tags').replaceChildren();
+ frames[0][1].forEach((f,i)=>{
+  if(!f.lines)return;
+  const btn=document.createElement('button');
+  btn.value=i;btn.textContent=(i+1)+' · '+eventName(f);btn.onclick=()=>jump(i);
+  $('.tags').append(btn);
+ });
+ jump(restore?index:0);
+}
+for(const [group,items] of groups){
+ const title=document.createElement('b'), list=document.createElement('optgroup');
+ title.textContent=list.label=group;
+ $('nav').append(title);$('#pick').append(list);
+ for(const [key,name] of items){
+  const btn=document.createElement('button');
+  btn.textContent=name;btn.value=key;btn.onclick=()=>show(key);
+  $('nav').append(btn);list.append(new Option(name,key));
+ }
+}
+$('#count').textContent=entries.length+' 组 · 本地裁判校验';
+$('#pick').onchange=e=>show(e.target.value);
+$('#flip').onclick=e=>{flipped=!flipped;e.target.setAttribute('aria-pressed',flipped);show(id,true)};
+$('#after').onclick=e=>{after=!after;e.target.setAttribute('aria-pressed',after);render(index)};
+$('#seek').oninput=e=>jump(Number(e.target.value)-1);
+$('#prev').onclick=()=>jump(index-1);
+$('#next').onclick=()=>jump(index+1);
+$('#play').onclick=()=>{
+ if(timer)return stop();
+ if(index===frames[0][1].length-1)render(0);
+ $('#play').textContent='暂停';
+ timer=setInterval(()=>render(index+1),900);
+};
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches('select,input')||e.code==='Space'&&e.target.matches('button'))return;
+ if(e.key==='ArrowLeft')jump(index-1);
+ else if(e.key==='ArrowRight')jump(index+1);
+ else if(e.code==='Space')$('#play').click();
+ else return;
+ e.preventDefault();
+});
+show('SjDonation');
+</script>
+</html>

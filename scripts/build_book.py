@@ -8,8 +8,9 @@ def template(file):
     route = []
     with file.open() as f:
         next(f)
+        locks = (line for line in f if " | P1 wait " not in line)
         for i in range(6):
-            line = next(f, "")
+            line = next(locks, "")
             if " | P1 " not in line:
                 return
             side = line.split(" | ")[1]

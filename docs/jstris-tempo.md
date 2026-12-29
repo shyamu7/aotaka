@@ -20,35 +20,35 @@ node browser/test-worker.cjs
 |---|---|---|
 | Cold Clear 279edd7 | [默认关闭](https://github.com/MinusKelvin/cold-clear/blob/279edd7c3177ff8077f6a930193397814b281f27/bot/src/lib.rs#L68-L82)的 [PC Loop](https://github.com/MinusKelvin/cold-clear/blob/279edd7c3177ff8077f6a930193397814b281f27/bot/src/modes/mod.rs#L185-L239) 在底行空且已知块足够时切换模式。可 Hold 时连暂存要有 11 块，禁用时 10 块。原生端用同一个 [Rayon 池](https://github.com/MinusKelvin/cold-clear/blob/279edd7c3177ff8077f6a930193397814b281f27/bot/src/desktop.rs#L141-L162) 调度任务，无法给出方案时可切回常规搜索。[防守](https://github.com/MinusKelvin/cold-clear/blob/279edd7c3177ff8077f6a930193397814b281f27/bot/src/evaluation/standard.rs#L150-L174)检查中间列及净压力，危险时保留爆发候选。 | 本地仅 5 预览，不从隐藏队列补足十块。用已有线程池，在可行的浅盘上保留主搜索备选。 |
 | Zetris f2cfbe1 | [Bot.cs](https://github.com/ZetrisAI/Zetris/blob/f2cfbe17a2c778f8d01e86e06f1fbe2dc8a9df82/Zetris/Bot.cs#L512-L570) 在安全时发起 MisaMino 和可选的 PerfectClear 请求。决策时能中止未完成的任务，复核盘面和路径，失败用 Misa。支持[预求解和独立线程数](https://github.com/ZetrisAI/Zetris/blob/f2cfbe17a2c778f8d01e86e06f1fbe2dc8a9df82/Zetris/Bot.cs#L715-L857)，[该前端初始值](https://github.com/ZetrisAI/Zetris/blob/f2cfbe17a2c778f8d01e86e06f1fbe2dc8a9df82/Zetris.TETRIO/Preferences.cs#L76-L100)为关闭和 1 线程。 | 独立的求解请求不代表始终占用一个专用线程。本地不跨回合沿用 PC 计划，每手复算，避免来袭破坏旧路线。 |
-| Cold Clear 2 ed8b193 | [Freestyle 评价器](https://github.com/MinusKelvin/cold-clear-2/blob/ed8b19327b6bd1410ddd873d8611485bd45d8fae/src/bot/freestyle.rs#L131-L166) 中 PC 可覆盖消行、续链和连击奖励，[默认权重](https://github.com/MinusKelvin/cold-clear-2/blob/ed8b19327b6bd1410ddd873d8611485bd45d8fae/src/default.json#L35-L42) 开启该选项。 | 保留 [Chain::score 和 Attack::total](../src/rules.rs) 的全消固定 10 行。 |
+| Cold Clear 2 ed8b193 | [Freestyle 评价器](https://github.com/MinusKelvin/cold-clear-2/blob/ed8b19327b6bd1410ddd873d8611485bd45d8fae/src/bot/freestyle.rs#L131-L166) 中 PC 可覆盖消行、续链和连击奖励，[默认权重](https://github.com/MinusKelvin/cold-clear-2/blob/ed8b19327b6bd1410ddd873d8611485bd45d8fae/src/default.json#L35-L42) 开启该选项。 | 保留 [Chain::score 和 Attack::total](../crates/games/jstris/src/rules.rs) 的全消固定 10 行。 |
 | Lemon Tea fb70e73 | [搜索](https://github.com/citrus610/lemon-tea/blob/fb70e735dfcab727d5ff1862ce4e02c3afc57a4a/bot/search.cpp#L395-L474) 保留最大爆发备选，中间四列高度加来袭、减候选爆发达到 20 时可改选。[REN 评分](https://github.com/citrus610/lemon-tea/blob/fb70e735dfcab727d5ff1862ce4e02c3afc57a4a/bot/eval.cpp#L163-L175) 在高度 10、15 加权，[预设](https://github.com/citrus610/lemon-tea/blob/fb70e735dfcab727d5ff1862ce4e02c3afc57a4a/bot/eval.h#L61-L79) 分别加 5、50。 | 本地每手消行都挡涨。先排除已知致死动作，再随堆高及到期行数提高抵消价值，保留零攻单消挡涨机会。 |
 | Nana 3cb49c6 | [动作特征](https://github.com/Nightcrab/nana/blob/3cb49c6cc680f07282382de2862f1aa656d9afa1/cpp/Tetris/bot/Eval.cpp#L254-L269) 按当前规则计算攻击，[评分](https://github.com/Nightcrab/nana/blob/3cb49c6cc680f07282382de2862f1aa656d9afa1/cpp/Tetris/bot/Eval.cpp#L430-L475) 分开计算 B2B 消行、保链、攻击、操作时间和高盘代价。[默认规则和权重](https://github.com/Nightcrab/nana/blob/3cb49c6cc680f07282382de2862f1aa656d9afa1/cpp/Tetris/bot/Config.hpp#L9-L55) 并非本地 Jstris。 | 分开计算抵消和实际送出。固定 PPS 下不把路径长度折算为真实锁定时间。 |
 
 ## 实现
 
-**pc** 保留 Bag 的定式、估值、袋尾推断、束宽和对手压力项。定式没有命中时，[全消搜索](../src/search/pc.rs)只检查总面积整除 10 且目标高度覆盖当前盘面的至多四行区域。每个目标仍限 700 次状态展开。相邻两列若在目标高度内没有任何同行空格，后续方块不能横跨这个边界。消行只会删除共同的整行，无法打通边界。因此边界左侧空格数必须为 4 的倍数。新策略在每层排除不满足这一条件的分支，旧策略保留原搜索顺序与预算。
+**pc** 保留 Bag 的定式、估值、袋尾推断、束宽和对手压力项。定式没有命中时，[全消搜索](../crates/games/jstris/src/search/pc.rs)只检查总面积整除 10 且目标高度覆盖当前盘面的至多四行区域。每个目标仍限 700 次状态展开。相邻两列若在目标高度内没有任何同行空格，后续方块不能横跨这个边界。消行只会删除共同的整行，无法打通边界。因此边界左侧空格数必须为 4 的倍数。新策略在每层排除不满足这一条件的分支，旧策略保留原搜索顺序与预算。
 
-[调度](../src/search.rs)按一次观测最多执行一次专项搜索。多手目标在原生多线程池使用 Rayon join，与束搜索共享线程、等待双方返回。单线程、WASM 和一步收尾走串行。达到软截止时间会停止深入，全消无解、超预算或首手路径无法还原时采用束搜索。并行计数包含备选搜索工作。单线程命中时可提前返回。attack 构建沿用禁用专项 PC 的设置。
+[调度](../crates/games/jstris/src/search.rs)按一次观测最多执行一次专项搜索。多手目标在原生多线程池使用 Rayon join，与束搜索共享线程、等待双方返回。单线程、WASM 和一步收尾走串行。达到软截止时间会停止深入，全消无解、超预算或首手路径无法还原时采用束搜索。并行计数包含备选搜索工作。单线程命中时可提前返回。attack 构建沿用禁用专项 PC 的设置。
 
-若已有连续三手消行，或已有到期垃圾，全消捷径必须每手消行。否则从已知第一包到期的那一手起必须消行。即使先前已经抵消全部垃圾，捷径也保守地维持该要求。这个限制只作用于全消捷径，常规束搜索仍可选其他路线。例子见[两手 O 收尾测试及超时回退](../src/search/tempo.rs)。
+若已有连续三手消行，或已有到期垃圾，全消捷径必须每手消行。否则从已知第一包到期的那一手起必须消行。即使先前已经抵消全部垃圾，捷径也保守地维持该要求。这个限制只作用于全消捷径，常规束搜索仍可选其他路线。例子见[两手 O 收尾测试及超时回退](../crates/games/jstris/src/search/tempo.rs)。
 
 **tempo** 在 pc 上增加以下调整。
 
-- [每层先计算](../src/search/live.rs)当前观测中尚未到期的原始行数 D。设父状态剩余 P 行，则到期量为 max(P−D, 0)。FIFO 保证剩余包是原队列后缀。攻击可以抵消全部 P，没消行时只移除到期量。分支[缓存键](../src/search/graph.rs)包含 min(D, P)。不读取真实洞位。束搜索对已上涨部分沿用风险估值和出生检查，后续层没有重建完整的新地形。
-- [战术评分](../src/search/tempo.rs)在低盘、连击尚短时提高断 B2B 的代价。续连奖励取决于实际净送出和对手压力。最高列加到期量超过 10 后，抵消奖励随危险程度增加，到 16 封顶。已到期的抵消权重高于未到期。评分不改变裁判结算。
+- [每层先计算](../crates/games/jstris/src/search/live.rs)当前观测中尚未到期的原始行数 D。设父状态剩余 P 行，则到期量为 max(P−D, 0)。FIFO 保证剩余包是原队列后缀。攻击可以抵消全部 P，没消行时只移除到期量。分支[缓存键](../crates/games/jstris/src/search/graph.rs)包含 min(D, P)。不读取真实洞位。束搜索对已上涨部分沿用风险估值和出生检查，后续层没有重建完整的新地形。
+- [战术评分](../crates/games/jstris/src/search/tempo.rs)在低盘、连击尚短时提高断 B2B 的代价。续连奖励取决于实际净送出和对手压力。最高列加到期量超过 10 后，抵消奖励随危险程度增加，到 16 封顶。已到期的抵消权重高于未到期。评分不改变裁判结算。
 - 额外参数是实验假设。对手未来攻击、连击中途主动蓄力的收益仍由有限预览和已有估值近似。还没有跨回合的并行 PC 预取或独立线程性能对照。
 
 ## 测量结果
 
 **建议保留 Bag 作为对照，优先用 pc 做后续全消实验。** 暂无依据替换默认策略。
 
-[专项试验](../src/search/tempo.rs)固定左四列各高四格，其余为空，独立取 215000–215127 的七袋流。先模拟一次空 Hold 以初始化暂存和预览，不把这块放进测试地形。关闭开局定式，单线程逐手重新搜索，每手都重放路径并用逐格裁判检查。六手内实际清空棋盘的次数为 Bag 102/128（79.7%），pc 和 tempo 均为 123/128（96.1%）。这一项只反映合成地形的完成率，样本未逐个证明有解。没有把它当成自然开局概率。
+[专项试验](../crates/games/jstris/src/search/tempo.rs)固定左四列各高四格，其余为空，独立取 215000–215127 的七袋流。先模拟一次空 Hold 以初始化暂存和预览，不把这块放进测试地形。关闭开局定式，单线程逐手重新搜索，每手都重放路径并用逐格裁判检查。六手内实际清空棋盘的次数为 Bag 102/128（79.7%），pc 和 tempo 均为 123/128（96.1%）。这一项只反映合成地形的完成率，样本未逐个证明有解。没有把它当成自然开局概率。
 
 首轮调试用 211000 和 211010–211015。5 PPS 时首版 tempo 对 Bag 的 12 局均打满，净送出 5487 对 6050。随后把效率奖励和出招压力计算中的紧急量改为已到期量，按堆高及到期量调整额外抵消奖励，并加入全消分区剪枝。不同种子上的结果不能用来归因于单一改动。
 
 ### 配对对战
 
-共 192 局。每对交换供块和垃圾洞位流，使用 [lab](../src/arena.rs) 的 180 模拟秒上限、当前块加 5 预览、Hold、可推断袋状态和相同的公开观测。双方均用 2 线程、内置权重、常规束宽 24、战术束宽 56、默认深度 6，可确定袋尾时最多 7 层。采用固定工作量模式，双方均无额外墙钟截止。Nova 另有 64 次树迭代，和 Bag 的计算量不同。所有对战均通过回放校验。每组最后一位为 PPS，胜负以左侧为准，得分平局计半，方括号为按种子对重采样的 95% 区间（%）。每侧锁定数相同，其他双值按左右顺序列出。
+共 192 局。每对交换供块和垃圾洞位流，使用 [lab](../crates/games/jstris/src/arena.rs) 的 180 模拟秒上限、当前块加 5 预览、Hold、可推断袋状态和相同的公开观测。双方均用 2 线程、内置权重、常规束宽 24、战术束宽 56、默认深度 6，可确定袋尾时最多 7 层。采用固定工作量模式，双方均无额外墙钟截止。Nova 另有 64 次树迭代，和 Bag 的计算量不同。所有对战均通过回放校验。每组最后一位为 PPS，胜负以左侧为准，得分平局计半，方括号为按种子对重采样的 95% 区间（%）。每侧锁定数相同，其他双值按左右顺序列出。
 
 | 组别 | 胜/负/平 | 配对得分 | 每侧锁定 | 原始攻击 | 净送出 | 抵消 | 全消 | 死亡 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
