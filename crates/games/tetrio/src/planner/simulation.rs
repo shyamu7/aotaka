@@ -3,8 +3,8 @@ use super::{
     Field, Landing, Outcome, Packet, Piece, Position, RevealedHole, Search, Turn, projection,
 };
 use crate::movement::physics::MoveLimits;
-use goshawk_core::supply::Bag;
-use goshawk_engine::preview;
+use aotaka_core::supply::Bag;
+use aotaka_engine::preview;
 
 #[derive(Clone, Copy)]
 pub(super) struct Draw {

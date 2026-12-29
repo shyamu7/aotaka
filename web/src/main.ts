@@ -22,9 +22,12 @@ const submit = el<HTMLButtonElement>('button[type=submit]', form)
 
 function preference(key: string, value?: string) {
   try {
-    const property = 'goshawk.' + key
+    const property = 'aotaka.' + key
     if (value !== undefined) localStorage.setItem(property, value)
-    return localStorage.getItem(property) ?? localStorage.getItem('tetrisbot.' + key) ?? ''
+    return localStorage.getItem(property)
+      ?? localStorage.getItem('goshawk.' + key)
+      ?? localStorage.getItem('tetrisbot.' + key)
+      ?? ''
   } catch {
     el('#saved').textContent = '浏览器存储不可用，当前设置仅在本页有效。'
     return value ?? ''

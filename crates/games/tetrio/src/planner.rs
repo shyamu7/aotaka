@@ -2,7 +2,7 @@
 //! opponent locks until the next observation, and model pending packets only.
 use super::movement::{Field, Landing, physics::Handling};
 use super::{Duel, Outcome, Packet, Piece, parallel_map};
-use goshawk_engine::{
+use aotaka_engine::{
     SearchBudget,
     beam::{self, Step},
     preview,

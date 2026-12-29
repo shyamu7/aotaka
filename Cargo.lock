@@ -138,71 +138,71 @@ dependencies = [
 ]
 
 [[package]]
-name = "goshawk"
+name = "aotaka"
 version = "0.13.0"
 dependencies = [
  "rayon",
  "serde",
  "serde_json",
- "goshawk-core",
- "goshawk-engine",
- "goshawk-jstris",
- "goshawk-tetrio",
- "goshawk-tgm",
+ "aotaka-core",
+ "aotaka-engine",
+ "aotaka-jstris",
+ "aotaka-tetrio",
+ "aotaka-tgm",
 ]
 
 [[package]]
-name = "goshawk-core"
+name = "aotaka-core"
 version = "0.13.0"
 dependencies = [
  "serde",
 ]
 
 [[package]]
-name = "goshawk-engine"
+name = "aotaka-engine"
 version = "0.13.0"
 dependencies = [
- "goshawk-core",
+ "aotaka-core",
 ]
 
 [[package]]
-name = "goshawk-jstris"
-version = "0.13.0"
-dependencies = [
- "rayon",
- "serde_json",
- "goshawk-core",
- "goshawk-engine",
- "goshawk-protocol-tbp",
-]
-
-[[package]]
-name = "goshawk-protocol-tbp"
-version = "0.13.0"
-dependencies = [
- "serde_json",
- "goshawk-core",
-]
-
-[[package]]
-name = "goshawk-tetrio"
+name = "aotaka-jstris"
 version = "0.13.0"
 dependencies = [
  "rayon",
  "serde_json",
- "goshawk-core",
- "goshawk-engine",
- "goshawk-protocol-tbp",
+ "aotaka-core",
+ "aotaka-engine",
+ "aotaka-protocol-tbp",
 ]
 
 [[package]]
-name = "goshawk-tgm"
+name = "aotaka-protocol-tbp"
+version = "0.13.0"
+dependencies = [
+ "serde_json",
+ "aotaka-core",
+]
+
+[[package]]
+name = "aotaka-tetrio"
+version = "0.13.0"
+dependencies = [
+ "rayon",
+ "serde_json",
+ "aotaka-core",
+ "aotaka-engine",
+ "aotaka-protocol-tbp",
+]
+
+[[package]]
+name = "aotaka-tgm"
 version = "0.13.0"
 dependencies = [
  "serde",
  "serde_json",
- "goshawk-core",
- "goshawk-engine",
+ "aotaka-core",
+ "aotaka-engine",
 ]
 
 [[package]]

@@ -1,5 +1,5 @@
 //! One JSON object per match, optionally including the lock trace.
-use goshawk::{
+use aotaka::{
     Spin,
     games::tetrio::{
         battle::{Stop, play},

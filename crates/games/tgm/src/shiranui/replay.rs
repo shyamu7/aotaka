@@ -3,7 +3,7 @@
 //! consulting either planner, including for plans still pending at timeout.
 use super::{Block, Config, Match, Plan, Player, Position, Rules, Style, VsState, pair, validate};
 use crate::{Action, Board, Event, bot::Observation, trace};
-use goshawk_engine::Bot;
+use aotaka_engine::Bot;
 use serde::{Deserialize, Serialize};
 use std::{
     io::{BufRead, Write},

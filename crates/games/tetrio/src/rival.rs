@@ -5,7 +5,7 @@ use super::{
     planner::Search,
 };
 use crate::{Board, Piece};
-use goshawk_protocol_tbp::{self as tbp, Client as Opponent};
+use aotaka_protocol_tbp::{self as tbp, Client as Opponent};
 use serde_json::{Value, json};
 use std::{path::Path, time::Instant};
 

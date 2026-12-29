@@ -1,7 +1,7 @@
 use crate::Piece;
 use std::collections::VecDeque;
 
-pub(crate) use goshawk_core::supply::{Bag, Stream};
+pub(crate) use aotaka_core::supply::{Bag, Stream};
 
 #[derive(Clone)]
 pub(crate) struct Supply {

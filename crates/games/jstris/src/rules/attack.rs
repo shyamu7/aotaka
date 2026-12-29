@@ -1,6 +1,6 @@
 use super::Chain;
 use crate::Spin;
-use goshawk_core::attack::ClearTable;
+use aotaka_core::attack::ClearTable;
 
 /// The same preset is used by search, replay and the match referee.
 pub(super) const JSTRIS: AttackRules = AttackRules {

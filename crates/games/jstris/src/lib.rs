@@ -12,8 +12,8 @@ mod search;
 mod supply;
 pub mod tbp;
 
-pub use goshawk_core::{Board, Piece, Spin};
-pub use goshawk_engine as engine;
+pub use aotaka_core::{Board, Piece, Spin};
+pub use aotaka_engine as engine;
 
 pub use search::Config as SearchConfig;
 

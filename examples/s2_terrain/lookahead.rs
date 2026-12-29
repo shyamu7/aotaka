@@ -1,7 +1,7 @@
 //! Audit a two-placement setup. Labels from later records are read by the
 //! observer only. The search gets the earlier board, queue and clock.
 use super::{field, observed, piece};
-use goshawk::{
+use aotaka::{
     Piece, Spin,
     games::tetrio::{
         Duel,

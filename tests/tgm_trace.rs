@@ -1,6 +1,6 @@
 #![cfg(not(target_arch = "wasm32"))]
 
-use goshawk::{
+use aotaka::{
     Board, Piece,
     tgm::{
         Config, Mode, Phase, Position, Style, Supply,
@@ -42,7 +42,7 @@ fn edited(bytes: &[u8], line: usize, edit: impl FnOnce(&mut Value)) -> String {
 
 #[test]
 fn inspect_preserves_a_fragmented_header_and_payload() {
-    use goshawk::tgm::trace::inspect;
+    use aotaka::tgm::trace::inspect;
     use std::io::{BufReader, Read};
     let bytes = b"{ \"seed\": 42, \"version\": \"tgm-versus-v1\" }\n{}\n";
     let (version, mut input) = inspect(BufReader::with_capacity(1, &bytes[..])).unwrap();
@@ -304,7 +304,7 @@ fn pending_minos_freeze_at_the_end_of_the_last_entrance_delay() {
     s.entry = 12;
     s.frames = 30000;
     s.board.0[0] = 1;
-    s.ae.pending.push(goshawk::tgm::Batch {
+    s.ae.pending.push(aotaka::tgm::Batch {
         at: 30001,
         cells: [0, 255, 255, 255],
     });

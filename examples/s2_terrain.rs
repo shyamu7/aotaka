@@ -5,7 +5,7 @@
 //! With --plans PPS, compare local searches from the previous placement.
 #[path = "s2_terrain/lookahead.rs"]
 mod lookahead;
-use goshawk::{
+use aotaka::{
     Board, Piece, Spin,
     games::tetrio::{
         Duel, Lock, Rotation,

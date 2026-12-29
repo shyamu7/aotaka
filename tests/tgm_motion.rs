@@ -1,6 +1,6 @@
 #![cfg(not(target_arch = "wasm32"))]
 
-use goshawk::{
+use aotaka::{
     Board, Piece,
     tgm::{Input, Motion, Path, Physics, Style},
 };
@@ -27,7 +27,7 @@ fn shirase_spawns_at_20g_and_locks_only_at_the_end_of_the_path() {
     }
 }
 
-use goshawk::tgm::{Charge, Drop, Entry};
+use aotaka::tgm::{Charge, Drop, Entry};
 
 fn key(x: i8, turn: i8, drop: Drop) -> Input {
     Input { x, turn, drop }
@@ -222,7 +222,7 @@ fn world_caps_rotations_while_classic_uses_step_reset() {
 
 #[test]
 fn ae_i_starts_one_row_below_the_top_of_the_two_row_spawn_area() {
-    use goshawk::tgm::{Mode, Position};
+    use aotaka::tgm::{Mode, Position};
     for (mode, y) in [(Mode::AeMaster, 19), (Mode::Shiranui, 20)] {
         for style in [Style::Srs, Style::Ars] {
             let mut s = Position::new(mode, style, 0);
@@ -247,7 +247,7 @@ fn ae_i_starts_one_row_below_the_top_of_the_two_row_spawn_area() {
 
 #[test]
 fn ae_resets_stop_at_the_section_limit_then_require_a_step_down() {
-    use goshawk::tgm::{Mode, Position};
+    use aotaka::tgm::{Mode, Position};
     let empty = Board::default();
     for (level, resets) in [(899, 16), (900, 8), (1199, 8), (1200, 0)] {
         let rules = Position::new(Mode::AeMaster, Style::Srs, level).physics();
@@ -268,7 +268,7 @@ fn ae_resets_stop_at_the_section_limit_then_require_a_step_down() {
 
 #[test]
 fn legacy_repeats_buy_lock_time_and_diagonal_up_preserves_charge_without_moving() {
-    use goshawk::tgm::{Mode, Position};
+    use aotaka::tgm::{Mode, Position};
     let empty = Board::default();
     let mut s = Position::new(Mode::AeMaster, Style::Srs, 0);
     s.entry = 15;

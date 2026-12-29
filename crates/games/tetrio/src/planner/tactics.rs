@@ -80,7 +80,7 @@ pub(super) fn prune(nodes: &mut Vec<Child<'_>>, width: usize, left: usize, prote
 // Value usable I wells and T roofs near the surface, only with a visible
 // matching piece. These are frontier hints; timed_moves decides reachability.
 pub(super) fn potential(board: Board, hold: Option<Piece>, q: &[Piece], pending: u64) -> i64 {
-    let h = goshawk_engine::features::heights(&board).map(|v| v as u32);
+    let h = aotaka_engine::features::heights(&board).map(|v| v as u32);
     let top = *h.iter().max().unwrap();
     if top + pending.min(20) as u32 >= 15 {
         return 0;
@@ -89,7 +89,7 @@ pub(super) fn potential(board: Board, hold: Option<Piece>, q: &[Piece], pending:
     let mut best = 0;
     if visible(Piece::I) {
         for (x, &y) in h.iter().enumerate() {
-            let depth = goshawk_engine::features::well_depth(&board, x, y);
+            let depth = aotaka_engine::features::well_depth(&board, x, y);
             best = best.max([0, 0, 24, 58, 120][depth.min(4) as usize]);
         }
     }

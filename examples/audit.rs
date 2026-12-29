@@ -1,4 +1,4 @@
-use goshawk::{Weights, arena};
+use aotaka::{Weights, arena};
 use std::{env, fs};
 
 fn main() -> Result<(), String> {

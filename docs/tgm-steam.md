@@ -8,7 +8,7 @@
 
 ```sh
 cargo build --release --locked
-bot=target/release/goshawk
+bot=target/release/aotaka
 "$bot" tgm --help
 "$bot" tgm run shirase --style ars --adaptive --seed 42 --trace target/ti-42.jsonl
 "$bot" tgm verify target/ti-42.jsonl
@@ -38,9 +38,9 @@ Ti 默认 CLASSIC，本篇默认 STANDARD。`--legacy`、`--diagonals`、`--no-h
 
 ```sh
 printf '%s\n' '{"position":{"level":99,"board":[15,15,15,15,15,0,15,15,15,15]},"visible":[{"piece":"O"},{"piece":"I"}]}' \
-  | target/release/goshawk tgm suggest shirase --style ars
+  | target/release/aotaka tgm suggest shirase --style ars
 printf '%s\n' '{"position":{"level":99,"board":[15,15,15,15,15,0,15,15,15,15]},"visible":[{"piece":"O"},{"piece":"I"}],"action":{"hold":true,"path":{"entry":{"x":0,"irs":0},"inputs":[{"x":0,"turn":1,"drop":"Down"}]}}}' \
-  | target/release/goshawk tgm judge shirase --style ars --frames
+  | target/release/aotaka tgm judge shirase --style ars --frames
 ```
 
 `suggest` 输出 `action`、预期 `event` 和搜索统计。`judge` 接受原输入加 `action`，输出新的 `position` 和实际 `event`，此例消四行、清空盘面，下个来块等级为 106。两个命令也接受 `ti-master`、`ae-master` 和 `shiranui`。`suggest` 返回 null 表示阶段结束、入场之前就到期或候选生成器找不到合法锁定。非法数据会以非零状态退出并在 stderr 说明原因。
@@ -56,7 +56,7 @@ printf '%s\n' '{"position":{"level":99,"board":[15,15,15,15,15,0,15,15,15,15]},"
 先用 `suggest` 在入场等待期的原局面上选出 `action`。保存这两项，再补上实际观察到的 `observed_spawn`，运行以下命令。示例中原块 O 已换成 I，观测的是预旋和出生重力之后、第一帧活动输入之前的姿态。
 
 ```sh
-target/release/goshawk tgm confirm shirase < examples/tgm-spawn.json
+target/release/aotaka tgm confirm shirase < examples/tgm-spawn.json
 ```
 
 默认的 `confirm` 使用逐格判定重放同一条路径。它比较连续帧号、块型、明确标注的朝向和无序四格坐标。`Match` 才会带回 `inputs`，不再次执行等待、预旋和换块。先旋转后 Hold 时比较替换块的第一帧。过时为 `Expired`，姿态有差异为 `Mismatch`，没有观测或漏记朝向为 `Unknown`。这三种情况都返回 `inputs=null`。`expected` 提供用于核对的姿态。匹配只证明这一帧符合预期，未验证蓄力等看不见的状态。有完整按键历史时，使用 [`--controls` 和 `recover`](#逐帧按键与操作校准) 重建活动块并只取下一帧。
@@ -296,7 +296,7 @@ done
 
 ### Windows 复验
 
-在 Windows x64 上可以用原生 Rust 工具链构建。命令行示例中的 `target/release/goshawk` 改为 `.\target\release\goshawk.exe`。单独解压的便携包中使用 `.\goshawk.exe`，Python 工具加上 `--engine .\goshawk.exe`。程序自行写入回放，避免用旧版 PowerShell 重定向 JSONL 时改变编码。
+在 Windows x64 上可以用原生 Rust 工具链构建。命令行示例中的 `target/release/aotaka` 改为 `.\target\release\aotaka.exe`。单独解压的便携包中使用 `.\aotaka.exe`，Python 工具加上 `--engine .\aotaka.exe`。程序自行写入回放，避免用旧版 PowerShell 重定向 JSONL 时改变编码。
 
 本轮用 [Rust x86_64-pc-windows-gnullvm](https://doc.rust-lang.org/rustc/platform-support/windows-gnullvm.html) 与 [LLVM-MinGW UCRT 20261215](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261215) 在 macOS 交叉构建，在隔离的 [Wine 11](https://github.com/Gcenx/macOS_Wine_builds/releases/tag/11.0_1) 中运行。两套程序对 28 条有输入的合成判例给出相同的逐帧结果，另有 3 条输入未知。四个模式的两种操作类型均做了短局交叉复验。种子 42 的 SHIRASE CLASSIC、Ti MASTER WORLD 考试、本篇 MASTER 两种操作和 SHIRANUI STANDARD 还跑了完整流程，五份回放均由两套程序复验。此结果未覆盖 Windows 原生调度、实际 Steam 版本或控制器。
 
@@ -336,9 +336,9 @@ done
 两局在同一基础档却获得不同称号。第一局已封顶，第二局达到无加成的冰格数量，故都不能独立验证每少一格升一档。[日文玩家记录](https://wikiwiki.jp/tgm-series/TGM4/MASTER)中的称号门槛与发块顺序也有待确认的说法。这里采用英文社区的分档和返场换序假设。[Steam 开发者讨论](https://steamcommunity.com/app/3328480/discussions/0/603038271247912624/#c807952395547989956)没有给出可核验的完整公式。后续优先寻找同版本中少于 30 格、加成后仍未封顶的录像，尤其是 1750–1799 级、22 和 23 格的对照。
 
 ```sh
-target/release/goshawk tgm rounds --rewind-level 1798 --finish-ice 18
-target/release/goshawk tgm rounds --rewind-level 1796 --finish-ice 54
-target/release/goshawk tgm rounds --rewind-level 1798
+target/release/aotaka tgm rounds --rewind-level 1798 --finish-ice 18
+target/release/aotaka tgm rounds --rewind-level 1796 --finish-ice 54
+target/release/aotaka tgm rounds --rewind-level 1798
 ```
 
 第一条输出中的 `base` 是 Rounds-Six，`ice_bonus` 是 12，`applied_bonus` 是封顶实际需要的 8 档，`estimated` 是 King of Rounds。第二条用可见冰格下界即可确定无奖励。第三条没有冰格观测，保留基础档，冻结格、奖励和最终估算均返回 null。输入等级限 0–2599，格数限 0–220。
@@ -390,7 +390,7 @@ python3 -B scripts/tgm_verify.py "$dest/fresh" "$dest/budget-8000" "$dest/budget
 `--controls` 让首步和后续各层都在按键限制内选路。手工局面也可设置 `position.controls`。不带该字段且不带开关的旧记录继续使用原判定。回放仍用原来的行格式，启用按键限制的记录需使用支持该字段的引擎。没有键盘驱动、窗口捕获或客户端连接。实机测试前仍需确认版本、操作设置和授权。
 
 ```sh
-bot=target/release/goshawk
+bot=target/release/aotaka
 "$bot" tgm suggest shirase --controls --lead 2 --single-turn <<'JSON'
 {"visible":[{"piece":"O"},{"piece":"I"}],"position":{"style":"Ars","level":300,"entry":6}}
 JSON
@@ -503,7 +503,7 @@ python3 -B scripts/tgm_bench.py ae-master --controls --adaptive --nodes 4096 \
   --style both --policy target --jobs 2 --start 73000 --count 16 --trace --out "$d/ae"
 python3 -B scripts/tgm_verify.py "$d/ae" --input-lag-us 8000
 python3 -B scripts/tgm_probe.py "$d/ae/"*-target-*.jsonl
-cargo test --offline --locked --release -p goshawk-tgm --lib sampled_routes -- --ignored --nocapture
+cargo test --offline --locked --release -p aotaka-tgm --lib sampled_routes -- --ignored --nocapture
 ```
 
 换为 `shirase` 或 `ti-master --state examples/tgm-ti-exam.json` 并使用新目录即可复验另外两个模式。时限组另传 `--lead 1` 或 `--lead 2` 及 `--budget-us 8000` 或 `--budget-us 12000`，按上表调整种子。每次新搜索受机器负载影响。复查已录动作和原始耗时用 `tgm_verify.py`，复测当前机器上按键核对的往返时间用 `tgm_probe.py`。

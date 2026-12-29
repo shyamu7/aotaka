@@ -1,5 +1,5 @@
 //! Native offline tools only. Keep the legacy TBP command and streams untouched.
-use goshawk::tgm::{
+use aotaka::tgm::{
     Action, Block, ButtonFrame, Config, Controls, Medals, Mode, Policy, Position, RoundsEstimate,
     Style, shiranui, suggest, trace,
 };
@@ -12,7 +12,7 @@ use std::{
     time::Instant,
 };
 
-const HELP: &str = "goshawk tgm · 离线决策实验
+const HELP: &str = "aotaka tgm · 离线决策实验
   run     <shirase|ti-master|ae-master> [--seed N] [--limit N] [--trace 新文件] [--samples]
   verify  <回放.jsonl|->   也可从标准输入读取
   versus-frames <回放.jsonl>   核验 SHIRANUI 并导出每个时刻的双人盘面和落块
@@ -187,7 +187,7 @@ struct Observation {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ObservedBlock {
-    piece: goshawk::Piece,
+    piece: aotaka::Piece,
     turn: Option<u8>,
 }
 
@@ -260,7 +260,7 @@ fn confirm(s: Position, data: Observation) -> Result<Value, String> {
 }
 
 impl ObservedSpawn {
-    fn matches(mut self, expected: Option<&goshawk::tgm::Frame>) -> bool {
+    fn matches(mut self, expected: Option<&aotaka::tgm::Frame>) -> bool {
         self.cells.sort_unstable();
         expected.is_some_and(|pose| {
             self.frame == pose.frame
@@ -311,8 +311,8 @@ fn position(
         s.controls = Some(c);
     }
     s.level = opts.get("--level", s.level)?;
-    if mode == Mode::Shirase && s.level == 1300 && s.phase == goshawk::tgm::Phase::Playing {
-        s.phase = goshawk::tgm::Phase::Big;
+    if mode == Mode::Shirase && s.level == 1300 && s.phase == aotaka::tgm::Phase::Playing {
+        s.phase = aotaka::tgm::Phase::Big;
     }
     if !ti {
         s.no_hold |= opts.flag("--no-hold");
@@ -479,7 +479,7 @@ fn query(
     frames: bool,
 ) -> Result<Value, String> {
     if cmd == "recover" {
-        use goshawk::tgm::{Frame, Recovery, recover};
+        use aotaka::tgm::{Frame, Recovery, recover};
         if s.controls.is_none() || data.action.is_some() || data.observed_spawn.is_some() {
             return Err("recover 需要 --controls、实际按键和当前姿态，不接受旧动作".into());
         }

@@ -6,7 +6,7 @@
 
 | 场景 | 命令 | 验证内容 |
 |---|---|---|
-| 单个游戏 | `cargo test --release --locked --offline -p goshawk-jstris` | 可替换为 `goshawk-tetrio` 或 `goshawk-tgm`。跨模块行为另选下方的集成测试 |
+| 单个游戏 | `cargo test --release --locked --offline -p aotaka-jstris` | 可替换为 `aotaka-tetrio` 或 `aotaka-tgm`。跨模块行为另选下方的集成测试 |
 | 单条使用路径 | `cargo test --release --locked --offline --test local` | 也可选择 `s2_replay`、`tgm_trace` 等 [集成测试](../tests/) |
 | 日常检查 | `./dev check` | 格式、Clippy、workspace 非忽略测试、Python、网页测试及构建、观战页和标准 Worker |
 | 整合完成 | `./dev verify` | 包含日常检查，另验原生 TBP 子进程、attack 引擎和 Worker、[固定历史与轨迹](regression/README.md)。无需预先再跑 check |

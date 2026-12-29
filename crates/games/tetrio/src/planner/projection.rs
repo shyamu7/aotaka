@@ -1,8 +1,8 @@
 //! Unknown holes are forecasts. Use only packet identity and already revealed
 //! cells. Each candidate sees the same scenarios regardless of worker count.
 use super::{Field, Packet, Search, rise};
-use goshawk_core::supply::Stream;
-use goshawk_engine::features::{Surface, heights};
+use aotaka_core::supply::Stream;
+use aotaka_engine::features::{Surface, heights};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Projection {

@@ -51,7 +51,7 @@
 
 单独用本机 Cold Clear TBP（自报 2020-05-05）过接口，双方不收对手盘面和垃圾表。2 PPS、双线程、40 ms 软截止，种子 229001 在并发跑其他测试时有 63/159 手超时，另取 229002 单跑仍有 8/143 手超时。两局都正常结束，不用于胜率推断。时限严格时要另测最坏耗时。
 
-访客脚本默认选择「动态攻防」。[观战适配器](../browser/observe.js)在 Jstris v1.40.1 的双 Bot 访客房间只扩展 Goshawk 的 suggest。按本席 cutoffTs 和 gDelay 区分已到和延迟垃圾，显示两者总量。按对方可见 20 行、当前块、五个预览、Hold、连击和 B2B 构造盘面，隐藏区留空。两项输入独立降级，缺失时显示不可用。三手预测为引擎估算，不是已收到的攻击。
+访客脚本默认选择「动态攻防」。[观战适配器](../browser/observe.js)在 Jstris v1.40.1 的双 Bot 访客房间只扩展 Aotaka 的 suggest。按本席 cutoffTs 和 gDelay 区分已到和延迟垃圾，显示两者总量。按对方可见 20 行、当前块、五个预览、Hold、连击和 B2B 构造盘面，隐藏区留空。两项输入独立降级，缺失时显示不可用。三手预测为引擎估算，不是已收到的攻击。
 
 原页实测为 2 PPS 访客对 Cold Clear，旧 Worker 加载新观战适配器后观察到来袭 4 行和非零预测。仅验证传输及出招，未评估胜率。站点变更后需重新核对玩家对象、计时和行序。
 
@@ -67,7 +67,7 @@ node browser/test-worker.cjs
 python3 -B scripts/bench.py --style tactics --lab-against pc --threads 1 --pps 2 --start 230200 --pairs 12 --out target/recheck-2
 python3 -B scripts/bench.py --style tactics --lab-against pc --threads 1 --pps 5 --start 230500 --pairs 12 --out target/recheck-5
 python3 -B scripts/diagnose.py target/validation/pc-bag-2 target/validation/pc-bag-5 --width 56 --out target/recheck-defense.jsonl
-python3 -B scripts/latency.py --engine target/release/goshawk --style tactics --meter --seven-bag --threads 1 --threads 2 --count 1000 target/validation/tempo-bag-2/21200[0-3]-*.tmr target/validation/tempo-bag-5/21300[0-3]-*.tmr
+python3 -B scripts/latency.py --engine target/release/aotaka --style tactics --meter --seven-bag --threads 1 --threads 2 --count 1000 target/validation/tempo-bag-2/21200[0-3]-*.tmr target/validation/tempo-bag-5/21300[0-3]-*.tmr
 ```
 
 上游对照沿用[已核对版本](jstris-tempo.md)。[Lemon Tea](https://github.com/citrus610/lemon-tea/blob/fb70e735dfcab727d5ff1862ce4e02c3afc57a4a/bot/search.cpp#L395-L474)独立保留爆发候选，[MisaMino](https://github.com/jezevec10/MisaMinoBot/blob/254d55534d87c22d878acb8898f5c7c7b87ac378/tetris_ai/tetris_ai.cpp#L1041-L1072)比较连击峰值和剩余连击，[Cold Clear 2](https://github.com/MinusKelvin/cold-clear-2/blob/ed8b19327b6bd1410ddd873d8611485bd45d8fae/src/bot/freestyle.rs#L149-L181)估计可用 T。这些机制用于选取实验方向，没有移植它们的规则或胜率。

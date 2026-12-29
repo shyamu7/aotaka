@@ -1,4 +1,4 @@
-use goshawk::{
+use aotaka::{
     Board, Piece, Spin,
     games::tetrio::{
         movement::{
@@ -246,7 +246,7 @@ fn overrun_l_dig_keeps_its_lock_time_at_the_root_and_on_the_next_ply() {
 #[test]
 fn a_visible_z_can_recover_the_o_cover_before_a_t_double() {
     use Piece::*;
-    use goshawk::games::tetrio::Lock;
+    use aotaka::games::tetrio::Lock;
     // Replay 495 / 1, just before #103. Recreate the public counters only.
     let mut p = Position {
         frame: 1563,
@@ -469,7 +469,7 @@ fn a_midair_wait_allows_three_different_rotation_continuations() {
             last_clear: true,
             ..Default::default()
         };
-        let prev = goshawk::games::tetrio::Lock {
+        let prev = aotaka::games::tetrio::Lock {
             lines: 1,
             ..Default::default()
         };

@@ -1,5 +1,5 @@
 //! Machine-readable offline experiments. One JSON result per verified replay.
-use goshawk::arena;
+use aotaka::arena;
 use std::io::Write;
 use std::{env, fs};
 fn main() -> Result<(), String> {

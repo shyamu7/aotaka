@@ -1,5 +1,5 @@
 use Piece::*;
-use goshawk::{
+use aotaka::{
     Board, Piece, Spin,
     games::tetrio::{
         Lock,

@@ -1,6 +1,6 @@
 # 联赛 S2 离线裁判 · 第一阶段
 
-[专项测试](../tests/tetrio_s2.rs)通过 `goshawk::games::tetrio` 调用[裁判](../crates/games/tetrio/src/lib.rs)。在项目根目录运行 `cargo test --offline --locked --test tetrio_s2`。裁判依赖现有的 `Piece`、`Spin` 和 Rust 标准库，移动模块另用 `Board`。
+[专项测试](../tests/tetrio_s2.rs)通过 `aotaka::games::tetrio` 调用[裁判](../crates/games/tetrio/src/lib.rs)。在项目根目录运行 `cargo test --offline --locked --test tetrio_s2`。裁判依赖现有的 `Piece`、`Spin` 和 Rust 标准库，移动模块另用 `Board`。
 
 ## 调用约定
 

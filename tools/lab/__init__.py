@@ -13,7 +13,7 @@ from .frames import decode
 from .reports import reports
 from .profiles import FILES, NAMES, PROFILES, ROOT, VERIFY, command, describe, validate
 
-ENGINE = ROOT / "target/release/goshawk"
+ENGINE = ROOT / "target/release/aotaka"
 RUNS = ROOT / "artifacts/runs"
 ID = re.compile(r"[0-9a-f]{24}")
 

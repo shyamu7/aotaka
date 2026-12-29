@@ -13,12 +13,12 @@ publish = false
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 rayon = "1.12"
-goshawk-core = { path = "crates/core" }
-goshawk-engine = { path = "crates/engine" }
-goshawk-protocol-tbp = { path = "crates/protocol-tbp" }
+aotaka-core = { path = "crates/core" }
+aotaka-engine = { path = "crates/engine" }
+aotaka-protocol-tbp = { path = "crates/protocol-tbp" }
 
 [package]
-name = "goshawk"
+name = "aotaka"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -26,19 +26,19 @@ license.workspace = true
 publish.workspace = true
 
 [features]
-attack = ["goshawk-jstris/attack"]
+attack = ["aotaka-jstris/attack"]
 
 [dependencies]
 serde_json.workspace = true
-goshawk-core.workspace = true
-goshawk-engine.workspace = true
-goshawk-jstris = { path = "crates/games/jstris" }
-goshawk-tetrio = { path = "crates/games/tetrio" }
+aotaka-core.workspace = true
+aotaka-engine.workspace = true
+aotaka-jstris = { path = "crates/games/jstris" }
+aotaka-tetrio = { path = "crates/games/tetrio" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rayon.workspace = true
 serde.workspace = true
-goshawk-tgm = { path = "crates/games/tgm" }
+aotaka-tgm = { path = "crates/games/tgm" }
 
 [[bench]]
 name = "s2-movement"

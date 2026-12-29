@@ -1,4 +1,4 @@
-use goshawk::{
+use aotaka::{
     Board, Piece,
     games::{
         jstris,
@@ -48,7 +48,7 @@ fn shared_board_keeps_rule_specific_moves() {
 #[test]
 fn s2_cli_runs_all_policies_and_rejects_incompatible_options() {
     let run = |args: &[&str]| {
-        Command::new(env!("CARGO_BIN_EXE_goshawk"))
+        Command::new(env!("CARGO_BIN_EXE_aotaka"))
             .args(args)
             .output()
             .unwrap()

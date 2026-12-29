@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 MODES = {"shirase": "Shirase", "ti-master": "TiMaster", "ae-master": "AeMaster", "shiranui": "Shiranui"}
-DEFAULT_ENGINE = Path("target/release") / ("goshawk.exe" if sys.platform == "win32" else "goshawk")
+DEFAULT_ENGINE = Path("target/release") / ("aotaka.exe" if sys.platform == "win32" else "aotaka")
 
 
 def milestones(game):

@@ -38,7 +38,7 @@ target/release/examples/forecast target/tactics/final-5/23050[0-3]-*.tmr
 cargo test --offline --locked --release six_lock_pc_drill -- --ignored --nocapture
 python3 -B scripts/diagnose.py target/validation/pc-bag-2 target/validation/pc-bag-5 --width 56 --out target/coach-check.jsonl
 python3 -B scripts/fit_nnue.py --horizon 16 target/validation/pc-bag-2 target/validation/tempo-bag-5 target/validation/tempo-nova-2 target/validation/bag-nova-2 target/tactics/final-2 --out target/coach-check.json
-python3 -B scripts/latency.py --engine target/release/goshawk --style coach --count 500 --seven-bag --meter --enemy target/validation/tempo-bag-2/21200[4-7]-*.tmr
+python3 -B scripts/latency.py --engine target/release/aotaka --style coach --count 500 --seven-bag --meter --enemy target/validation/tempo-bag-2/21200[4-7]-*.tmr
 python3 -B browser/build.py
 node browser/test-worker.cjs
 python3 -B scripts/evolve.py --help

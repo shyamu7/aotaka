@@ -4,8 +4,8 @@
 
 ```sh
 cargo build --release --locked
-target/release/goshawk --threads 2 --pps 2 lab pc bag 42
-target/release/goshawk --threads 2 --pps 5 lab tempo bag 42
+target/release/aotaka --threads 2 --pps 2 lab pc bag 42
+target/release/aotaka --threads 2 --pps 5 lab tempo bag 42
 python3 -B browser/build.py
 node browser/test-worker.cjs
 ```
@@ -98,7 +98,7 @@ for seat in 1 2; do
   python3 -B scripts/pressure.py --seat "$seat" target/recheck/tempo-bag-5
 done
 for s in bag pc tempo; do
-  python3 -B scripts/latency.py --engine target/release/goshawk --style "$s" --seven-bag --meter --threads 1 --threads 2 --count 1000 target/recheck/tempo-bag-2/21200[0-3]-*.tmr target/recheck/tempo-bag-5/21300[0-3]-*.tmr
+  python3 -B scripts/latency.py --engine target/release/aotaka --style "$s" --seven-bag --meter --threads 1 --threads 2 --count 1000 target/recheck/tempo-bag-2/21200[0-3]-*.tmr target/recheck/tempo-bag-5/21300[0-3]-*.tmr
 done
 ```
 

@@ -472,7 +472,7 @@ def run_one(out, opts, game):
     if swap:
         names.reverse()
         rates.reverse()
-    engine = str((out / "goshawk").resolve())
+    engine = str((out / "aotaka").resolve())
     cmd = [
         engine,
         "--pps",
@@ -620,7 +620,7 @@ def run(opts):
     if any(out.iterdir()):
         raise ValueError("output directory must be new or empty")
     selected = seeds(opts.group, opts.pairs)
-    shutil.copy2(opts.engine, out / "goshawk")
+    shutil.copy2(opts.engine, out / "aotaka")
     root = Path(opts.engine).parent / "source"
     if not (root / "src").is_dir():
         root = Path(".")
@@ -642,7 +642,7 @@ def run(opts):
         "system": platform.platform(),
         "python": platform.python_version(),
         "seeds": selected,
-        "engine_sha256": digest(out / "goshawk"),
+        "engine_sha256": digest(out / "aotaka"),
         "runner_sha256": digest(Path(__file__)),
         "sources": {str(p.relative_to(root)): digest(p) for p in sources},
     }
@@ -786,7 +786,7 @@ def main():
     bench.add_argument("left")
     bench.add_argument("right")
     bench.add_argument("--out", required=True)
-    bench.add_argument("--engine", default="target/release/goshawk")
+    bench.add_argument("--engine", default="target/release/aotaka")
     bench.add_argument("--rival", help="trusted local S2 TBP executable for one tbp seat")
     bench.add_argument(
         "--rival-root", help="pass --root to the reference and track profile.json and weights.json"

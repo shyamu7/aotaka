@@ -11,7 +11,7 @@ import threading
 from urllib.parse import parse_qsl
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGINE = ROOT / "target/release/goshawk"
+ENGINE = ROOT / "target/release/aotaka"
 FORM = ROOT / "browser/s2-lab.html"
 FIELDS = {"left", "right", "pps1", "pps2", "seed", "frames", "phase"}
 STYLE = re.compile(

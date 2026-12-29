@@ -19,7 +19,7 @@ def summarize(rows):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--engine", type=Path, default=Path("target/release/goshawk"))
+    parser.add_argument("--engine", type=Path, default=Path("target/release/aotaka"))
     parser.add_argument("--weights", type=Path)
     parser.add_argument("--style", help="use a named lab planner instead of the default search")
     parser.add_argument("--start", type=int, default=70000)

@@ -5,7 +5,7 @@
 use super::{
     Action, Block, Config, Event, Mode, Phase, Position, Supply, ae::ENCORE, bot::Observation,
 };
-use goshawk_engine::Bot;
+use aotaka_engine::Bot;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     collections::VecDeque,

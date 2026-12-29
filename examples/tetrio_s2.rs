@@ -1,5 +1,5 @@
 //! Compatibility entry point for the offline S2 policy comparison.
-use goshawk::games::tetrio::solo;
+use aotaka::games::tetrio::solo;
 
 fn main() -> std::io::Result<()> {
     let mut args = std::env::args().skip(1);

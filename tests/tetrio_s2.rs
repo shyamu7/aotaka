@@ -1,4 +1,4 @@
-use goshawk::{
+use aotaka::{
     Board, Piece, Spin,
     games::tetrio::{self, *},
 };

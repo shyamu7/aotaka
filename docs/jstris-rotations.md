@@ -9,8 +9,8 @@
 在任务树根目录执行，输出文件须用新文件名。种子是回放头中的实际种子。`626503-1` 表示脚本用起始种子 626503 交换供给后的第二场。
 
 ```sh
-cargo build --release --locked --bin goshawk --example jstris --example watch
-target/release/goshawk --threads 1 --pps 5 lab spin-180 spin 15111065706837008964 target/flip-base.tmr
+cargo build --release --locked --bin aotaka --example jstris --example watch
+target/release/aotaka --threads 1 --pps 5 lab spin-180 spin 15111065706837008964 target/flip-base.tmr
 target/release/examples/jstris change spin-180 spin 362 PLH target/flip-base.tmr target/flip-without.tmr
 python3 -B browser/watch.py --replay target/flip-without.tmr --compare target/flip-base.tmr --export target/flip-demo.html
 ```
@@ -73,7 +73,7 @@ python3 -B scripts/jstris_digs.py --watch target/release/examples/watch target/f
 从只用左右旋的原局反向查漏时，运行以下命令。`flip` 为新消行中按当手原始攻击、消行数降序，再按输入长度、字典序升序选出的一个。`flip-2` 等为同一局面的其他可选手，不重复计样本。`spin-180` 给出放开后自然选择的结果。若只改路径且前缀、占格与判定相同，归为同一决定。
 
 ```sh
-target/release/goshawk --threads 1 --pps 5 lab spin spin 610500 target/quarter-base.tmr
+target/release/aotaka --threads 1 --pps 5 lab spin spin 610500 target/quarter-base.tmr
 target/release/examples/jstris fork spin spin flips 10 2 auto target/quarter-base.tmr > target/quarter-flips.jsonl
 python3 -B scripts/jstris_review.py rank target/quarter-flips.jsonl
 ```
@@ -81,7 +81,7 @@ python3 -B scripts/jstris_review.py rank target/quarter-flips.jsonl
 也可输入原本已能使用半转的录像。此时 `original` 是 spin-180 原选，`spin` 是仅当手改用双向 90°，`flip` 和 `flip-2` 等是按上述次序列出的新消行。所有分支从第二手恢复到原来的策略。目标可以是一次原来有能力却放弃的挖掘或续连。策略权限必须与回放头一致，原局动作和未改动的对手招式也要复算一致。
 
 ```sh
-target/release/goshawk --threads 1 --pps 5 lab spin-180 tactics 627500 target/flip-missed.tmr
+target/release/aotaka --threads 1 --pps 5 lab spin-180 tactics 627500 target/flip-missed.tmr
 target/release/examples/jstris fork spin-180 tactics flips 10 4 360 target/flip-missed.tmr > target/flip-missed.jsonl
 python3 -B scripts/jstris_review.py rank target/flip-missed.jsonl
 ```
@@ -91,7 +91,7 @@ python3 -B scripts/jstris_review.py rank target/flip-missed.jsonl
 用相同回放只改变观察者认识的旋转规则。对局验证始终按原来两席的权限和录制动作执行。两次输出分开统计，防止把同一手计入两次。
 
 ```sh
-target/release/goshawk --threads 1 --pps 3.25 lab spin-180 tactics 627340 target/flip-scout.tmr
+target/release/aotaka --threads 1 --pps 3.25 lab spin-180 tactics 627340 target/flip-scout.tmr
 target/release/examples/jstris alert-90 target/flip-scout.tmr > target/flip-scout-90.jsonl
 target/release/examples/jstris alert target/flip-scout.tmr > target/flip-scout-180.jsonl
 python3 -B scripts/jstris_review.py alerts target/flip-scout-90.jsonl
@@ -140,8 +140,8 @@ D/probes、D/used、D/diverged 的 270、90、63 处已用更严格的同刻对�
 ### 自动决定是否放弃一次续连
 
 ```sh
-target/release/goshawk --threads 1 --pps 2 lab spin-180 spin 15111065706837009177 target/cover-base.tmr
-target/release/goshawk --threads 1 --pps 2 lab spin-180-cover spin 15111065706837009177 target/cover-check.tmr
+target/release/aotaka --threads 1 --pps 2 lab spin-180 spin 15111065706837009177 target/cover-base.tmr
+target/release/aotaka --threads 1 --pps 2 lab spin-180-cover spin 15111065706837009177 target/cover-check.tmr
 python3 -B browser/watch.py --replay target/cover-base.tmr --compare target/cover-check.tmr --export target/cover-demo.html
 ```
 

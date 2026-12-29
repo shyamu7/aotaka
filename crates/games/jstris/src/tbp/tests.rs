@@ -1,6 +1,6 @@
 use super::*;
 use Piece::*;
-use goshawk_protocol_tbp::ORIENTATIONS;
+use aotaka_protocol_tbp::ORIENTATIONS;
 
 fn start() -> Value {
     let rows = vec![vec![Value::Null; 10]; 40];

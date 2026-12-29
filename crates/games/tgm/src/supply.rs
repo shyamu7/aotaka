@@ -1,6 +1,6 @@
 //! Local repeatable supplies for experiments, not a reconstruction of a Steam RNG.
 use super::{Block, Mode, Position, Style};
-use goshawk_core::{Piece, supply::Stream};
+use aotaka_core::{Piece, supply::Stream};
 use std::collections::VecDeque;
 
 const ALL: [Piece; 7] = [

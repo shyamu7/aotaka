@@ -1,4 +1,4 @@
-use goshawk::{
+use aotaka::{
     Board,
     Piece::{self, *},
     Spin,
@@ -19,7 +19,7 @@ fn quad() -> Lock {
 
 #[test]
 fn roof_bonus_requires_a_visible_t_a_low_root_and_an_empty_queue() {
-    use goshawk::games::tetrio::planner::{SearchObserver, Turn};
+    use aotaka::games::tetrio::planner::{SearchObserver, Turn};
     use std::collections::BTreeMap;
     #[derive(Default)]
     struct Root(BTreeMap<String, i64>);
@@ -468,7 +468,7 @@ fn no_opponent_and_unknown_bags_have_explicit_fallbacks() {
         Some(opponent),
     );
     assert_eq!(a.input, b.input);
-    let projections = |d: &goshawk::games::tetrio::planner::Decision| {
+    let projections = |d: &aotaka::games::tetrio::planner::Decision| {
         d.alternatives
             .iter()
             .map(|c| (c.score, c.pressure))

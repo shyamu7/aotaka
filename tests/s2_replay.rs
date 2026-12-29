@@ -19,7 +19,7 @@ impl Session {
         Self(path)
     }
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_goshawk"))
+        Command::new(env!("CARGO_BIN_EXE_aotaka"))
             .args(args)
             .current_dir(&self.0)
             .output()

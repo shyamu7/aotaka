@@ -41,7 +41,7 @@ def tournament(pool, engine, challengers, champion, start, pairs):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--engine", type=Path, default=Path("target/release/goshawk"))
+    ap.add_argument("--engine", type=Path, default=Path("target/release/aotaka"))
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--seed", type=int, default=73)

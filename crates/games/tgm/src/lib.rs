@@ -21,7 +21,7 @@ pub use search::{Config, Policy, Suggestion, suggest};
 pub use supply::Supply;
 pub use timing::{Physics, Speed};
 
-use goshawk_core::{Board, Piece, Spin};
+use aotaka_core::{Board, Piece, Spin};
 
 /// ARS = Classic (Ti) / TGM (AE). SRS = World (Ti) / Standard (AE).
 #[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -8,7 +8,7 @@ pub mod record;
 pub mod rival;
 pub mod solo;
 
-use goshawk_core::{Board, Piece, Spin};
+use aotaka_core::{Board, Piece, Spin};
 use std::collections::VecDeque;
 
 /// Present only for a surviving last rotation. Test mobility before clearing.

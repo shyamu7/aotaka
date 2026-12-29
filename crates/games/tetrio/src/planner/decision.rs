@@ -426,7 +426,7 @@ fn swift(pos: &Position, cfg: Search, options: &[Alternative]) -> usize {
 }
 
 fn top(board: Board) -> i64 {
-    i64::from(goshawk_engine::features::peak(&board))
+    i64::from(aotaka_engine::features::peak(&board))
 }
 
 /// Opponent releases on a single, extends by a mini then releases, or

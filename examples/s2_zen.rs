@@ -1,6 +1,6 @@
 //! Offline input visualizer. With no arguments, replay the original 2 PPS demo.
 //! cargo run --release --example s2_zen -- --pps 3.7 > zen.html
-use goshawk::{
+use aotaka::{
     Piece,
     games::tetrio::{
         movement::physics::{Flight, Tick},

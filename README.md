@@ -1,10 +1,12 @@
-# Goshawk（苍鹰）· 多规则 Bot 研究平台
+# Aotaka（蒼鷹・あおたか）· 多规则 Bot 研究平台
 
-Goshawk 是用 Rust 编写的俄罗斯方块引擎，支持 Jstris、TETR.IO S2 和 TGM。三个游戏各有独立的规则、时钟和策略，使用相同的决策接口、实验入口和本地研究台。所有实验在本机进行。
+Aotaka 是用 Rust 编写的俄罗斯方块引擎，支持 Jstris、TETR.IO S2 和 TGM。三个游戏各有独立的规则、时钟和策略，使用相同的决策接口、实验入口和本地研究台。所有实验在本机进行。
 
-项目原名 Tetrisbot。旧版实验记录沿用当时的名称和文件路径。升级后请重新构建，并将外部脚本中的可执行文件名改为 `goshawk`。
+Aotaka 取自[苍鹰的日语古称「蒼鷹」](https://www.pref.niigata.lg.jp/sec/kankyotaisaku/1356908743397.html)。旧版实验记录保留项目当时的名称（Tetrisbot 或 Goshawk）和文件路径。
 
 ## 快速开始
+
+从旧版升级时，请重新构建并更新外部脚本。可执行文件名为 `aotaka`，浏览器 Worker 文件名为 `aotaka.js`，自定义权重的编译环境变量为 `AOTAKA_WASM_WEIGHTS`。
 
 需要 Rust 1.88+、Python 3.10+。网页构建和 Worker 检查需要 Node.js 24+ 与 npm。只用原生引擎时执行 `cargo build --release --locked` 即可。
 
@@ -37,7 +39,7 @@ rustup target add wasm32-unknown-unknown
 ./dev bench                  # 列出按需运行的实验
 ```
 
-日常只检查 Rust 可用 `cargo test --workspace --offline --locked --release`。只改一个游戏时可用 `cargo test -p goshawk-jstris --offline --locked --release`，再按影响选择根目录的集成测试。跨游戏必须指定 `--workspace`。主程序和 TBP 保留 0.13.0 标识，区分实验构建请使用记录里的引擎 SHA-256。
+日常只检查 Rust 可用 `cargo test --workspace --offline --locked --release`。只改一个游戏时可用 `cargo test -p aotaka-jstris --offline --locked --release`，再按影响选择根目录的集成测试。跨游戏必须指定 `--workspace`。主程序和 TBP 保留 0.13.0 标识，区分实验构建请使用记录里的引擎 SHA-256。
 
 ## TETR.IO 联赛 S2 离线对战
 
@@ -48,13 +50,13 @@ PPS 是 60 Hz 物理时钟上的目标，重力强锁、路径长度和时限会
 ```sh
 cargo build --release --locked
 D=$(mktemp -d target/s2.XXXXXX)
-target/release/goshawk --pps 2.7,4.25 s2-duel free:timing@sample tactical 198426783 1800 "$D/duel.json" --width 8 --depth 3
-target/release/goshawk s2-replay "$D/duel.json"
-target/release/goshawk s2-watch "$D/duel.json" "$D/duel.html"
+target/release/aotaka --pps 2.7,4.25 s2-duel free:timing@sample tactical 198426783 1800 "$D/duel.json" --width 8 --depth 3
+target/release/aotaka s2-replay "$D/duel.json"
+target/release/aotaka s2-watch "$D/duel.json" "$D/duel.html"
 echo "$D/duel.html"
 ```
 
-回放可按左旋、右旋、180° 筛选旋消挖掘和续连。用 `target/release/goshawk s2-probe "$D/duel.json" 1 8 --routes` 检查动作序号 1 的首手和后续层有哪些落点被生成、保留和选中。新录像使用逐帧时钟 v2，旧录像按 v1 重放。
+回放可按左旋、右旋、180° 筛选旋消挖掘和续连。用 `target/release/aotaka s2-probe "$D/duel.json" 1 8 --routes` 检查动作序号 1 的首手和后续层有哪些落点被生成、保留和选中。新录像使用逐帧时钟 v2，旧录像按 v1 重放。
 
 对局只使用本机引擎。详见[策略、批量换边和换招复盘](docs/tetrio-s2-vs.md)、[对照结果](docs/tetrio-s2-results.md)、[进度与批次](docs/tetrio-s2-progress.md)和[规则调查](docs/tetrio-s2-research.md)。S2 的 JSON 与下文 Jstris 的 `.tmr` 独立。
 
@@ -62,22 +64,22 @@ echo "$D/duel.html"
 
 ## Steam 版 TGM3 与 TGM4 的离线 Bot
 
-原生程序新增 [TGM 决策与校准](docs/tgm-steam.md)。支持 EXTRA 的 SHIRASE、MASTER 和本篇 MASTER、SHIRANUI。用 `target/release/goshawk tgm --help` 查看命令。模型只使用可见预览和本地局面，没有接入 Steam。下列命令录制并复验一局，重复运行时请换用新文件名。
+原生程序新增 [TGM 决策与校准](docs/tgm-steam.md)。支持 EXTRA 的 SHIRASE、MASTER 和本篇 MASTER、SHIRANUI。用 `target/release/aotaka tgm --help` 查看命令。模型只使用可见预览和本地局面，没有接入 Steam。下列命令录制并复验一局，重复运行时请换用新文件名。
 
 ```sh
-target/release/goshawk tgm run shirase --style ars --adaptive --seed 42 --trace target/ti-42.jsonl
-target/release/goshawk tgm verify target/ti-42.jsonl
-target/release/goshawk tgm run ae-master --style srs --adaptive --seed 42
-target/release/goshawk tgm rounds --rewind-level 1798 --finish-ice 18
+target/release/aotaka tgm run shirase --style ars --adaptive --seed 42 --trace target/ti-42.jsonl
+target/release/aotaka tgm verify target/ti-42.jsonl
+target/release/aotaka tgm run ae-master --style srs --adaptive --seed 42
+target/release/aotaka tgm rounds --rewind-level 1798 --finish-ice 18
 python3 -B scripts/tgm_calibrate.py examples/tgm-calibration.jsonl
 ```
 
 测试 [DAS、ARR 和漏键恢复](docs/tgm-steam.md#逐帧按键与操作校准)时启用 `--controls`。`stream` 按行核对观测，示例会依次给出 `Match`、`Mismatch`、`Replanned` 和 `Late`。`tgm_timing.py` 使用人工记录的 O 块逐帧横坐标拟合参数，随附数据为合成示例。
 
 ```sh
-target/release/goshawk tgm stream shirase --controls < examples/tgm-stream.jsonl
+target/release/aotaka tgm stream shirase --controls < examples/tgm-stream.jsonl
 python3 -B scripts/tgm_timing.py examples/tgm-timing.jsonl
-target/release/goshawk tgm run ae-master --controls --adaptive --nodes 4096 --seed 42 --trace target/ae-input-42.jsonl
+target/release/aotaka tgm run ae-master --controls --adaptive --nodes 4096 --seed 42 --trace target/ae-input-42.jsonl
 python3 -B scripts/tgm_probe.py target/ae-input-42.jsonl
 ```
 
@@ -108,43 +110,43 @@ python3 -B browser/watch.py --lab spin tactics --pps 2.75 --p2-pps 3.025
 要看旋转如何挖掘或接连击，可运行 `python3 -B browser/watch.py --lab spin-180 tactics --pps 3.25 --p2-pps 2.75`，选择「必须 180°」或「旋转续 REN」，点「分解 P1」。[按键与对照示例](docs/jstris-rotations.md)包含一手必须同时有左旋、右旋和半转的 I 块挖掘。对手的三手全消预警也读取该席位公开的半转权限。
 
 ```sh
-cargo build --release --locked --bin goshawk --example jstris
-target/release/goshawk --threads 1 --pps 2.75 --p2-pps 3.025 lab spin-check spin 42 target/duo.tmr
-target/release/goshawk replay target/duo.tmr
+cargo build --release --locked --bin aotaka --example jstris
+target/release/aotaka --threads 1 --pps 2.75 --p2-pps 3.025 lab spin-check spin 42 target/duo.tmr
+target/release/aotaka replay target/duo.tmr
 target/release/examples/jstris singles target/duo.tmr > target/singles.jsonl
 python3 -B scripts/jstris_review.py singles target/singles.jsonl
 ```
 
 `--pps` 默认 2，可用小数。模拟器按落块间隔 1–180,000 ms 接受约 0.005556–1,000 PPS。每席从起点累计纳秒周期，事件落到最近毫秒。`lab`、`battle`、`selfplay` 的 `--p2-pps` 可独设 P2，省略时跟随 P1。每局每席各保持固定速度。实际计算速度另计。给 `lab` 加 `--lab-ms 25` 会给双方每手相同的 25 ms 截止预算，超时改用预备的合法动作。预算需为正整数且不超过任一方周期。省略时使用策略自身的固定搜索规模。
 
-[动态攻防实验](docs/jstris-tactics.md)提供可选的 `tactics` 策略。用 `target/release/goshawk --threads 1 --pps 2 lab tactics pc 42` 和上一版全消搜索对战。策略会比较续连、挖掘、爆发、保命和全消路线。访客脚本默认选择「动态攻防」，按每手显示来袭总行数、对手可见堆高和未来三手预测送出，短预览回退到基础搜索。
+[动态攻防实验](docs/jstris-tactics.md)提供可选的 `tactics` 策略。用 `target/release/aotaka --threads 1 --pps 2 lab tactics pc 42` 和上一版全消搜索对战。策略会比较续连、挖掘、爆发、保命和全消路线。访客脚本默认选择「动态攻防」，按每手显示来袭总行数、对手可见堆高和未来三手预测送出，短预览回退到基础搜索。
 
-[Jstris 全消与连击实验](docs/jstris-tempo.md)增加了两个可选策略。用 `target/release/goshawk --threads 2 --pps 2 lab pc bag 42` 测试全消，或把 `pc` 换成 `tempo` 测试连击、火力和垃圾时序。访客脚本对应「全消搜索」与「全消与连击」。本地 CLI 默认策略不变。
+[Jstris 全消与连击实验](docs/jstris-tempo.md)增加了两个可选策略。用 `target/release/aotaka --threads 2 --pps 2 lab pc bag 42` 测试全消，或把 `pc` 换成 `tempo` 测试连击、火力和垃圾时序。访客脚本对应「全消搜索」与「全消与连击」。本地 CLI 默认策略不变。
 
-[0.13.0 每局速度与实验搜索](docs/m14.md)介绍垃圾模拟、后台思考、选择性扩展、NNUE 和对手预测。用 `target/release/goshawk --threads 2 --pps 2 lab nova bag 42` 试跑，或在下一局将 `2` 改为 `0.5`、`5` 等数值。观战页默认策略保持原样。
+[0.13.0 每局速度与实验搜索](docs/m14.md)介绍垃圾模拟、后台思考、选择性扩展、NNUE 和对手预测。用 `target/release/aotaka --threads 2 --pps 2 lab nova bag 42` 试跑，或在下一局将 `2` 改为 `0.5`、`5` 等数值。观战页默认策略保持原样。
 
-[0.12.0 并行搜索与计时报告](docs/m13.md)记录了 1、2、4、8 线程对照。原生引擎默认单线程，使用 `target/release/goshawk --threads 2 timed target/opponents/cc-tbp bag 10 181000` 运行双线程计时对战，或用 `target/release/goshawk --threads 4 lab bag full 170000` 做固定搜索量对照。标准 Worker 的一次搜索为单线程，旋消实验的浏览器分区模式见[并行配置](docs/jstris-spin.md)。
+[0.12.0 并行搜索与计时报告](docs/m13.md)记录了 1、2、4、8 线程对照。原生引擎默认单线程，使用 `target/release/aotaka --threads 2 timed target/opponents/cc-tbp bag 10 181000` 运行双线程计时对战，或用 `target/release/aotaka --threads 4 lab bag full 170000` 做固定搜索量对照。标准 Worker 的一次搜索为单线程，旋消实验的浏览器分区模式见[并行配置](docs/jstris-spin.md)。
 
-[0.11.0 强力 Bot 源码对照与复盘报告](docs/m12.md)介绍袋尾推断、垃圾模拟和实验结果。可用 `target/release/goshawk lab bag full 42` 试跑，或用 `target/release/goshawk diagnose loss.tmr 96` 复盘同步对战中的 P1 败局。网页 Worker 可按请求选用 bag 或 rescue，默认行为不变。
+[0.11.0 强力 Bot 源码对照与复盘报告](docs/m12.md)介绍袋尾推断、垃圾模拟和实验结果。可用 `target/release/aotaka lab bag full 42` 试跑，或用 `target/release/aotaka diagnose loss.tmr 96` 复盘同步对战中的 P1 败局。网页 Worker 可按请求选用 bag 或 rescue，默认行为不变。
 
-[0.10.0 防守、计时对战和训练报告](docs/m11.md)记录了实验策略的适用条件和配对结果。构建后可用 `target/release/goshawk lab full adaptive 42` 对比两种策略。外部引擎使用 `target/release/goshawk timed target/opponents/cc-tbp full 10 42`，思考窗口单位为毫秒。实验策略仅在这两个原生命令中启用。
+[0.10.0 防守、计时对战和训练报告](docs/m11.md)记录了实验策略的适用条件和配对结果。构建后可用 `target/release/aotaka lab full adaptive 42` 对比两种策略。外部引擎使用 `target/release/aotaka timed target/opponents/cc-tbp full 10 42`，思考窗口单位为毫秒。实验策略仅在这两个原生命令中启用。
 
-[0.9.0 分支复用和两步预测](docs/m10.md)记录了训练和实测结果。新权重 profiles/selfplay-177.json 仅供对照。[0.8.0 概率搜索、换洞和爆发实验](docs/m9.md)给出了两批验证结果。[0.7.0 的袋尾推断、连击与挖掘实验](docs/m8.md)记录了策略变化和配对结果。默认启用浅盘全消搜索、T 三消识别和连续 T 双消评估，见 [M6 攻击效率报告](docs/m6.md)。底层使用自博弈筛选的权重，参见 [M5 训练方法和对战结果](docs/m5.md)。使用 `target/release/goshawk --weights profiles/m3.json duel target/opponents/cc-tbp 42` 可在当前搜索中加载 M3 权重。另有强化 T 双消与连续攻击的实验版，见 [M4 对照结果](docs/m4.md)。运行 `cargo build --release --locked --features attack --target-dir target/offense`，用 `target/offense/release/goshawk` 启动进攻版。
+[0.9.0 分支复用和两步预测](docs/m10.md)记录了训练和实测结果。新权重 profiles/selfplay-177.json 仅供对照。[0.8.0 概率搜索、换洞和爆发实验](docs/m9.md)给出了两批验证结果。[0.7.0 的袋尾推断、连击与挖掘实验](docs/m8.md)记录了策略变化和配对结果。默认启用浅盘全消搜索、T 三消识别和连续 T 双消评估，见 [M6 攻击效率报告](docs/m6.md)。底层使用自博弈筛选的权重，参见 [M5 训练方法和对战结果](docs/m5.md)。使用 `target/release/aotaka --weights profiles/m3.json duel target/opponents/cc-tbp 42` 可在当前搜索中加载 M3 权重。另有强化 T 双消与连续攻击的实验版，见 [M4 对照结果](docs/m4.md)。运行 `cargo build --release --locked --features attack --target-dir target/offense`，用 `target/offense/release/aotaka` 启动进攻版。
 
 ```sh
 cargo build --release --locked
-target/release/goshawk solo 70000 500
-target/release/goshawk duel greedy 42 beam.tmr
-target/release/goshawk replay beam.tmr 115500
-target/release/goshawk duel self 42
-target/release/goshawk duel target/opponents/cc-tbp 42 cc.tmr
+target/release/aotaka solo 70000 500
+target/release/aotaka duel greedy 42 beam.tmr
+target/release/aotaka replay beam.tmr 115500
+target/release/aotaka duel self 42
+target/release/aotaka duel target/opponents/cc-tbp 42 cc.tmr
 ```
 
 `duel <对手> [种子] [文件或-] [束宽] [深度]` 固定 P1 为束搜索。greedy 使用旧策略，self 启动同一程序的 TBP 子进程，其余参数值按本地可执行文件路径处理，只传入可信程序。束宽 1–256，深度 1–6，默认 24 × 6，深度 6 且能确定第七块时再扩展一层，attack 构建 24 × 5，空 Hold 时为额外预览留一个位置。传入的宽度与深度仅控制 P1。用 `-` 跳过保存。
 
 本机已编译的两代 Cold Clear 位于 `target/opponents/cc-tbp` 和 `target/opponents/cold-clear-2`，清理构建目录后需重建。参阅 [M3 对战与耗时报告](docs/m3.md) 和[对手构建说明](docs/m2.md)。
 
-`target/release/goshawk tbp` 以标准输入输出启动 [TBP MVP](https://github.com/tetris-bot-protocol/tbp-spec/blob/main/text/0000-mvp.md) 引擎，每行一个 JSON。支持可选 randomizer 的 seven_bag 状态及 move_info，nodes 统计本次枚举的候选总数，depth 是完成的层数。暂不支持 TBP2。若前端没有传参选项，可通过包装脚本加上 tbp 参数。
+`target/release/aotaka tbp` 以标准输入输出启动 [TBP MVP](https://github.com/tetris-bot-protocol/tbp-spec/blob/main/text/0000-mvp.md) 引擎，每行一个 JSON。支持可选 randomizer 的 seven_bag 状态及 move_info，nodes 统计本次枚举的候选总数，depth 是完成的层数。暂不支持 TBP2。若前端没有传参选项，可通过包装脚本加上 tbp 参数。
 
 ## 运行 M1 贪心对战
 
@@ -200,7 +202,7 @@ TBP 子进程互通由 `./dev verify` 验证。以下命令需要本机的 Cold 
 
 ```sh
 ./dev bench jstris --start 20000 --pairs 10 --jobs 2 --out artifacts/cc-check
-./dev bench latency --engine target/release/goshawk artifacts/cc-check/*.tmr
+./dev bench latency --engine target/release/aotaka artifacts/cc-check/*.tmr
 ```
 
 ## Jstris 访客观战
@@ -212,7 +214,7 @@ rustup target add wasm32-unknown-unknown
 python3 browser/build.py
 ```
 
-使用 `python3 browser/build.py --attack` 可将进攻版单独生成到 `target/browser-attack/`。默认生成的 `target/browser/goshawk.js` 是自包含的 TBP Worker。`target/browser/guest.js` 是包含该 Worker 的临时网页适配器。它依赖 Jstris v1.40.1 客户端内部接口，非官方插件，页面升级可能失效。
+使用 `python3 browser/build.py --attack` 可将进攻版单独生成到 `target/browser-attack/`。默认生成的 `target/browser/aotaka.js` 是自包含的 TBP Worker。`target/browser/guest.js` 是包含该 Worker 的临时网页适配器。它依赖 Jstris v1.40.1 客户端内部接口，非官方插件，页面升级可能失效。
 
 1. 以未登录访客打开 [机器人模式](https://jstris.jezevec10.com/play/bot)，等地址变为 `?play=10`，点 Cancel。
 2. 在 Chrome 开发者工具 Sources → Snippets 中运行自行构建且已检查的 guest.js。再点 Bot select，随后 Cancel。
@@ -221,4 +223,4 @@ python3 browser/build.py
 
 ## 许可证
 
-Goshawk 采用 [MIT 许可证](LICENSE)。
+Aotaka 采用 [MIT 许可证](LICENSE)。

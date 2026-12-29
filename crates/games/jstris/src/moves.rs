@@ -4,8 +4,8 @@
 use crate::{Board, Piece, Spin};
 use std::collections::BTreeSet;
 
-pub use goshawk_core::Landing;
-use goshawk_core::srs::{JSTRIS, RotationSystem, Shape, shapes};
+pub use aotaka_core::Landing;
+use aotaka_core::srs::{JSTRIS, RotationSystem, Shape, shapes};
 
 pub(crate) struct QuarterMatch {
     pub same_cells: bool,

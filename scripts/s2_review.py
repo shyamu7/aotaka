@@ -630,7 +630,7 @@ def main():
         type=Path,
         help="follow up only changed scores from a previous review's cases.json",
     )
-    parser.add_argument("--engine", default="target/release/goshawk")
+    parser.add_argument("--engine", default="target/release/aotaka")
     args = parser.parse_args()
     if args.watch and args.inspect_only:
         parser.error("--watch needs the replacement replays, omit --inspect-only")

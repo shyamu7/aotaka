@@ -1,7 +1,7 @@
 //! Preserve the complete per-frame action and the lock predicted by search.
 //! Supply and the trace recorder never enter an observation.
 use super::{Action, Block, Board, Config, Event, Policy, Position, search};
-use goshawk_engine::{self as engine, Bot, Decision, Diagnostics, SearchBudget};
+use aotaka_engine::{self as engine, Bot, Decision, Diagnostics, SearchBudget};
 
 pub struct Tgm;
 impl engine::Ruleset for Tgm {

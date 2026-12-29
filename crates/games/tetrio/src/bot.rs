@@ -5,7 +5,7 @@ use super::{
     movement::physics::Handling,
     planner::{self, Pace, Policy, Projection, Search, SearchObserver, Selection},
 };
-use goshawk_engine::{self as engine, Bot, Decision, Diagnostics, SearchBudget};
+use aotaka_engine::{self as engine, Bot, Decision, Diagnostics, SearchBudget};
 use std::time::Instant;
 
 pub struct Tetrio;

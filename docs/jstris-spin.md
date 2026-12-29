@@ -76,9 +76,9 @@ CC1 只做计时兼容检查，双方各 25 ms。测试期间另有计算，Spin
 
 ```sh
 cargo build --release --locked
-cargo test --release --locked -p goshawk-jstris --lib first_bags -- --ignored --nocapture
-cargo test --release --locked -p goshawk-jstris --lib all_carries -- --ignored --nocapture
-cargo test --release --locked -p goshawk-jstris --lib setup_benchmark -- --ignored --nocapture
+cargo test --release --locked -p aotaka-jstris --lib first_bags -- --ignored --nocapture
+cargo test --release --locked -p aotaka-jstris --lib all_carries -- --ignored --nocapture
+cargo test --release --locked -p aotaka-jstris --lib setup_benchmark -- --ignored --nocapture
 python3 -B browser/patterns.py
 python3 -B browser/watch.py --style spin --pps 2
 ```

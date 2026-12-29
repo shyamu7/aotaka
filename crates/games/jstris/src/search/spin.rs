@@ -131,7 +131,7 @@ struct Donation {
 type First = (bool, Piece, [(u8, u8); 4], Spin);
 
 fn other_holes(board: &Board, well: usize) -> u32 {
-    goshawk_engine::features::holes(board, Some(well))
+    aotaka_engine::features::holes(board, Some(well))
 }
 
 impl Donation {

@@ -81,7 +81,7 @@ pub struct Match {
 }
 
 struct Holes {
-    rng: goshawk_core::supply::Stream,
+    rng: aotaka_core::supply::Stream,
     last: Option<(u32, u8, usize)>,
 }
 impl Holes {
@@ -158,7 +158,7 @@ pub fn play_with(
     seed: u32,
     limit: u32,
     configs: [Search; 2],
-    mut bots: [&mut dyn goshawk_engine::Bot<super::bot::Tetrio>; 2],
+    mut bots: [&mut dyn aotaka_engine::Bot<super::bot::Tetrio>; 2],
 ) -> Result<Match, String> {
     for bot in &mut bots {
         bot.reset();
@@ -204,7 +204,7 @@ pub fn simulate(
     }
     let mut queue = bags(seed, limit as usize + 8);
     let mut holes: [Holes; 2] = std::array::from_fn(|i| Holes {
-        rng: goshawk_core::supply::Stream(
+        rng: aotaka_core::supply::Stream(
             u64::from(seed) ^ [0x4A5D_71EA_3526_974B, 0x9D0C_A2B9_D9E3_A543][i],
         ),
         last: None,
@@ -244,7 +244,7 @@ pub fn simulate(
                 return Err("future must start on a decision frame".into());
             }
             let visible = sides[0].cursor.max(sides[1].cursor) + 6;
-            let mut rng = goshawk_core::supply::Stream(u64::from(f.seed));
+            let mut rng = aotaka_core::supply::Stream(u64::from(f.seed));
             for (n, bag) in queue.chunks_mut(7).enumerate().skip(visible / 7) {
                 let hidden = &mut bag[visible.saturating_sub(n * 7)..];
                 for i in (1..hidden.len()).rev() {
@@ -256,7 +256,7 @@ pub fn simulate(
                 .zip([0x6930_AE2C_7346_7B38, 0x3B11_6004_DFD1_F39B])
             {
                 // A partially risen packet keeps its already observed hole.
-                h.rng = goshawk_core::supply::Stream(u64::from(f.seed) ^ salt);
+                h.rng = aotaka_core::supply::Stream(u64::from(f.seed) ^ salt);
             }
             future = None;
         }
@@ -381,7 +381,7 @@ mod tests {
     #[test]
     fn split_packet_reuses_one_draw() {
         let mut holes = Holes {
-            rng: goshawk_core::supply::Stream(17),
+            rng: aotaka_core::supply::Stream(17),
             last: None,
         };
         let p = Packet {

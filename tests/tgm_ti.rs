@@ -1,5 +1,5 @@
 #![cfg(not(target_arch = "wasm32"))]
-use goshawk::{
+use aotaka::{
     Board, Piece,
     tgm::{Action, Drop, Entry, Input, Mode, Path, Phase, Position, Style, TiGrade},
 };
@@ -11,7 +11,7 @@ fn setup(level: u16) -> Position {
 #[test]
 fn the_fifteen_minute_timer_enforces_shirase_speed_at_the_next_decision() {
     let mut s = setup(570);
-    let fast = goshawk::tgm::Speed::shirase(600);
+    let fast = aotaka::tgm::Speed::shirase(600);
     s.frames = 53999;
     assert_ne!(s.physics().speed, fast);
     s.frames = 54000;
@@ -140,7 +140,7 @@ fn invisible_is_gated_and_the_last_six_grades_do_not_bypass_the_exam() {
 
 #[test]
 fn master_keeps_a_clean_well_and_an_i_in_reserve_when_only_one_line_is_ready() {
-    use goshawk::tgm::{Config, suggest};
+    use aotaka::tgm::{Config, suggest};
     let mut s = setup(300);
     s.board = Board([1, 1, 1, 1, 1, 1, 1, 1, 1, 0]);
     let q = [Piece::I.into(), Piece::O.into()];
@@ -151,7 +151,7 @@ fn master_keeps_a_clean_well_and_an_i_in_reserve_when_only_one_line_is_ready() {
 
 #[test]
 fn pacing_uses_replayable_waits_without_crossing_the_cool_deadline() {
-    use goshawk::tgm::{Config, suggest};
+    use aotaka::tgm::{Config, suggest};
     let mut s = setup(69);
     s.frames = 1480;
     let q = [Piece::O.into()];

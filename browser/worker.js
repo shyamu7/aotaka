@@ -1,6 +1,6 @@
 // Standalone local TBP worker. No network, storage, or host game globals.
 'use strict';
-const binary = Uint8Array.from(atob('__GOSHAWK_WASM__'), c => c.charCodeAt(0));
+const binary = Uint8Array.from(atob('__AOTAKA_WASM__'), c => c.charCodeAt(0));
 const engine = new WebAssembly.Instance(new WebAssembly.Module(binary)).exports;
 const capacity = engine.tbp_capacity();
 const encoder = new TextEncoder(), decoder = new TextDecoder();

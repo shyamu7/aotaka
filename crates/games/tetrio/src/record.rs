@@ -11,7 +11,7 @@ use crate::{
     rival::Rival,
     solo::bags,
 };
-use goshawk_engine::Bot;
+use aotaka_engine::Bot;
 use routes::Routes;
 use serde_json::{Value, json};
 pub use settings::Settings;

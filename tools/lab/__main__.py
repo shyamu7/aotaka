@@ -1,4 +1,4 @@
-"""Local Goshawk research command line."""
+"""Local Aotaka research command line."""
 import argparse
 import json
 import subprocess

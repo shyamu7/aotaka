@@ -432,7 +432,7 @@ impl Motion<'_> {
 mod tests {
     use super::*;
     use crate::{Block, Board, Charge, Mode, Position};
-    use goshawk_core::supply::Stream;
+    use aotaka_core::supply::Stream;
 
     #[test]
     fn route_priority_preserves_the_original_timer_order() {

@@ -1,4 +1,4 @@
-use goshawk::{
+use aotaka::{
     arena::{Match, MatchConfig, Seat, Visibility, battle, verify},
     engine::{Arena, Bot, Decision, Diagnostics, Observation as _},
     games::jstris::{Budget, Greedy, Input, Jstris, Observation},
@@ -114,7 +114,7 @@ fn offset_clocks_and_bad_input() {
     let mut times = game.log.lines().skip(1);
     assert!(times.next().unwrap().contains(" - |"));
     assert!(times.next().unwrap().starts_with("625 - "));
-    let watch = goshawk::arena::watch(&game.log).unwrap();
+    let watch = aotaka::arena::watch(&game.log).unwrap();
     assert_eq!(watch["phase_ms"], 125);
     assert!(watch["period"].is_null());
     assert_eq!(watch["times"][2], 625);
@@ -156,7 +156,7 @@ fn tbp_forfeit_is_not_a_topout() {
 #[test]
 #[ignore = "spawn release TBP subprocess"]
 fn subprocess_duel() {
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_goshawk"))
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_aotaka"))
         .args(["duel", "self", "42"])
         .output()
         .unwrap();
@@ -167,13 +167,13 @@ fn subprocess_duel() {
     );
     assert!(String::from_utf8_lossy(&out.stdout).contains("winner="));
     let stderr = String::from_utf8_lossy(&out.stderr);
-    assert!(stderr.contains("P2=Goshawk") && !stderr.contains("resync=0"));
+    assert!(stderr.contains("P2=Aotaka") && !stderr.contains("resync=0"));
 }
 
 #[test]
 #[ignore = "paired full-depth self-play"]
 fn swapped_profiles_and_supplies_swap_the_trace() {
-    use goshawk::{Weights, arena::selfplay};
+    use aotaka::{Weights, arena::selfplay};
     let baseline = Weights::default();
     let mut json = baseline.json();
     json["combo"] = 225.into();
@@ -194,7 +194,7 @@ fn swapped_profiles_and_supplies_swap_the_trace() {
 
 #[test]
 fn defence_drills_require_verified_normal_losses() {
-    use goshawk::arena::diagnose;
+    use aotaka::arena::diagnose;
     let game = battle(42, 0).unwrap();
     assert!(diagnose(&game.log, 0).is_err());
     assert!(diagnose(&game.log.replacen("send=0", "send=1", 1), 3).is_err());
@@ -222,7 +222,7 @@ fn defence_drills_require_verified_normal_losses() {
 
 #[test]
 fn custom_match_clock_survives_replay_and_watch() {
-    use goshawk::arena::{duel_at, watch};
+    use aotaka::arena::{duel_at, watch};
     for period in [2000, 500, 308, 200] {
         let report = duel_at(42, 1, 1, None, Default::default(), period).unwrap();
         let log = &report.log;
@@ -263,7 +263,7 @@ fn custom_match_clock_survives_replay_and_watch() {
 #[test]
 #[cfg(not(feature = "attack"))]
 fn single_probe_keeps_half_turn_permission_when_testing_a_skip() {
-    use goshawk::{
+    use aotaka::{
         Weights,
         arena::{self, Style},
     };
@@ -276,7 +276,7 @@ fn single_probe_keeps_half_turn_permission_when_testing_a_skip() {
 
 #[test]
 fn one_action_branch_preserves_simultaneous_play_and_checks_half_turn_permissions() {
-    use goshawk::{
+    use aotaka::{
         Weights,
         arena::{self, Style},
     };
@@ -356,7 +356,7 @@ fn one_action_branch_preserves_simultaneous_play_and_checks_half_turn_permission
 
 #[test]
 fn two_fractional_clocks_roundtrip_waits_and_absolute_time() {
-    use goshawk::{
+    use aotaka::{
         Cadence, Weights,
         arena::{self, Style},
     };
@@ -412,7 +412,7 @@ fn two_fractional_clocks_roundtrip_waits_and_absolute_time() {
 
 #[test]
 fn equal_fractional_clocks_work_in_synchronous_tools() {
-    use goshawk::{
+    use aotaka::{
         Cadence, Weights,
         arena::{self, Style},
     };
@@ -436,7 +436,7 @@ fn equal_fractional_clocks_work_in_synchronous_tools() {
 
 #[test]
 fn fractional_greedy_clock_retains_a_custom_phase() {
-    use goshawk::{
+    use aotaka::{
         Cadence,
         arena::{battle_with_clock, watch},
     };

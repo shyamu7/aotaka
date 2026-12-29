@@ -1,7 +1,7 @@
 //! Offline SRS+ paths, from a fixed spawn without gravity or lock expiry.
 use super::{Duel, Error, Lock, Outcome, Rotation};
 use crate::{Board, Piece, Spin};
-use goshawk_core::srs::{self, Point as Offset};
+use aotaka_core::srs::{self, Point as Offset};
 
 #[path = "kicks.rs"]
 mod kicks;

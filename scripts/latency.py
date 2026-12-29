@@ -184,7 +184,7 @@ def benchmark(engine, sample, seven_bag=False, threads=1, reference=None):
 def worker_page(path, sample, reference, seven_bag):
     """Package native references and the locally built Worker. No server required."""
     root = Path(__file__).resolve().parents[1]
-    source = (root / "target/browser/goshawk.js").read_text()
+    source = (root / "target/browser/aotaka.js").read_text()
     page = (root / "browser/latency.html").read_text()
     cases = []
     for request, (expected, path_info) in zip(sample, reference, strict=True):

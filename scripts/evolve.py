@@ -212,7 +212,7 @@ def league(root, rounds, pairs, start, jobs, rivals):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Explicit offline coach tournament, never auto-started")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--engine", type=Path, default=Path("target/release/goshawk"))
+    parser.add_argument("--engine", type=Path, default=Path("target/release/aotaka"))
     parser.add_argument("--rounds", type=int, required=True)
     parser.add_argument("--pairs", type=int, required=True)
     parser.add_argument("--start", type=int, required=True)

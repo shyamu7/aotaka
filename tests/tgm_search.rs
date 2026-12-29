@@ -1,6 +1,6 @@
 #![cfg(not(target_arch = "wasm32"))]
 
-use goshawk::{
+use aotaka::{
     Board, Piece,
     tgm::{Block, Config, Mode, Position, Style, Supply, suggest},
 };
@@ -137,7 +137,7 @@ fn a_reusable_bottom_row_needs_rewind_margin_only_on_the_first_pass() {
     assert_eq!(lock(&s), fast);
     s.frames = 0;
     s.ae.rewind_level = Some(1700);
-    s.phase = goshawk::tgm::Phase::Encore;
+    s.phase = aotaka::tgm::Phase::Encore;
     assert_eq!(lock(&s), fast);
 }
 
@@ -207,8 +207,5 @@ fn standard_can_soft_drop_a_t_into_a_ground_level_spin() {
     let q = [Piece::T.into()];
     let action = suggest(&s, &q, Config::default()).unwrap().unwrap().action;
     let (_, e) = s.play(&q, &action).unwrap();
-    assert_eq!(
-        (e.lines, e.lock.spin, e.attack),
-        (2, goshawk::Spin::Full, 4)
-    );
+    assert_eq!((e.lines, e.lock.spin, e.attack), (2, aotaka::Spin::Full, 4));
 }

@@ -1,6 +1,6 @@
 //! Local TBP child process. The arena remains authoritative on reachability.
 use crate::{Board, Piece, decision::Input, rules::Chain, supply::Bag, tbp};
-use goshawk_protocol_tbp::Client;
+use aotaka_protocol_tbp::Client;
 use serde_json::{Value, json};
 use std::{
     thread,

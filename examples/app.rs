@@ -1,4 +1,4 @@
-use goshawk::arena;
+use aotaka::arena;
 fn main() -> Result<(), String> {
     let mut args = std::env::args().skip(1);
     let mut next = || args.next().ok_or("expected style1 style2 span replay...");

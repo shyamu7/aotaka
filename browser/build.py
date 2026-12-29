@@ -16,7 +16,7 @@ root = Path(__file__).resolve().parent.parent
 target = root / 'target'
 out = target / ('browser-attack' if attack else 'browser')
 env = os.environ.copy()
-env.pop("GOSHAWK_WASM_WEIGHTS", None)
+env.pop("AOTAKA_WASM_WEIGHTS", None)
 if args.weights:
     out = target / "browser-tuned"
     raw = args.weights.read_text()
@@ -24,20 +24,20 @@ if args.weights:
     subprocess.run(["cargo", "run", "--locked", "--release", "--", "--weights",
                     str(args.weights.resolve()), "tbp"], input='{"type":"quit"}\n',
                    text=True, cwd=root, check=True, stdout=subprocess.DEVNULL)
-    env["GOSHAWK_WASM_WEIGHTS"] = json.dumps(json.loads(raw), separators=(",", ":"))
+    env["AOTAKA_WASM_WEIGHTS"] = json.dumps(json.loads(raw), separators=(",", ":"))
 out.mkdir(parents=True, exist_ok=True)
 # Keep feature-specific binaries independent even when two builds overlap.
 build = target / ("offense" if attack else "tuned") if attack or args.weights else target
-command = ["cargo", "build", "--locked", "--release", "-p", "goshawk-jstris", "--lib",
+command = ["cargo", "build", "--locked", "--release", "-p", "aotaka-jstris", "--lib",
            "--target", "wasm32-unknown-unknown", "--target-dir", str(build)]
 if attack:
     command += ["--features", "attack"]
 subprocess.run(command, cwd=root, check=True, env=env)
-raw = (build / "wasm32-unknown-unknown/release/goshawk_jstris.wasm").read_bytes()
-source = (root / 'browser/worker.js').read_text().replace('__GOSHAWK_WASM__',base64.b64encode(raw).decode())
+raw = (build / "wasm32-unknown-unknown/release/aotaka_jstris.wasm").read_bytes()
+source = (root / 'browser/worker.js').read_text().replace('__AOTAKA_WASM__',base64.b64encode(raw).decode())
 source = source.replace('__SPIN_POOL__', (root / 'browser/parallel.js').read_text())
-(out / 'goshawk.js').write_text(source)
-print('Worker:',out / 'goshawk.js',len(raw),'wasm bytes')
+(out / 'aotaka.js').write_text(source)
+print('Worker:',out / 'aotaka.js',len(raw),'wasm bytes')
 adapter = (root / 'browser/guest.js').read_text()
 adapter = adapter.replace('__ATTACK__', json.dumps(attack))
 adapter = adapter.replace('__OBSERVE_SEATS__', (root / 'browser/observe.js').read_text())

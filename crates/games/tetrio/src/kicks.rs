@@ -1,6 +1,6 @@
 //! The offline and timed paths share a single ordered kick profile.
 use super::Offset;
-use goshawk_core::srs::{RotationSystem, SRS_PLUS};
+use aotaka_core::srs::{RotationSystem, SRS_PLUS};
 
 const ROTATION: &RotationSystem = &SRS_PLUS;
 

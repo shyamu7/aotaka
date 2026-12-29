@@ -1,6 +1,6 @@
 //! Apply the same visible-queue constraint to each recorded sequence.
 //! Compare openings without importing opponent attacks or inferring intent.
-use goshawk::{
+use aotaka::{
     Piece::*,
     games::tetrio::planner::{Policy, Position, Search},
 };

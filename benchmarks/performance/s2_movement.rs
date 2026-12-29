@@ -1,5 +1,5 @@
 //! Isolated local timing, with identical outputs required at each worker count.
-use goshawk::{
+use aotaka::{
     Piece,
     games::tetrio::{
         self,

@@ -15,10 +15,9 @@ import sys
 SKIP = {'.git', 'node_modules', '__pycache__', '.DS_Store', '.venv', '.cargo',
         'toolchain', 'test-prefix', 'incremental', '.fingerprint', 'deps'}
 BUILD = {'debug', 'doc', 'tmp', 'CACHEDIR.TAG', '.rustc_info.json'}
-KEEP = {'goshawk', 'goshawk.exe', 'goshawk.wasm', 'goshawk_jstris.wasm', 'goshawk.dylib',
-        'libgoshawk.dylib', 'libgoshawk.so'}
-
-KEEP |= {name.replace("goshawk", "tetrisbot") for name in KEEP}
+KEEP = {'aotaka', 'aotaka.exe', 'aotaka.wasm', 'aotaka_jstris.wasm', 'aotaka.dylib',
+        'libaotaka.dylib', 'libaotaka.so'}
+KEEP |= {name.replace("aotaka", old) for old in ("goshawk", "tetrisbot") for name in KEEP}
 
 def git(root, *args):
     return subprocess.check_output(['git', '-C', root, *args]).decode().rstrip('\n')

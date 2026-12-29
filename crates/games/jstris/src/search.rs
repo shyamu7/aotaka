@@ -1,12 +1,12 @@
 //! Deterministic beam search over the observable queue only.
 use crate::{Board, Piece, Spin, Weights, moves, rules::Chain};
-use evaluation::*;
-use goshawk_engine::{
+use aotaka_engine::{
     SearchBudget,
     beam::{self, Step},
     features::heights,
     preview,
 };
+use evaluation::*;
 use simulation::{blocked_after_rise, blocked_at_height, choices, raised_surface};
 use std::{cmp::Reverse, collections::HashSet};
 

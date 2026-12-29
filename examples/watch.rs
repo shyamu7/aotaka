@@ -1,4 +1,4 @@
-use goshawk::{Cadence, SearchConfig, Weights, arena};
+use aotaka::{Cadence, SearchConfig, Weights, arena};
 
 // Like the existing duel entry point, durations here are in milliseconds.
 // No path arguments, external executables or output files in lab mode.

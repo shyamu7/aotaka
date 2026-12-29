@@ -1,6 +1,6 @@
 //! Offline S2 commands. No Jstris speed conversion or nested thread pool.
 use crate::USAGE;
-use goshawk::games::tetrio::{
+use aotaka::games::tetrio::{
     planner::{Pace, Search},
     record::{self, Settings},
     solo,
