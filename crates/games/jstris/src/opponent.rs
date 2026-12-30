@@ -1,6 +1,7 @@
 //! Local TBP child process. The arena remains authoritative on reachability.
-use crate::{Board, Piece, decision::Input, rules::Chain, supply::Bag, tbp};
-use aotaka_protocol_tbp::Client;
+use crate::{Board, Piece, decision::Input, moves, rules::Chain, supply::Bag};
+use aotaka_engine::debug;
+use aotaka_protocol_tbp::{self as tbp, Client, Validation};
 use serde_json::{Value, json};
 use std::{
     thread,
@@ -34,6 +35,81 @@ pub(crate) fn start_message(
     )
 }
 
+struct Prediction {
+    action: Value,
+    board: Board,
+    suffix: Vec<Piece>,
+    held: Option<Piece>,
+    bag: Bag,
+    chain: Chain,
+}
+impl Prediction {
+    fn matches(
+        &self,
+        board: &Board,
+        queue: &[Piece; 6],
+        held: Option<Piece>,
+        bag: Bag,
+        chain: Chain,
+    ) -> bool {
+        if &self.board != board
+            || self.held != held
+            || self.chain != chain
+            || !queue.starts_with(&self.suffix)
+        {
+            return false;
+        }
+        let mut expected = self.bag;
+        for &piece in &queue[self.suffix.len()..] {
+            expected.reveal(piece)
+        }
+        expected == bag
+    }
+}
+
+// Reuse each legal move set only within a single, immutable observation.
+struct Verification<'a> {
+    board: &'a Board,
+    queue: [Piece; 6],
+    held: Option<Piece>,
+    routes: [Option<Vec<moves::Landing>>; 2],
+}
+impl Verification<'_> {
+    fn check(&mut self, mv: &Value) -> Result<(Input, bool), &'static str> {
+        let t = tbp::target(mv).ok_or("invalid target")?;
+        let hold = tbp::hold_for(mv, t.piece, &self.queue, self.held)?;
+        if !moves::can_spawn(self.board, self.queue[0]) {
+            return Err("blocked spawn");
+        }
+        let routes = self.routes[usize::from(hold)]
+            .get_or_insert_with(|| moves::Rotations::Quarter.generate(self.board, t.piece));
+        let mut cells = routes.iter().filter(|m| m.cells == t.cells).peekable();
+        if cells.peek().is_none() {
+            return Err("unreachable target");
+        }
+        let m = cells.find(|m| m.spin == t.spin).ok_or("spin mismatch")?;
+        let replay = moves::replay(self.board, t.piece, &m.path).ok_or("invalid input")?;
+        if replay.cells != t.cells || replay.spin != t.spin {
+            return Err("replay mismatch");
+        }
+        Ok((
+            Input {
+                hold,
+                path: m.path.clone(),
+            },
+            false,
+        ))
+    }
+}
+
+struct Prepared {
+    board: Board,
+    queue: [Piece; 6],
+    held: Option<Piece>,
+    bag: Bag,
+    chain: Chain,
+}
+
 pub(crate) struct Opponent {
     client: Client,
     ready_at: Option<Instant>,
@@ -42,24 +118,32 @@ pub(crate) struct Opponent {
     // From the final preview write to P1 returning, to requesting P2's
     // suggestion, and from that request to receiving its JSON. No CPU claims.
     timings: Vec<[u64; 3]>,
-    last: Option<(Value, Board, usize)>,
+    last: Option<Prediction>,
+    state: Option<Prepared>,
     pub name: String,
     pub resets: usize,
+    requests: u64,
 }
 
 impl Opponent {
     pub fn launch(path: &str) -> Result<Self, String> {
-        let client =
-            Client::launch_with(path, json!({"type":"rules","randomizer":"seven_bag"}), &[])?;
+        let client = Client::launch_traced(
+            path,
+            json!({"type":"rules","randomizer":"seven_bag"}),
+            &[],
+            debug::enabled().then_some(debug::event),
+        )?;
         Ok(Self {
             name: client.name.clone(),
             client,
             last: None,
+            state: None,
             ready_at: None,
             last_was_start: true,
             window: None,
             timings: vec![],
             resets: 0,
+            requests: 0,
         })
     }
 
@@ -72,24 +156,34 @@ impl Opponent {
         chain: Chain,
         rows: &[[Option<char>; 10]],
     ) -> Result<(), String> {
-        if let Some((action, predicted, consumed)) = self.last.take() {
-            if predicted == *board {
-                self.client.send(json!({"type":"play","move":action}))?;
-                for p in &queue[6 - consumed..] {
-                    self.client
-                        .send(json!({"type":"new_piece","piece":format!("{p:?}")}))?;
+        let before = self.client.restarted;
+        let update = match self.last.take() {
+            Some(prediction) if prediction.matches(board, &queue, held, bag, chain) => {
+                tbp::SyncPosition::Advance {
+                    movement: prediction.action,
+                    draws: queue[prediction.suffix.len()..].to_vec(),
                 }
-                self.last_was_start = false;
-                self.ready_at = Some(Instant::now());
-                return Ok(());
             }
-            // A garbage insertion has no incremental representation in MVP.
-            self.client.send(json!({"type":"stop"}))?;
-            self.resets += 1;
-        }
+            Some(_) => {
+                self.resets += 1;
+                tbp::SyncPosition::Reset
+            }
+            None => tbp::SyncPosition::Start,
+        };
+        self.last_was_start = !matches!(update, tbp::SyncPosition::Advance { .. });
         self.client
-            .send(start_message(queue, held, bag, chain, rows)?)?;
-        self.last_was_start = true;
+            .synchronize(start_message(queue, held, bag, chain, rows)?, update)?;
+        if self.client.restarted != before {
+            self.last_was_start = true;
+            self.resets += 1
+        }
+        self.state = Some(Prepared {
+            board: *board,
+            queue,
+            held,
+            bag,
+            chain,
+        });
         self.ready_at = Some(Instant::now());
         Ok(())
     }
@@ -117,6 +211,16 @@ impl Opponent {
     ) -> Result<Option<Input>, String> {
         // Background-search engines need a scheduling window after start/play.
         let ready = self.ready_at.take().ok_or("未同步 TBP")?;
+        let Prepared {
+            board: prepared,
+            queue: preview,
+            held: reserve,
+            bag,
+            mut chain,
+        } = self.state.take().ok_or("未同步 TBP")?;
+        if prepared != *board || preview != queue || reserve != held {
+            return Err("TBP observation changed after prepare".into());
+        }
         let elapsed = ready.elapsed();
         // A full restart discards the search tree. Give the worker time to
         // expand a fresh root before its first suggestion.
@@ -129,8 +233,9 @@ impl Opponent {
             thread::sleep(window - elapsed);
         }
         let request = Instant::now();
-        self.client.send(json!({"type":"suggest"}))?;
-        let response = self.client.recv("suggestion")?;
+        let restarted = self.client.restarted;
+        let response = self.client.suggest()?;
+        self.resets += usize::from(self.client.restarted != restarted);
         if self.window.is_some() {
             self.timings.push([
                 elapsed.as_micros() as u64,
@@ -138,30 +243,71 @@ impl Opponent {
                 request.elapsed().as_micros() as u64,
             ]);
         }
-        let moves = response["moves"].as_array().ok_or("TBP 缺失候选")?;
-        for mv in moves {
-            if let Some(action) = tbp::decode(mv, board, &queue, held) {
-                let swap = action.starts_with('S');
-                let piece = if swap {
-                    held.unwrap_or(queue[1])
-                } else {
-                    queue[0]
-                };
-                let mut predicted = *board;
-                let lock =
-                    crate::moves::replay(board, piece, &action[1..]).ok_or("候选路径不可重放")?;
-                predicted.lock(&lock);
-                self.last = Some((
-                    mv.clone(),
-                    predicted,
-                    1 + usize::from(swap && held.is_none()),
-                ));
-                return Ok(Some(Input::decode(action)?));
+        self.requests += 1;
+        let choices = response["moves"].as_array();
+        let moves = choices.map_or(&[][..], Vec::as_slice);
+        let rejected = |count: usize, audit: Value| {
+            if !debug::enabled() {
+                return;
             }
+            let candidates: Vec<_> = moves.iter().take(count.min(8)).map(|m|{
+                let loc=&m["location"];
+                let piece=loc["type"].as_str().filter(|v|v.len()==1 && "IJLOSTZ".contains(v));
+                let orientation=loc["orientation"].as_str().filter(|v|matches!(*v,"north"|"south"|"east"|"west"));
+                json!({"piece":piece,"orientation":orientation,"x":loc["x"].as_i64(),"y":loc["y"].as_i64(),
+                       "geometry":aotaka_protocol_tbp::target(m).is_some()})
+            }).collect();
+            debug::event(
+                "invalid_suggestion",
+                json!({"rules":"jstris","seat":1,"ply":self.requests,
+                "board":board.0,"visible":queue.map(|p|format!("{p:?}")),"hold":held.map(|p|format!("{p:?}")),
+                "rejected":count,"candidate_audit":audit,"candidate_count":moves.len(),"candidates":candidates,
+                "root_visits":response["move_info"]["root_visits"].as_u64(),
+                "nodes":response["move_info"]["nodes"].as_u64(),"missing":choices.is_none()}),
+            );
+        };
+        let mode = self.client.validation();
+        let mut check = Verification {
+            board,
+            queue,
+            held,
+            routes: [None, None],
+        };
+        let batch = tbp::verify_candidates(moves, mode, |mv| check.check(mv))
+            .inspect_err(|_| rejected(moves.len(), json!({"reason":"candidate limit exceeded"})))?;
+        if choices.is_none() || moves.is_empty() || !batch.rejected.is_empty() {
+            rejected(batch.rejected.len(), batch.audit())
+        } else if mode != Validation::First && debug::enabled() {
+            debug::event(
+                "candidate_audit",
+                json!({"rules":"jstris","ply":self.requests,"candidate_audit":batch.audit()}),
+            )
         }
-        // TBP MVP defines an empty or entirely illegal suggestion as forfeiture.
-        eprintln!("{} 无可用候选 {moves:?}", self.name);
-        Ok(None)
+        choices.ok_or("TBP 缺失候选")?;
+        let Some(choice) = batch.selected()? else {
+            eprintln!("TBP 无可用候选，共 {} 项", moves.len());
+            return Ok(None);
+        };
+        let input = choice.input.clone();
+        let piece = if input.hold {
+            held.unwrap_or(queue[1])
+        } else {
+            queue[0]
+        };
+        let mut predicted = *board;
+        let lock = moves::replay(board, piece, &input.path).ok_or("候选路径不可重放")?;
+        let lines = predicted.judge(&lock).map_err(|_| "候选锁定失败")?;
+        chain.score(lines, lock.spin, predicted == Board::default());
+        let used = 1 + usize::from(input.hold && held.is_none());
+        self.last = Some(Prediction {
+            action: moves[choice.rank].clone(),
+            board: predicted,
+            suffix: queue[used..].to_vec(),
+            held: if input.hold { Some(queue[0]) } else { held },
+            bag,
+            chain,
+        });
+        Ok(Some(input))
     }
 }
 
@@ -269,4 +415,66 @@ fn randomizer_after_preview_and_hold_resync() {
     full.as_array_mut().unwrap().retain(|p| p != &revealed);
     assert_eq!(randomizer(swapped.bag).unwrap()["bag_state"], full);
     assert!(randomizer(Bag::default()).is_err());
+}
+
+#[test]
+fn legal_witness_uses_explicit_hold_and_reports_all_bad_ranks() {
+    use Piece::*;
+    let board = Board::default();
+    let mut check = Verification {
+        board: &board,
+        queue: [T, T, I, J, Z, L],
+        held: None,
+        routes: [None, None],
+    };
+    let shape = moves::Rotations::Quarter.generate(&board, T).remove(0);
+    let plain = tbp::encode(T, &shape);
+    let mut swapped = plain.clone();
+    swapped["hold"] = json!(true);
+    let mut wrong = plain.clone();
+    wrong["hold"] = json!("true");
+    let moves = [plain.clone(), wrong, swapped, plain];
+    let all = tbp::verify_candidates(&moves, Validation::All, |m| check.check(m)).unwrap();
+    assert_eq!(all.rejected, [(1, "invalid hold"), (3, "duplicate input")]);
+    assert!(!all.accepted[0].input.hold);
+    assert!(all.accepted[1].input.hold);
+    assert_eq!(all.accepted[0].input.path, all.accepted[1].input.path);
+    let strict = tbp::verify_candidates(&moves, Validation::Strict, |m| check.check(m)).unwrap();
+    assert!(strict.selected().is_err());
+}
+#[test]
+fn incremental_sync_checks_more_than_the_board() {
+    use crate::supply::Supply;
+    for swap in [false, true] {
+        let mut supply = Supply::new(42);
+        let before = supply.visible();
+        let chain = Chain::default();
+        let board = Board::default();
+        let expected = Prediction {
+            action: Value::Null,
+            board,
+            suffix: before[1 + usize::from(swap)..].to_vec(),
+            held: swap.then_some(before[0]),
+            bag: supply.bag,
+            chain,
+        };
+        supply.take(swap);
+        let q = supply.visible();
+        assert!(expected.matches(&board, &q, supply.held, supply.bag, chain));
+        assert!(!expected.matches(&board, &q, Some(before[1]), supply.bag, chain));
+        assert!(!expected.matches(&board, &q, supply.held, Bag::default(), chain));
+        assert!(!expected.matches(
+            &board,
+            &q,
+            supply.held,
+            supply.bag,
+            Chain {
+                streak: 1,
+                b2b: false
+            }
+        ));
+        let mut reordered = q;
+        reordered.swap(0, 1);
+        assert!(!expected.matches(&board, &reordered, supply.held, supply.bag, chain));
+    }
 }

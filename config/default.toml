@@ -1,0 +1,157 @@
+schema_version = 1
+kind = "bot"
+
+# 本文件是显式引用的公共风格。config/styles/*.toml 可用 extends = "../default.toml" 继承。
+# 同一字段依次以子风格、对局席位 override、命令行 --set 为准，最后受对局 limits 约束。
+# 用 config --match-config <文件> --export match|left|right 保存实际值。详见 docs/final/config.md。
+# 仅针对某一规则的风格可在首个表之前加 for_rules = "jstris"、"tetrio-s1" 或 "tetrio-s2"。
+# S2 的专用洞位预测、应手示例见 styles/s2-counter.toml，不要在三套规则共用的父文件设置 forecast。
+
+# 未指定搜索参数时，Jstris 用 12 × 3，TETR.IO 两季用 6 × 2。
+# [search]
+# width = 12
+# depth = 3
+# budget_us = 0
+# 起始束宽为 0 时固定使用 width。设为正值时从该宽度倍增加宽，封顶 width。
+# initial_width = 0
+# 每手主束搜索与探索合计可展开的父节点数，整层预扣。0 不限，1 只允许展开根。
+# max_expansions = 0
+
+# 可选探索。beam 保留原搜索，graph 搜索图，multi 多条未来块序，puct 按访问量与先验探索，dag 共享搜索图，auto 自动选择。
+# [exploration]
+# algorithm = "beam"
+# sampling = "weighted" # 仅 dag 使用。weighted 加权采样，ranked 按排名采样，best 选最高分
+# width = 6           # 1..64
+# horizon = 8         # 1..12 手
+# branches = 3        # 1..16 条块序
+# expansions = 32     # 1..4096 个探索节点
+# simulations = 64    # 1..8192 次 PUCT 模拟
+# capacity = 4096     # 0..65536，按缓存边数计，0 禁用缓存
+# ponder = false # 持续扩图，需 persistent。离线使用至少两个线程，原生 TBP 需 background
+# ponder_expansions = 256 # 每次后台扩图预算，1..65536
+# persistent = false # 仅 dag，确认落锁后保留子图与工作线程，需要非零内存与容量
+# memory_kib = 32768  # 0..262144，跨手缓存估算上限（KiB），0 禁用跨手缓存
+# share = 30          # 1..80，主搜索预算中探索可占的百分比上限
+# adaptive = false    # 自适应分配探索预算
+# background = false  # 原生 Jstris TBP 使用非 beam 算法，离线 S1/S2 需驻留 DAG 与至少两个线程
+
+# 可选的附加评价，不改裁判。权重为 -100 到 100 的整数，正数奖励、负数扣分。
+# 数组从左至右各十列。Jstris 的 jeopardy 用首步输入数，两季用每步帧数。
+# [scoring]
+# covered_depth = 0
+# cover_cap = 6
+# above_floor = 0
+# floor = 0
+# columns = [0,0,0,0,0,0,0,0,0,0]
+# well = [0,0,0,0,0,0,0,0,0,0]
+# jeopardy = 0
+# counter_cancel = 0
+# rush_sent = 0
+# tetris_wait = 0
+# tetris_wait_height = 8
+
+# 战术选择。默认保留首解，fastest 与 attack 在没有墙钟限制时比较至多 8 条 PCF 路线。
+# [strategy]
+# pc_order = "first"
+# pc_four_line = false # 十手四行条件规划，需要 pc_chain、允许连续全消
+# pc_samples = 0 # 0 自动，1..5040 为条件供给样本上限
+# pc_overlap = false # 多线程无时限且无节点限额，需 pc_chain
+# pc_expectimax = false # 两轮二行硬降续局估值，需 pc_chain
+# pc_chain = false  # 还需 pc.allow_continuation，比较全消后可用的接续机会
+# book_mirror = false  # 同时搜索镜像图谱，沿用定式名单和排除项
+# pc_reuse = false  # 上一手实际兑现后才允许复用剩余目标
+# pc_exclusive = false
+# pc_odds = 0       # 下一枚揭示的几何命中率权重
+# book_depth = 0    # 0..6，0 保留图谱原顺序
+# exclude = []      # 可选 KasugAI 图谱的 家族:章节
+# slot_limit = 0    # 0..3，0 禁用附加填槽
+# bag_slots = false
+# slot_lines = 0
+# projected_surface = false
+# ren = [0,0,0,0,0] # 连续消行达到 3、5、7、9、11 手，取最高档
+# break_first = 0
+# short_b2b = 0
+# bridge = 0
+# counter = 0
+# wide_donation = 0
+# early_fire = 0
+
+# 多手战术。关闭时不保留战术分支，也不累计跨手战术状态。
+# [campaign]
+# enabled = false
+# reserve = 3      # 0..6，在原束宽内为不同战术留位
+# max_age = 8      # 1..32，同一计划连续承接的手数上限
+# danger = 15      # 4..22，已知堆高与剩余来袭之和达到阈值时停止蓄势
+# 下列各项 0..100。数值为附加分权重，战术权限由 tactics 控制。
+# power = 4
+# defense = 8
+# shape = 3
+# continuity = 5
+# spins = 4
+# wide = 4
+# chain = 3
+# donation = 0   # 可见构造块与后续 T 旋投影，0..100
+# finisher = 0   # 连击收尾恢复，0..100
+# ren_cut = 4     # 有合法续消仍断连时的代价，0..100
+# ren_weak = 2    # 弱连击结束时每次无送出且未抵消的普通小消代价，0..100
+# spike_min = 6   # 连续净送出达到多少行算爆发，1..40
+# spin_depth = 3  # 按可见 T 数投影，0..3，0 关闭构型投影
+# stacking = "auto" # auto、edge (9-0)、six_three (6-3)、seven_two (7-2)、off
+
+# 完整搜索层交付后的选招。默认关闭，原有战术开关与可见权限继续生效。
+# [decision]
+# conditioning = 0 # 公开敌情对搜索评价与回传的总强度，0 关闭，以下各项 0..100
+# condition_term1 = 10
+# condition_term2 = 10
+# condition_attack = 10
+# condition_terrain = 10
+# prediction = 0 # 公开敌情连续消行预测，0..100
+# last_stand = false # 动态决策中央筛选全部越线时比较爆发
+# adaptive = false   # 启用逐手自适应仲裁。下列七项为非负整数权重，0..100
+# position = 3       # 首手地形、洞、井和堆高
+# offense = 5        # 首手净送出
+# relief = 6         # 到期抵消、挖掘与降高
+# tempo = 1          # 操作数与执行时间代价
+# horizon = 3        # 后两手攻防和末盘变化
+# reserve = 2        # 连击、B2B 和可用 T 槽
+# scouting = 4       # 对手画像，0 关闭此模型
+# danger = 15        # 中央堆高加到期行达到该值转入保命，4..20
+# book_first = false      # 低盘时优先通过路径与安全检查的定式
+# safety = "off"         # center 中央三列，visits 中央四列与访问量。动态模式全超线时先选最低风险高度
+# solvency = false        # S2 首选偿付不足时寻找可偿付路线
+# topout = false          # S2 首选顶出时回退
+# wide_response = false   # 依据公开敌情切换四宽对抗、抢攻或对冲
+# confirmations = 3       # 切换前需要的不同观测次数，1..32
+# ren_gap = 5             # 对方连续消行领先手数，0 关闭此条件
+# after_pc = "normal"    # normal、seed、no_rival、plain
+# gate = 0                # 可见敌情权重，0..100
+# belief = 0              # 两状态估计权重，0..100
+# intent = 0              # 当前作战方式的动作权重，0..100
+
+# 每项可选 off、auto、prefer。force 仅限明确的本地离线模式。
+# 只想关闭全消就修改下面的 pc 一行。开局与四宽各有独立开关。
+[tactics]
+pc = "auto"
+opening = "auto"
+four_wide = "off"
+combo = "auto"
+tspin = "auto"
+dig = "auto"
+
+# 省略名单表示使用当前构建中的默认顺序。自定义时按顺序尝试。
+# [opening]
+# allowed = ["cc-mko", "cc-hachispin"]
+
+[pc]
+allow_opening = true
+allow_midgame = true
+allow_continuation = false
+
+[four_wide]
+allow_center = true
+allow_side = false
+allow_midgame = false
+
+[opponent]
+enabled = false
+response = "off"

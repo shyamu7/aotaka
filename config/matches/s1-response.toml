@@ -1,0 +1,30 @@
+schema_version = 1
+kind = "match"
+
+[game]
+rules = "tetrio-s1"
+context = "offline"
+visibility = "both"
+
+[limits]
+workers = 1
+
+# 两席共用相同供给权限和基础风格，右席单独启用决策选项。
+[left]
+bot = "../styles/four-wide.toml"
+[left.override.opponent]
+enabled = true
+
+[right]
+bot = "../styles/four-wide.toml"
+[right.override.opponent]
+enabled = true
+
+[right.override.decision]
+book_first = true
+safety = "center"
+wide_response = true
+after_pc = "no_rival"
+gate = 8
+belief = 6
+intent = 12

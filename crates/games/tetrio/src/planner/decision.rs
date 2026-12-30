@@ -67,7 +67,8 @@ pub struct Decision {
     pub expired: bool,
     pub fallback: bool,
     pub(super) mode: Selection,
-    opponent: Option<Opponent>,
+    pub(super) control: Option<super::control::Control>,
+    pub(super) opponent: Option<Opponent>,
 }
 
 impl Position {
@@ -91,10 +92,31 @@ impl Position {
         cfg: Search,
         mode: Selection,
         opponent: Option<Opponent>,
-        mut observer: Option<&mut dyn SearchObserver>,
+        observer: Option<&mut dyn SearchObserver>,
     ) -> Decision {
-        let predicts = matches!(mode, Selection::Timing | Selection::Cadence);
-        let mode = if predicts && opponent.is_none() {
+        self.decide_bound(q, cfg, mode, opponent, observer, None)
+    }
+
+    pub(crate) fn decide_bound(
+        &self,
+        q: &[Piece],
+        cfg: Search,
+        mode: Selection,
+        opponent: Option<Opponent>,
+        mut observer: Option<&mut dyn SearchObserver>,
+        configured: Option<(&aotaka_engine::policy::Policy, &mut super::MainWork)>,
+    ) -> Decision {
+        use aotaka_engine::policy::Response;
+        let (policy, mut work) = configured.unzip();
+        let response = policy.map_or(mode, |p| match p.opponent.response {
+            Response::Timing => Selection::Timing,
+            Response::Cadence => Selection::Cadence,
+            Response::Off => Selection::Base,
+        });
+        let predicts = matches!(response, Selection::Timing | Selection::Cadence);
+        let mode = if predicts && opponent.is_some() && mode == Selection::Base {
+            response
+        } else if predicts && opponent.is_none() {
             Selection::Base
         } else {
             mode
@@ -112,6 +134,7 @@ impl Position {
         };
         let mut d = Decision {
             mode,
+            control: policy.map(|p| super::control::Control::new(self, p, cfg, mode, opponent)),
             opponent,
             planned_depth: cfg.depth,
             planned_width: cfg.width,
@@ -120,12 +143,12 @@ impl Position {
         if predicts && let Some(enemy) = opponent {
             let fitted = enemy
                 .estimated_locks
-                .filter(|&[a, b]| mode == Selection::Cadence && self.frame < a && a < b);
+                .filter(|&[a, b]| response == Selection::Cadence && self.frame < a && a < b);
             d.cadence_fitted = fitted.is_some();
             d.reply_frames = Some(fitted.unwrap_or_else(|| enemy.recent_locks(self.frame)));
         }
         for (visible, depth) in [(q, cfg.depth), (q, 1), (&q[..q.len().min(1)], 1)] {
-            if cfg.expired() {
+            if cfg.expired() || work.as_ref().is_some_and(|w| w.budget.exhausted()) {
                 break;
             }
             if let Some(trace) = observer.as_deref_mut() {
@@ -136,12 +159,16 @@ impl Position {
                 Search { depth, ..cfg },
                 Some(&mut d),
                 &mut observer,
+                work.as_deref_mut(),
             ) {
                 if let Some(trace) = observer.as_deref_mut() {
                     trace.chosen(&plan.turns);
                 }
                 d.input = Some(Input::from(&plan.turns[0]));
                 d.depth = plan.turns.len();
+                if let Some(c) = &mut d.control {
+                    c.proof = plan.turns;
+                }
                 break;
             }
             d.kept.clear();
@@ -174,13 +201,18 @@ impl Position {
             .frame
             .saturating_add(cfg.pace.interval_at(self.locks(), self.frame));
         let by = first.saturating_add(cfg.pace.interval_at(self.locks() + 1, first));
-        let delay = 20 + u32::from(self.duel.assumptions.activate_after_boundary);
+        let delay = self.duel.assumptions.garbage_delay(self.duel.season());
         let due: u64 = self
             .incoming()
             .take_while(|p| p.frame.saturating_add(delay) <= by)
             .map(|p| p.lines)
             .sum();
-        if u64::from(center(self.field.board)) + due.min(8) < threshold {
+        let due = self
+            .duel
+            .season()
+            .rise_cap()
+            .map_or(due, |cap| due.min(cap));
+        if u64::from(center(self.field.board)) + due < threshold {
             return cfg;
         }
         Search {
@@ -236,7 +268,11 @@ fn counts(nodes: &[Child<'_>]) -> ([usize; 4], [usize; 3]) {
 impl Decision {
     /// Frontier-only score. Never add a possible slot to accumulated damage.
     pub(super) fn terrain(&self, root: &Position, q: &[Piece], children: &mut [Child<'_>]) {
-        if !matches!(self.mode, Selection::Roof | Selection::AllSpin)
+        if self
+            .control
+            .as_ref()
+            .is_some_and(|c| !c.tactics.tspin.enabled())
+            || !matches!(self.mode, Selection::Roof | Selection::AllSpin)
             || root.incoming().next().is_some()
             || root.field.board.0.iter().any(|&c| c >= 1 << 12)
         {
@@ -244,7 +280,15 @@ impl Decision {
         }
         for n in children {
             if n.pos.hold == Some(Piece::T) || q[n.cursor..].contains(&Piece::T) {
-                n.score += super::tactics::potential(n.pos.field.board, Some(Piece::T), &[], 0) / 2;
+                n.score += super::tactics::potential(
+                    n.pos.field.board,
+                    Some(Piece::T),
+                    &[],
+                    0,
+                    false,
+                    true,
+                    self.control.as_ref().map_or(15, |c| c.danger()),
+                ) / 2;
             }
         }
     }
@@ -271,7 +315,8 @@ impl Decision {
                 | Selection::EarlyHorizon
                 | Selection::Swift
                 | Selection::Steady
-        ) || crate::attack::charge(p.b2b()) == 0
+        ) || p.duel.season == crate::Season::S1
+            || crate::attack::charge(p.b2b()) == 0
         {
             return fixed;
         }
@@ -280,6 +325,14 @@ impl Decision {
         for class in [0, 2, 3, 1] {
             if fixed >= width || fixed >= nodes.len() {
                 break;
+            }
+            if class == 3
+                && self
+                    .control
+                    .as_ref()
+                    .is_some_and(|c| !c.tactics.dig.enabled())
+            {
+                continue;
             }
             if let Some(i) = nodes.iter().position(|n| classes(n.first())[class])
                 && i >= fixed
@@ -297,7 +350,7 @@ impl Decision {
     }
 
     pub(super) fn rank(&mut self, pos: &Position, beam: &[Node], cfg: Search) -> usize {
-        let charged = crate::attack::charge(pos.b2b()) > 0;
+        let charged = pos.duel.season == crate::Season::S2 && crate::attack::charge(pos.b2b()) > 0;
         let mut indices = Vec::new();
         for (i, n) in beam.iter().enumerate() {
             if indices
@@ -307,7 +360,11 @@ impl Decision {
                 continue;
             }
             let pressure = if let (Some(enemy), Some(at)) = (self.opponent, self.reply_frames)
-                && charged
+                && (charged
+                    || self
+                        .control
+                        .as_ref()
+                        .is_some_and(|c| c.unconditional_response))
                 && !cfg.expired()
             {
                 scenarios(pos, &n.turns, enemy, at)
@@ -328,15 +385,26 @@ impl Decision {
         if cfg.expired() {
             return 0;
         }
-        if self.mode == Selection::Shelter {
-            self.selected = shelter(pos, &self.alternatives);
-            return indices[self.selected];
+        // Apply the explicit response when an independent safety or speed
+        // selector has not already found a necessary replacement.
+        let preferred = match self.mode {
+            Selection::Shelter => Some(shelter(pos, &self.alternatives)),
+            Selection::Swift => Some(swift(pos, cfg, &self.alternatives)),
+            _ => None,
+        };
+        if let Some(index) = preferred
+            && (index != 0 || self.reply_frames.is_none())
+        {
+            self.selected = index;
+            return indices[index];
         }
-        if self.mode == Selection::Swift {
-            self.selected = swift(pos, cfg, &self.alternatives);
-            return indices[self.selected];
-        }
-        if !charged {
+        let predictive = self.reply_frames.is_some()
+            && self
+                .control
+                .as_ref()
+                .is_some_and(|c| c.unconditional_response);
+        let s1_dig = self.mode == Selection::Dig && pos.duel.season == crate::Season::S1;
+        if !(charged || predictive || s1_dig) {
             return 0;
         }
         let by_class = |class: usize| {
@@ -344,11 +412,14 @@ impl Decision {
                 .iter()
                 .position(|a| classes(&a.first)[class])
         };
-        self.selected = match self.mode {
+        let by_mode = match self.mode {
             Selection::Bank => by_class(0).or_else(|| by_class(1)),
             Selection::Release => by_class(2),
             Selection::Dig => by_class(3),
-            Selection::Timing | Selection::Cadence => {
+            _ => None,
+        };
+        self.selected = match by_mode {
+            None if self.reply_frames.is_some() => {
                 // Break ties in favour of the original best. Bound how far
                 // the uncertain response model can move a close decision.
                 let score = |a: &Alternative| {
@@ -361,11 +432,10 @@ impl Decision {
                         best = i;
                     }
                 }
-                Some(best)
+                best
             }
-            _ => None,
-        }
-        .unwrap_or(0);
+            index => index.unwrap_or(0),
+        };
         indices[self.selected]
     }
 }
@@ -432,7 +502,7 @@ fn top(board: Board) -> i64 {
 /// Opponent releases on a single, extends by a mini then releases, or
 /// spends the next placement without clearing. Replay up to two *visible*
 /// planned locks, stopping as soon as a changed rise invalidates the path.
-fn scenarios(pos: &Position, turns: &[Turn], enemy: Opponent, at: [u32; 2]) -> [i64; 3] {
+pub(super) fn scenarios(pos: &Position, turns: &[Turn], enemy: Opponent, at: [u32; 2]) -> [i64; 3] {
     let single = Lock {
         lines: 1,
         ..Lock::default()

@@ -1,0 +1,18 @@
+schema_version = 1
+kind = "bot"
+extends = "campaign.toml"
+
+# 六手是上限，受 Hold 消耗与可见预览限制。
+[search]
+depth = 6
+
+[campaign]
+stacking = "auto"
+ren_cut = 4
+ren_weak = 2
+spike_min = 6
+spin_depth = 3
+
+[strategy]
+pc_exclusive = true
+book_depth = 6

@@ -32,14 +32,30 @@ fn pc_candidate(board: Board, remaining: usize) -> bool {
 
 // Keep a bounded set of alternatives in the same deterministic worker pool.
 // No synthetic attack for either objective. They must win on actual outcomes.
-pub(super) fn prune(nodes: &mut Vec<Child<'_>>, width: usize, left: usize, protected: usize) {
+pub(super) fn prune(
+    nodes: &mut Vec<Child<'_>>,
+    width: usize,
+    left: usize,
+    protected: usize,
+    pc_enabled: bool,
+    combo_enabled: bool,
+    control: Option<&super::control::Control>,
+) {
     if left == 0 || nodes.len() <= width {
         nodes.truncate(width);
         return;
     }
     let available = width.saturating_sub(protected);
-    let mut pc = (width / 4).min(8).min(available);
-    let mut ren = (width / 8).min(3).min(available - pc);
+    let mut pc = if pc_enabled {
+        (width / 4).min(8).min(available)
+    } else {
+        0
+    };
+    let mut ren = if combo_enabled {
+        (width / 8).min(3).min(available - pc)
+    } else {
+        0
+    };
     let core = width - pc - ren;
     let mut seen = std::collections::HashSet::new();
     let mut extra = vec![];
@@ -49,7 +65,9 @@ pub(super) fn prune(nodes: &mut Vec<Child<'_>>, width: usize, left: usize, prote
         }
         let combo = n.pos.duel.players[0].combo;
         let keep_ren = ren > 0 && combo.is_some();
-        let keep_pc = pc > 0 && pc_candidate(n.pos.field.board, left);
+        let keep_pc = pc > 0
+            && pc_candidate(n.pos.field.board, left)
+            && control.is_none_or(|c| c.active(&n.pos).pc.enabled());
         if !(keep_pc || keep_ren) || !seen.insert((n.pos.field.board, n.pos.hold, n.cursor, combo))
         {
             continue;
@@ -79,21 +97,29 @@ pub(super) fn prune(nodes: &mut Vec<Child<'_>>, width: usize, left: usize, prote
 
 // Value usable I wells and T roofs near the surface, only with a visible
 // matching piece. These are frontier hints; timed_moves decides reachability.
-pub(super) fn potential(board: Board, hold: Option<Piece>, q: &[Piece], pending: u64) -> i64 {
+pub(super) fn potential(
+    board: Board,
+    hold: Option<Piece>,
+    q: &[Piece],
+    pending: u64,
+    well: bool,
+    tee: bool,
+    danger: u8,
+) -> i64 {
     let h = aotaka_engine::features::heights(&board).map(|v| v as u32);
     let top = *h.iter().max().unwrap();
-    if top + pending.min(20) as u32 >= 15 {
+    if top.saturating_add(pending.min(40) as u32) >= u32::from(danger) {
         return 0;
     }
     let visible = |piece| hold == Some(piece) || q.contains(&piece);
     let mut best = 0;
-    if visible(Piece::I) {
+    if well && visible(Piece::I) {
         for (x, &y) in h.iter().enumerate() {
             let depth = aotaka_engine::features::well_depth(&board, x, y);
             best = best.max([0, 0, 24, 58, 120][depth.min(4) as usize]);
         }
     }
-    if visible(Piece::T) {
+    if tee && visible(Piece::T) {
         for x in 1..9 {
             let y = h[x];
             let l = h[x - 1].saturating_sub(y);

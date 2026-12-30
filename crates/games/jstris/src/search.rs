@@ -12,6 +12,7 @@ use std::{cmp::Reverse, collections::HashSet};
 
 mod book;
 mod cache;
+pub(crate) mod configured;
 mod evaluation;
 mod graph;
 mod nnue;

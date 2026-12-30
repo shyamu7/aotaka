@@ -1,0 +1,23 @@
+schema_version = 1
+kind = "match"
+
+[game]
+rules = "tetrio-s1"
+context = "offline"
+visibility = "both"
+
+[limits]
+workers = 4
+
+[left]
+bot = "../styles/resident.toml"
+[left.override.opponent]
+enabled = true
+
+[right]
+bot = "../styles/campaign-deep.toml"
+[right.override.opponent]
+enabled = true
+
+[left.override.exploration]
+background = true

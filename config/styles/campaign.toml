@@ -1,0 +1,22 @@
+schema_version = 1
+kind = "bot"
+extends = "../default.toml"
+
+[campaign]
+enabled = true
+
+[tactics]
+four_wide = "auto"
+
+[four_wide]
+allow_side = true
+allow_midgame = true
+
+[pc]
+allow_continuation = true
+
+[strategy]
+pc_chain = true
+pc_reuse = true
+book_mirror = true
+book_depth = 3

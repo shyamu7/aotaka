@@ -7,6 +7,11 @@
   ./dev catalog | list | reports     Profiles, recorded runs or benchmarks
   ./dev run GAME PROFILE SEED ...    Record and verify one or more runs
   ./dev import GAME FILE ...         Verify and copy existing local replays
+  ./dev samples ID ... --out FILE    Export adjudicated dual-seat training rows
+  ./dev assets --upstream DIR --test  Validate optional local resources in an isolated build
+  ./dev assess [options]             Paired search, lock and performance reports
+  ./dev condition                    Fit opponent weights from labelled choices without games
+  ./dev pool | optimize | promote    Offline opponent pools, tuning and holdout checks
   ./dev check                        Daily tests including native/Worker parity
   ./dev verify                       Daily + release, attack and fixed histories
   ./dev bench SUITE ...              Optional experiments, see ./dev bench
@@ -102,6 +107,9 @@ def check(extended):
     frontend(test=True)
     run("node", "browser/test-watch.cjs")
     worker()
+    run(*PYTHON, "browser/build.py", "--bot-config", "config/styles/no-pc.toml",
+        "--set", "search.depth=2", "--set", "search.budget_us=0")
+    run("node", "browser/test-configured-worker.cjs")
     if extended:
         run(*TEST, "--test", "local", "subprocess_duel", "--", "--ignored", "--exact")
         attack = ["--features", "attack", "--target-dir", "target/offense"]
@@ -148,8 +156,12 @@ def main(args):
         if action == "build":
             return
         action = "serve"
-    if action in ("serve", "catalog", "run", "list", "reports", "import"):
+    if action in ("serve", "catalog", "run", "list", "reports", "import", "samples"):
         os.execv(sys.executable, [*PYTHON, "-m", "tools.lab", action, *rest])
+    elif action == "assets":
+        os.execv(sys.executable, [*PYTHON, "tools/versus_assets.py", *rest])
+    elif action in ("condition", "assess", "pool", "optimize", "promote"):
+        os.execv(sys.executable, [*PYTHON, "-m", "tools.lab." + action, *rest])
     elif action in ("check", "verify"):
         check(action == "verify")
     elif action == "bench":

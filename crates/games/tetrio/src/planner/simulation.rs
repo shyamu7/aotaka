@@ -27,8 +27,11 @@ pub(crate) fn rise(
     let mut overflow = false;
     for packet in packets {
         let hole = hole_for(packet);
-        let n = u32::try_from(packet.lines).ok()?;
-        if n > 8 || hole >= 10 {
+        // S1 may raise an entire meter at once. Keep a complete 40-row
+        // snapshot even when the shift itself overflows the field.
+        overflow |= packet.lines > 40;
+        let n = packet.lines.min(40) as u32;
+        if hole >= 10 {
             return None;
         }
         let fill = (1u64 << n) - 1;
@@ -109,9 +112,10 @@ impl Position {
     pub(super) fn resolve(
         &self,
         draw: Draw,
-        landing: Landing,
+        mut landing: Landing,
         cfg: Search,
     ) -> Option<(Position, Turn)> {
+        landing.lock = self.duel.season.normalize(landing.lock);
         let frame = draw.start.checked_add(landing.frames)?;
         let mut duel = self.duel.clone();
         let outcome = duel.step(frame, [Some(landing.lock), None]).ok()?[0].take()?;
@@ -181,7 +185,8 @@ impl Position {
         path: &str,
         cfg: Search,
     ) -> Option<Turn> {
-        let (draw, landing) = self.replay_input(q, hold, path, cfg)?;
+        let (draw, mut landing) = self.replay_input(q, hold, path, cfg)?;
+        landing.lock = self.duel.season.normalize(landing.lock);
         Some(Turn {
             piece: draw.piece,
             hold,

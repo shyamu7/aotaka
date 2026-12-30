@@ -6,11 +6,20 @@ use std::{
     process::ExitCode,
 };
 
+#[cfg(not(target_arch = "wasm32"))]
+mod config;
+#[cfg(not(target_arch = "wasm32"))]
+mod execution;
 mod s2_cli;
 #[cfg(not(target_arch = "wasm32"))]
 mod tgm_cli;
 
 const USAGE: &str = "aotaka · 本地 1v1 实验场
+  aotaka config --match-config 文件.toml [--set right.tactics.pc=off] [--export match|left|right] [--expect-config 摘要]
+  aotaka play --match-config 文件.toml --out 回放 [--seed N] [--pps 左[,右]] [--frames N] [--set 字段=值] [--expect-config 摘要] [--rival 本地绝对路径 --rival-seat left|right]
+  aotaka config --bot-config 文件.toml [--host tbp|wasm|duel] [--set tactics.pc=off] [--export bot] [--expect-config 摘要]
+  aotaka duel --bot-config 文件.toml --rival 可信本地TBP程序绝对路径 --out 回放 [--seed N] [--pps 速度] [--rival-window-ms N]
+  aotaka tbp --bot-config 文件.toml [--pps 速度] [--set 字段=值]
   aotaka [--pps 速度] [--p2-pps 速度] battle [种子] [回放文件] [P2 相位毫秒]
   aotaka duel <greedy|self|TBP可执行文件> [种子] [回放文件或-] [束宽] [深度]
   aotaka diagnose <P1败局回放> [束宽 1..256]
@@ -20,11 +29,15 @@ const USAGE: &str = "aotaka · 本地 1v1 实验场
   策略 fixed/adaptive/pressure/book/neural/full/bag/rescue/nnue/tree/nova/pc/tempo/tactics/coach/app/power/chain/spin/spin-180/spin-180-gate/spin-180-dig/spin-180-cover/tdpc/pc-watch/pc-scout/pc-rush/pc-guard/pc-forecast/spin-fifo/spin-clean/spin-ren/spin-flow/spin-check/spin-tie/pc-risk
   aotaka solo <种子> <落块数> [策略]
   aotaka [--threads 1..8] [--pps N] tetrio-s2 <种子> <落块数 1..10000> (离线对照，无对手)
-  aotaka [--threads N] [--pps 左[,右]] s2-duel <左策略> <右策略> <种子> <帧数> [记录.json] [--width N] [--depth N] [--budget-us N] [--phase-frames P2首手目标延后帧数] [--blind] [--rival 可信本地绝对路径，限一席 tbp] [--rival-root 外部配置目录绝对路径]
-  aotaka s2-replay <记录.json>
+  aotaka execute   每行读写一个 JSON，按规则恢复路径或逐键确认
+  aotaka [--threads N] [--pps 左[,右]] s1-duel|s2-duel <左策略> <右策略> <种子> <帧数> [记录.json] [--width N] [--depth N] [--budget-us N] [--phase-frames P2首手目标延后帧数] [--blind] [--rival 可信本地绝对路径，限一席 tbp] [--rival-root 外部配置目录绝对路径]
+  aotaka s1-replay | s2-replay <记录.json>
+  s1-watch、s1-fork、s1-probe、s1-recover 与下列 S2 复盘命令同参数，限本季记录
   aotaka s2-watch <记录.json> [同一位置的换招记录.json] <离线复盘.html>
   aotaka s2-fork <记录.json> <动作序号> <替代输入或 same> <新记录.json> [--window 帧数] [--future 种子] [--rival 可信本地绝对路径] [--rival-root 外部配置目录绝对路径]
+  aotaka s2-recover <记录.json> <动作序号> <已执行输入含 P 或 S> [--max-nodes N] [--max-bytes N]
   aotaka s2-probe <记录.json> <动作序号> <束宽> [替代策略] [--depth N] [--routes]
+  S1 策略 immediate/free/tactical/triple，禁用 :lanes/:bank/:release/:allspin/:timing/:cadence 和 @sample/@median，外部对手需声明 aotaka_tetrio_s1
   S2 策略 immediate/surge/free/tactical/triple，选填 :lanes/:bank/:release/:dig/:timing/:cadence/:shelter/:horizon/:horizon16/:roof/:allspin/:swift/:steady，洞位可加 @frame/@sample/@median。PPS 逐手用正数，平均用 avg:正数，不限速用 raw
   aotaka tgm --help                 Steam 规则离线决策、复验与对战
   aotaka weights [tactics]
@@ -51,8 +64,22 @@ fn pace(s: String) -> Result<aotaka::Cadence, String> {
 fn run() -> Result<(), String> {
     let mut args: Vec<_> = env::args().skip(1).collect();
     #[cfg(not(target_arch = "wasm32"))]
+    if args.as_slice() == ["execute"] {
+        return execution::serve();
+    }
+    #[cfg(not(target_arch = "wasm32"))]
     if args.first().is_some_and(|s| s == "tgm") {
         return tgm_cli::run(&args[1..]);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if args
+        .first()
+        .is_some_and(|v| matches!(v.as_str(), "config" | "play"))
+        || args
+            .iter()
+            .any(|v| matches!(v.as_str(), "--match-config" | "--bot-config"))
+    {
+        return config::dispatch(args);
     }
     if s2_cli::applies(&args) {
         return s2_cli::run(args);
@@ -300,7 +327,28 @@ fn execute(
 }
 
 fn main() -> ExitCode {
-    if let Err(e) = run() {
+    #[cfg(not(target_arch = "wasm32"))]
+    let session = match env::var_os("AOTAKA_DEBUG_LOG") {
+        None => None,
+        Some(path) => match aotaka::engine::debug::start(std::path::Path::new(&path)) {
+            Ok(session) => Some(session),
+            Err(error) => {
+                eprintln!("无法新建调试日志 {error}");
+                return ExitCode::FAILURE;
+            }
+        },
+    };
+    let result = run();
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(log) = session
+        && let Err(error) = log.finish(result.is_ok())
+    {
+        eprintln!("调试日志未能完整写入 {error}");
+        if result.is_ok() {
+            return ExitCode::FAILURE;
+        }
+    }
+    if let Err(e) = result {
         eprintln!("{e}");
         ExitCode::FAILURE
     } else {

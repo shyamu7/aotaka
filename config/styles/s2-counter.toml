@@ -1,0 +1,11 @@
+schema_version = 1
+kind = "bot"
+extends = "../default.toml"
+
+[opponent]
+enabled = true
+response = "cadence"
+
+[forecast]
+holes = "sample"
+revealed_first = true

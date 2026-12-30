@@ -3,6 +3,7 @@ pub mod arena;
 mod cadence;
 pub use cadence::Cadence;
 mod bot;
+pub mod configured;
 mod decision;
 pub use decision::*;
 pub mod moves;

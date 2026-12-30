@@ -1,4 +1,6 @@
 import './style.css'
+import './match.css'
+import { editor } from './match.ts'
 import { escape as esc, initialIndex, readCatalog, readReplay, validSeed, type Catalog, type Game, type Replay } from './model.ts'
 import { compareView, engineView, historyView } from './pages.ts'
 import { renderReplay, speeds, type Player } from './replay.ts'
@@ -18,6 +20,9 @@ const gameInput = el<HTMLSelectElement>('select[name=game]')
 const profileInput = el<HTMLSelectElement>('select[name=profile]')
 const seedInput = el<HTMLInputElement>('[name=seed]')
 const launchError = el('#launch-error')
+const chooseMatch = el<HTMLButtonElement>('#choose-match')
+const matchRoot = el('#match-options')
+let activeMatch: ReturnType<typeof editor> | undefined
 const submit = el<HTMLButtonElement>('button[type=submit]', form)
 
 function preference(key: string, value?: string) {
@@ -177,7 +182,26 @@ function updateDescription() {
   const selectedGame = catalog.games.find(g => g.id === gameInput.value)
   const p = selectedGame?.profiles.find(p => p.id === profileInput.value)
   el('#description').textContent = p?.description ?? '当前游戏没有可运行的配置。'
+  const template = selectedGame?.profiles.find(x => x.match)
+  chooseMatch.hidden = !template || !!p?.match
+  chooseMatch.onclick = () => {
+    if (template) {
+      profileInput.value = template.id
+      updateDescription()
+    }
+  }
   submit.disabled = !p
+  launchError.hidden = true
+  matchRoot.hidden = !p?.match
+  matchRoot.oninput = null
+  matchRoot.replaceChildren()
+  dialog.classList.toggle('dual', !!p?.match)
+  const errors = el('#match-errors')
+  errors.hidden = !catalog.matchErrors?.length
+  errors.textContent = catalog.matchErrors?.join(' · ') ?? ''
+  activeMatch = p?.match ? editor(matchRoot, gameInput.value, p, submit, request =>
+    api('matches/preview', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(request) })) : undefined
 }
 
 function updateProfiles(profile?: string) {
@@ -193,6 +217,7 @@ function launch(profile?: string) {
   updateProfiles(profile || replay?.run.profile)
   launchError.hidden = true
   dialog.showModal()
+  dialog.scrollTop = 0
 }
 
 function setBusy(busy: boolean) {
@@ -207,16 +232,19 @@ form.onsubmit = async e => {
   e.preventDefault()
   const seed = seedInput.valueAsNumber
   if (pending || !validSeed(seed)) return
-  const params = { game: gameInput.value, profile: profileInput.value, seed }
+  const match = activeMatch?.()
+  if (activeMatch && !match) return
+  const params = match ? { ...match, seed } : { game: gameInput.value, profile: profileInput.value, seed }
   setBusy(true)
   launchError.hidden = true
   try {
-    const result = readReplay(await api('runs', {
+    const result = readReplay(await api(match ? 'matches/run' : 'runs', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
     }))
-    if (result.run.game !== params.game || result.run.profile !== params.profile || result.run.seed !== seed) {
+    if (result.run.game !== params.game || result.run.profile !== params.profile || result.run.seed !== seed ||
+        (match && match.digest !== result.run.digest)) {
       throw Error('引擎返回的实验参数与请求不符，请刷新记录。')
     }
     stop()
@@ -229,6 +257,7 @@ form.onsubmit = async e => {
   } catch (error) {
     launchError.textContent = message(error)
     launchError.hidden = false
+    launchError.scrollIntoView({ block: 'center' })
   } finally {
     setBusy(false)
   }

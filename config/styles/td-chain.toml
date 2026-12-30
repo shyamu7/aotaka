@@ -1,0 +1,23 @@
+schema_version = 1
+kind = "bot"
+extends = "campaign-deep.toml"
+
+# 只供编入 KasugAI TD 图表的本地构建。由宿主指定规则与旋转权限。
+# 未命中定式时仍可走普通搜索。连续全消优先保留边界排序。
+[tactics]
+opening = "prefer"
+
+[opening]
+allowed = [
+  "ka-hachimitsu", "ka-meisou", "ka-hotcake", "ka-kuromitsu",
+  "ka-pc-spin", "ka-satsuki", "ka-bakery-td", "ka-tandoori",
+  "cc-dpc",
+]
+
+[strategy]
+pc_order = "first"
+pc_overlap = true
+pc_expectimax = true
+
+[decision]
+book_first = true

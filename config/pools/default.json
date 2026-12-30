@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "opponents": [
+    {"id": "baseline", "weight": 2},
+    {"id": "without-pc", "weight": 1, "overrides": {"tactics.pc": "off"}}
+  ]
+}

@@ -1,0 +1,74 @@
+#choose-match:not([hidden]) { width: 100%; color: var(--teal); background: #f1faf7; border-color: #c8e9de }
+#choose-match[hidden] { display: none }
+#experiment.dual { width: min(670px, 96vw); max-height: 94dvh; padding-block: 0 }
+.dual header, .dual footer { position: sticky; background: white; z-index: 1; padding-block: 14px }
+.dual header { top: 0; margin: 0; border-bottom: 1px solid var(--line) }
+.dual footer { bottom: 0; margin: 0; border-top: 1px solid var(--line) }
+.dual .launch-setup { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 12px }
+.dual .launch-setup > label, .dual input, .dual select { min-width: 0 }
+.dual #description, .dual #launch-tip { display: none }
+.match-context, .match-archive p { color: var(--muted); margin: 10px 0 }
+.match-grid { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(0, 1.15fr)); gap: 6px 10px; align-items: center }
+.match-grid > * { padding: 6px 10px; border-radius: 6px; overflow-wrap: anywhere }
+.match-grid small { display: block; color: var(--muted); font-size: 11px; font-weight: 400 }
+.match-all summary { margin-block: 8px; cursor: pointer; color: var(--teal) }
+.match-grid > div { min-width: 0; padding: 0 }
+.match-grid [data-opening] { margin-top: 4px; font-size: 12px; color: var(--teal) }
+#match-options .mode-note { color: var(--muted); font-size: 12px; margin: 8px 0 }
+.match-grid > span { font-size: 13px; color: #42546b }
+.match-grid > strong:nth-child(2) { color: var(--teal); background: #e6f8f1 }
+.match-grid > strong:nth-child(3) { color: #50469e; background: #f1eeff }
+.match-grid > span.different { background: #f4f6fa; font-weight: 550; color: var(--night) }
+.match-grid select, .match-grid input[type] { width: 100%; padding: 4px 8px; min-height: 33px; height: 35px }
+.match-more { margin: 12px 0; border-block: 1px solid var(--line); padding: 10px 0 }
+.match-more summary, #diagnostic summary, .match-archive summary { color: var(--teal); font-weight: 600; cursor: pointer; overflow-wrap: anywhere }
+.match-more p { color: var(--muted) }
+.match-buttons { display: flex; justify-content: space-between; gap: 8px; padding: 12px 0 }
+.match-buttons button { font-size: 13px }
+.match-buttons #validate { color: var(--teal); border-color: #a7d6cb }
+.match-downloads { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.match-downloads a { color: var(--teal); background: var(--soft); padding: 6px 10px; border-radius: 6px; text-underline-offset: 3px }
+.match-downloads a:hover { background: #e6f8f1 }
+#match-preview { font-size: 13px; overflow-wrap: anywhere }
+#match-preview p:first-child { color: var(--teal); font-weight: 550 }
+#match-errors, .match-warning { color: #96430d; font-size: 13px; overflow-wrap: anywhere }
+.match-archive { margin-top: 18px }
+.match-archive .match-grid { max-width: 740px }
+.details:has(#diagnostic details) #features { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(50px, 1fr)); row-gap: 8px }
+.details:has(#diagnostic details) #features strong { font-size: 15px }
+#diagnostic details { margin-top: 10px; font-size: 12px }
+#diagnostic pre { overflow: auto; max-height: 170px; padding: 8px; background: var(--soft); border-radius: 6px }
+#diagnostic p { font-size: 12px; margin-top: 8px }
+@media (max-width: 680px) {
+  .toolbar { flex-wrap: wrap }
+  #games { flex-wrap: wrap }
+  #experiment.dual { padding-inline: 12px }
+  .dual .launch-setup { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 10px }
+  .dual .launch-setup label:nth-child(2) { grid-column: 1 / -1; grid-row: 2 }
+  .match-grid { gap: 5px }
+  .match-grid > * { padding: 5px 4px; font-size: 12px }
+  .match-grid select, .match-grid input[type] { padding-inline: 3px; font-size: 13px }
+}
+
+#diagnostic .campaign { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; font-size: 12px }
+#diagnostic .campaign header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; color: var(--muted) }
+#diagnostic .campaign strong { color: var(--teal); font-size: 14px }
+#diagnostic .campaign ol { padding: 0; margin: 9px 0 0; display: flex; flex-wrap: wrap; gap: 4px; list-style: none }
+#diagnostic .campaign li { color: var(--teal); background: var(--soft); padding: 3px 6px; border-radius: 4px }
+#diagnostic .campaign li:first-child { background: var(--teal); color: white }
+
+#diagnostic .arbitration {
+  margin-top: 10px; padding: 10px 12px; background: var(--soft);
+  border-radius: 9px; font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.arbitration header { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 6px; color: var(--muted) }
+.arbitration header strong { color: var(--teal); font-size: 14px }
+.arbitration .route-scroll { margin-top: 8px; overflow: auto; max-height: 320px; border-radius: 6px; background: white }
+.arbitration th, .arbitration td { padding: 5px 7px }
+.arbitration td { max-width: 110px; white-space: normal; overflow-wrap: anywhere; min-width: 62px }
+.arbitration tbody + tbody tr:first-child > * { border-top: 2px solid var(--line) }
+.arbitration th:first-child { position: sticky; left: 0; background: white; font-weight: 500 }
+.arbitration thead th { position: sticky; top: 0; background: white; z-index: 1 }
+.arbitration thead th:first-child { z-index: 2 }
+.arbitration .winner { color: var(--teal); font-weight: 600; background: #e6f8f1 }
+.arbitration th.winner { color: white; background: var(--teal) }

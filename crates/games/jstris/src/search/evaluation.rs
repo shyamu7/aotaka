@@ -232,6 +232,17 @@ pub(super) fn terrain(s: &State, slots: Slots, w: &Weights) -> i32 {
 }
 
 pub(super) fn terrain_at(s: &State, slots: Slots, w: &Weights, raised: i32) -> i32 {
+    terrain_for(s, slots, w, raised, true, true)
+}
+
+pub(super) fn terrain_for(
+    s: &State,
+    slots: Slots,
+    w: &Weights,
+    raised: i32,
+    tspin: bool,
+    combo: bool,
+) -> i32 {
     let (has_t, mut left) = match slots {
         Slots::Legacy(t) => (t, 3),
         Slots::Known(n, _) => (n > 0, n),
@@ -246,7 +257,8 @@ pub(super) fn terrain_at(s: &State, slots: Slots, w: &Weights, raised: i32) -> i
     } else {
         -40 * buried_entry(&s.board) - entry_cost(&s.board) / 2
     };
-    if !ATTACK
+    if tspin
+        && !ATTACK
         && has_t
         && let Some(after) = triple(&board, slots.rotations())
     {
@@ -255,7 +267,8 @@ pub(super) fn terrain_at(s: &State, slots: Slots, w: &Weights, raised: i32) -> i
         value += 530;
         left -= 1;
     }
-    if left > 0
+    if tspin
+        && left > 0
         && let Some((projected, n)) = open_slot(&board, &h, bridges)
     {
         let weights = if matches!(slots, Slots::Known(..)) {
@@ -294,7 +307,7 @@ pub(super) fn terrain_at(s: &State, slots: Slots, w: &Weights, raised: i32) -> i
         Slots::Known(..) => board == s.board,
         Slots::Legacy(_) => value == 0,
     };
-    if has_t && build {
+    if tspin && has_t && build {
         let flat = shelf(&h, &board, peak);
         value += if bridges {
             flat.max(spin::setup(&h, &board))
@@ -302,7 +315,7 @@ pub(super) fn terrain_at(s: &State, slots: Slots, w: &Weights, raised: i32) -> i
             flat
         };
     }
-    if bridges && !has_t {
+    if tspin && bridges && !has_t {
         // A useful shelf outlives the preview. Preserve its option value
         // without removing any cells or projecting an unavailable T.
         value += if let Some((_, n)) = open_slot(&board, &h, true) {
@@ -347,7 +360,7 @@ pub(super) fn terrain_at(s: &State, slots: Slots, w: &Weights, raised: i32) -> i
     value
         + w.well * depth
         + 60 * i32::from(s.chain.b2b)
-        + (if ATTACK { 12 } else { 48 }) * s.chain.streak.min(6) as i32
+        + i32::from(combo) * (if ATTACK { 12 } else { 48 }) * s.chain.streak.min(6) as i32
         - w.height * peak
         - w.danger * (risk - 10).max(0)
         - 370 * (risk + raised - 15).max(0)

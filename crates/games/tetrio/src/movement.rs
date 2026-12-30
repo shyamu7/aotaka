@@ -3,6 +3,10 @@ use super::{Duel, Error, Lock, Outcome, Rotation};
 use crate::{Board, Piece, Spin};
 use aotaka_core::srs::{self, Point as Offset};
 
+#[cfg(test)]
+#[path = "golden.rs"]
+mod golden;
+
 #[path = "kicks.rs"]
 mod kicks;
 type Cells = [(u8, u8); 4];
@@ -47,7 +51,7 @@ pub struct Landing {
     pub after: Field,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Pose {
     x: i8,
     y: i8,
@@ -83,7 +87,7 @@ impl Shape {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct Step {
     pose: Pose,
     // A successful rotation can have a zero offset.
@@ -511,3 +515,5 @@ pub fn choose_attack<'a>(
 
 #[path = "physics.rs"]
 pub mod physics;
+
+pub use physics::{can_start, execute};

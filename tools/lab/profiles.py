@@ -4,9 +4,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROFILES = json.loads((ROOT / "profiles/local.json").read_text(encoding="utf-8"))
-NAMES = {"jstris": "Jstris", "tetrio": "TETR.IO S2", "tgm": "TGM"}
-FILES = {"jstris": "game.tmr", "tetrio": "game.json", "tgm": "game.jsonl"}
-VERIFY = {"jstris": ["frames"], "tetrio": ["s2-replay"], "tgm": ["tgm", "verify"]}
+NAMES = {"jstris": "Jstris", "tetrio-s1": "TETR.IO S1", "tetrio": "TETR.IO S2", "tgm": "TGM"}
+FILES = {"jstris": "game.tmr", "tetrio-s1": "game.json", "tetrio": "game.json", "tgm": "game.jsonl"}
+VERIFY = {"jstris": ["frames"], "tetrio-s1": ["s1-replay"], "tetrio": ["s2-replay"], "tgm": ["tgm", "verify"]}
 
 
 def validate(game, profile, seed):

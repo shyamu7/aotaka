@@ -1,0 +1,12 @@
+schema_version = 1
+kind = "bot"
+extends = "../default.toml"
+
+[tactics]
+four_wide = "prefer"
+combo = "auto"
+
+[four_wide]
+allow_center = true
+allow_side = false
+allow_midgame = true

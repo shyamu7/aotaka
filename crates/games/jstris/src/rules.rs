@@ -11,6 +11,7 @@ pub struct Chain {
 }
 
 mod attack;
+pub(crate) const PERFECT_CLEAR: u8 = attack::JSTRIS.perfect_clear;
 pub(crate) use attack::Attack;
 
 impl Chain {

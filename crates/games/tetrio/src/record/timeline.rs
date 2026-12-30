@@ -47,7 +47,9 @@ fn checked_data(log: &Value) -> Result<Value, String> {
         // strings in a generated document, even from a physically valid log.
         let prediction = d["reply_frames"][0]
             .as_u64()
-            .filter(|&at| !cfg.blind && o.opponent.locks > 0 && at > u64::from(o.position.frame))
+            .filter(|&at| {
+                !cfg.blind_at(o.side) && o.opponent.locks > 0 && at > u64::from(o.position.frame)
+            })
             .map(|at| {
                 json!({
                     "at": at, "index": o.opponent.locks,

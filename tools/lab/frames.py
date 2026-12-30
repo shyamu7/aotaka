@@ -57,6 +57,8 @@ def jstris(data):
                            "攻击": move["attack"], "送出": move["sent"],
                            "抵消": move["attack"] - move["sent"], "涨入": move["rise"],
                            "挖掘": move["dug"], "待涨": seat["pending"]}
+                if move.get("pc") is True:
+                    metrics["全消"] = 1
                 frames.append(frame(len(frames) + 1, ms, i, move["piece"], move["action"],
                                     boards, metrics))
     result = {"P1": "P1 胜", "P2": "P2 胜", "draw-limit": "时间上限", "draw-double": "同时出局"}
@@ -89,12 +91,22 @@ def tetrio(data):
             metrics = {"堆高": len(boards[i]), "消行": event["lines"],
                        "攻击": sum(event["raw"]), "送出": sum(event["sent"]),
                        "抵消": event["cancelled"], "涨入": sum(p[2] for p in event["risen"])}
+            if event.get("pc") is True:
+                metrics["全消"] = 1
             note = notes.get((i, locks[i]), {})
             for key, label in (("depth", "深度"), ("expanded", "展开")):
                 if type(note.get(key)) is int and 0 <= note[key] <= (1 << 53) - 1:
                     metrics[label] = note[key]
             frames.append(frame(len(frames) + 1, milliseconds(tick), i, event["piece"],
                                 event["input"], boards, metrics))
+            diagnostic = dict(note["policy"]) if isinstance(note.get("policy"), dict) else {}
+            # Full root tables belong to the offline CSV, not every UI frame.
+            diagnostic.pop("training", None)
+            for key in ("work", "evaluation", "decision", "interval"):
+                if isinstance(note.get(key), dict):
+                    diagnostic[key] = note[key]
+            if diagnostic:
+                frames[-1]["diagnostic"] = diagnostic
     summary = data["summary"]
     result = {"p1": "P1 胜", "p2": "P2 胜", "limit": "帧数上限",
               "double_ko": "同时出局", "no_plan": "无可用路径"}
@@ -184,12 +196,15 @@ def decode(game, path, verified):
         return jstris(verified)
     if game == "tgm" and "ticks" in verified:
         return shiranui(verified)
-    if game == "tetrio":
+    if game in ("tetrio", "tetrio-s1"):
         data = json.loads(path.read_bytes())
+        expected = "tetrio-s1" if game == "tetrio-s1" else "tetrio-s2"
+        if data["settings"].get("rules", "tetrio-s2") != expected:
+            raise ValueError("回放规则与所选游戏不一致")
         summary = data["summary"]
     else:
         data = [json.loads(line) for line in path.read_bytes().splitlines()]
         summary = data[-1]["end"]
     if verified != summary:
         raise ValueError("裁判摘要与记录不一致")
-    return tetrio(data) if game == "tetrio" else tgm(data)
+    return tetrio(data) if game in ("tetrio", "tetrio-s1") else tgm(data)

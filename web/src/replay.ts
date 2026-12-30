@@ -1,3 +1,4 @@
+import { archived, diagnostic } from './match.ts'
 import { describe, eventGroups } from './analysis.ts'
 import { clock, escape as esc, indexAt, type Frame, type Game, type Replay } from './model.ts'
 import { badge, date, download, el, empty, icon, number, options, profile, runtime } from './ui.ts'
@@ -56,8 +57,11 @@ export function renderReplay(
   speed: number, saveSpeed: (value: number) => void,
 ): Player | undefined {
   const { run, frames } = data
+  const config = data.snapshotUnavailable
+    ? '<p class="match-warning">配置快照丢失或发生变化，已隐藏设置与决策注释。回放和落锁帧已独立核对。</p>'
+    : archived(data.match)
   if (!frames.length) {
-    root.innerHTML = empty('没有可播放的步骤', run.result, download(run))
+    root.innerHTML = empty('没有可播放的步骤', run.result, download(run)) + config
     return
   }
   const series = frames[0].boards.map((_, seat) => heights(frames, seat))
@@ -90,7 +94,7 @@ export function renderReplay(
     <aside class="analysis">
       <section class="panel details">
         <header><h2>决策分析</h2><b id="move"></b></header>
-        <div id="action"></div><div id="features"></div>
+        <div id="action"></div><div id="features"></div><div id="diagnostic"></div>
       </section>
       <section class="panel trends">
         <header><h2>可见堆高</h2><div class="legend">${legend}</div></header>
@@ -103,6 +107,7 @@ export function renderReplay(
       </section>
     </aside>
   </div>
+  ${config}
   <section class="panel summary">
     <header><h2>本局数据</h2><span>${esc(run.result)}</span>
       <button data-compare="${esc(run.id)}">${icon('compare')}对比基准</button>
@@ -194,6 +199,12 @@ export function renderReplay(
       <code>${esc(frame.action)}</code></div>`
     el('#features').innerHTML = Object.entries(frame.metrics).map(([key, value]) =>
       `<span>${esc(key)}<strong>${number(value)}</strong></span>`).join('')
+    const notes = el('#diagnostic')
+    const expanded = new Set(Array.from(notes.querySelectorAll<HTMLDetailsElement>('details[open]'), d => d.dataset.panel))
+    notes.innerHTML = diagnostic(frame.diagnostic, frame.action)
+    for (const panel of notes.querySelectorAll<HTMLDetailsElement>('details')) {
+      panel.open = expanded.has(panel.dataset.panel)
+    }
     markStep()
   }
 

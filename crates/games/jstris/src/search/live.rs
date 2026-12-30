@@ -169,7 +169,7 @@ impl std::str::FromStr for Style {
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct View {
     pub board: Board,
     // Public movement rules for a PC witness, independent of the observer's style.

@@ -1,0 +1,16 @@
+schema_version = 1
+kind = "bot"
+extends = "td-chain.toml"
+
+# 仅用于双方信息可见的双席模板。采用 KasugAI 的切换次数与全消后对四宽的取舍。
+# 评分仍用 Aotaka 的单位、规则和决策器，未引入上游浮点权重。
+[opponent]
+enabled = true
+
+[decision]
+adaptive = true
+safety = "center"
+wide_response = true
+confirmations = 3
+ren_gap = 5
+after_pc = "plain"

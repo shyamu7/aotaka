@@ -22,7 +22,7 @@ impl engine::Ruleset for Jstris {
     type Analysis = ();
 }
 
-#[derive(Clone)]
+#[derive(Clone, Eq, PartialEq)]
 pub struct Observation {
     pub me: View,
     pub opponent: Option<View>,

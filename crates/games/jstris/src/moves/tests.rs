@@ -502,3 +502,53 @@ fn reachable_bag_positions_with_hold() {
         unique.len()
     );
 }
+
+#[test]
+fn grounded_tuck_avoids_midair_stop_without_changing_the_shortest_generator() {
+    let board = Board([3, 3, 3, 3, 3, 0, 0, 8, 3, 3]);
+    let target = [(6, 0), (6, 1), (7, 0), (7, 1)];
+    let shortest = generate(&board, Piece::O)
+        .into_iter()
+        .find(|m| m.cells == target)
+        .unwrap();
+    assert_eq!(shortest.path, format!("R{}RH", "D".repeat(19)));
+    let policy = Rotations::Quarter;
+    let route = policy
+        .easier_path(&board, Piece::O, &shortest.path, None)
+        .unwrap();
+    // Finish the descent before sliding right. One extra D removes a stop.
+    assert_eq!(route, format!("R{}RH", "D".repeat(20)));
+    let locked = replay(&board, Piece::O, &route).unwrap();
+    assert_eq!((locked.cells, locked.spin), (target, Spin::None));
+    assert!(policy.easier_path(&board, Piece::O, &route, None).is_none());
+    assert!(
+        policy
+            .easier_path(
+                &board,
+                Piece::O,
+                &shortest.path,
+                Some(std::time::Instant::now())
+            )
+            .is_none()
+    );
+}
+
+#[test]
+fn route_refinement_preserves_spin_and_rotation_permissions() {
+    let board = Board([3, 3, 3, 7, 16, 17, 3, 3, 3, 3]);
+    for policy in [Rotations::Quarter, Rotations::Jstris180] {
+        let mut outcomes = Outcomes::new();
+        let mut improved = 0;
+        for m in policy.generate(&board, Piece::T) {
+            let easier = policy.easier_path(&board, Piece::T, &m.path, None);
+            improved += usize::from(easier.is_some());
+            let route = easier.as_deref().unwrap_or(&m.path);
+            assert!(policy == Rotations::Jstris180 || !route.contains('F'));
+            let locked = replay(&board, Piece::T, route).unwrap();
+            assert_eq!((locked.cells, locked.spin), (m.cells, m.spin));
+            outcomes.insert((locked.cells, locked.spin));
+        }
+        assert!(improved > 0);
+        assert_eq!(outcomes, reference_with(&board, Piece::T, policy));
+    }
+}

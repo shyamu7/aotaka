@@ -44,8 +44,19 @@ impl Cadence {
             .then_some(Self { nanos, index })
     }
 
+    pub(crate) fn nanos(self) -> u64 {
+        self.nanos
+    }
+
     pub(crate) fn locks(self) -> usize {
         (self.index - 1) as usize
+    }
+
+    /// Public time of the previous lock relative to this player's origin.
+    /// An ordinal is required. A relative phase alone is not a timestamp.
+    pub(crate) fn last_lock_ms(self) -> Option<u64> {
+        let n = self.locks() as u64;
+        (n != 0).then(|| (self.nanos * n + MS / 2) / MS)
     }
 
     pub(crate) fn valid(self) -> bool {

@@ -7,7 +7,7 @@ use crate::{
 use std::collections::BTreeMap;
 
 #[derive(Default)]
-pub(super) struct Routes {
+pub(crate) struct Routes {
     attempts: usize,
     layers: Vec<[Stage; 2]>,
     chosen: Vec<Value>,
@@ -41,6 +41,20 @@ fn detail(t: &Turn) -> Value {
         "lines":m.lock.lines,"dig":m.lock.garbage_lines,"combo":out.combo,
         "released":out.released,"raw":out.raw,"sent":out.sent,"cancelled":out.cancelled,
     })
+}
+
+/// A projection excludes future opponent locks. Its sent amount may be
+/// crossed or cancelled differently by the actual simultaneous settlement.
+pub(crate) fn plan_step(t: &Turn) -> Value {
+    let mut step = detail(t);
+    step["hold"] = json!(t.hold);
+    step["pc"] = json!(t.landing.lock.perfect_clear);
+    step["raw"] = json!(t.outcome.raw.iter().sum::<u64>());
+    step["sent"] = json!(t.outcome.sent.iter().sum::<u64>());
+    step["rise"] = json!(t.outcome.risen.iter().map(|p| p.lines).sum::<u64>());
+    step["b2b"] = json!(t.outcome.b2b);
+    step["before_rise"] = json!(t.landing.after.board.0);
+    step
 }
 
 impl Stage {
@@ -119,7 +133,7 @@ impl SearchObserver for Routes {
 }
 
 impl Routes {
-    pub(super) fn report(self) -> Value {
+    pub(crate) fn report(self) -> Value {
         let layers: Vec<_> = self
             .layers
             .iter()

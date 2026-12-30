@@ -60,8 +60,10 @@ pub(crate) fn decode_with(
     Some(format!("{}{}", if swap { 'S' } else { 'P' }, mv.path))
 }
 
+#[derive(Clone)]
 struct Position {
     board: Board,
+    garbage: u64,
     queue: Vec<Piece>,
     held: Option<Piece>,
     chain: Chain,
@@ -74,6 +76,7 @@ impl Position {
             return None;
         }
         let mut board = Board::default();
+        let mut garbage = 0;
         for (y, row) in rows.iter().enumerate() {
             let row = row.as_array()?;
             // Between pieces no completed rows remain.
@@ -82,7 +85,9 @@ impl Position {
             }
             for (x, c) in row.iter().enumerate() {
                 if !c.is_null() {
-                    if c != "G" {
+                    if c == "G" {
+                        garbage |= 1 << y;
+                    } else {
                         piece(c)?;
                     }
                     board.0[x] |= 1 << y;
@@ -106,6 +111,7 @@ impl Position {
         };
         Some(Self {
             board,
+            garbage,
             queue,
             held,
             chain,
@@ -115,6 +121,11 @@ impl Position {
 
     fn play(&mut self, v: &Value, rotations: moves::Rotations) -> Option<()> {
         let (swap, mv) = legal_move(v, &self.board, &self.queue, self.held, rotations)?;
+        if self.garbage != 0 {
+            let mut surface = self.board;
+            let rows = surface.lock_rows(&mv.cells);
+            self.garbage = search::configured::remaining_garbage(self.garbage, rows);
+        }
         let lines = self.board.judge(&mv).ok()?;
         self.chain
             .score(lines, mv.spin, self.board == Board::default());
@@ -171,14 +182,19 @@ impl Position {
 
 fn info() -> Value {
     json!({"type":"info","name":"Aotaka","version":env!("CARGO_PKG_VERSION"),
-        "author":"Aotaka contributors","features":["move_info","randomizer"]})
+        "author":"Aotaka contributors","features":["move_info","randomizer","aotaka_request_id","tm_preview","tm_route"]})
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 mod ponder;
+mod sync;
 
 #[derive(Default)]
 struct Session {
+    configured: Option<crate::configured::Seat>,
+    started: bool,
+    revision: u64,
+    prepared: Vec<(Piece, crate::configured::Seat)>,
     suggested_rotations: moves::Rotations,
     cadence: Option<Cadence>,
     base_cadence: Option<Cadence>,
@@ -353,7 +369,15 @@ impl Session {
 
     fn views(&self, msg: &Value) -> Option<(View, Option<View>)> {
         let cadence = self.cadence.unwrap_or_default();
-        let mut me = Self::view(self.state.as_ref()?, msg, cadence)?;
+        self.projected_views(self.state.as_ref()?, msg, cadence)
+    }
+    fn projected_views(
+        &self,
+        pos: &Position,
+        msg: &Value,
+        cadence: Cadence,
+    ) -> Option<(View, Option<View>)> {
+        let mut me = Self::view(pos, msg, cadence)?;
         // An enemy-only observation on this lock must not clear our known
         // packets. Never carry them across a play, refill or restart.
         if matches!(msg["type"].as_str(), Some("suggest" | "tm_update"))
@@ -379,7 +403,55 @@ impl Session {
         Some((me, enemy))
     }
 
+    fn configured_suggest(&mut self, msg: &Value) -> Result<Value, String> {
+        if [
+            "tm_style",
+            "tm_warm",
+            "tm_max",
+            "tm_partition",
+            "tm_config",
+            "tm_policy",
+        ]
+        .iter()
+        .any(|name| msg.get(name).is_some())
+        {
+            return Err("策略已由宿主绑定，不允许局中改写".into());
+        }
+        if msg["tm_partial"] == true
+            && self
+                .state
+                .as_ref()
+                .is_some_and(|p| (1..6).contains(&p.queue.len()))
+        {
+            return self.short_suggestion();
+        }
+        let obs = self.observe(msg)?;
+        let meter = if Self::has_meter(msg) {
+            Self::valid_meter(msg)
+        } else {
+            self.observed_meter
+        };
+        let pos = self.state.as_ref().ok_or("尚未收到完整 start")?;
+        let seat = self.configured.as_mut().ok_or("尚未绑定配置")?;
+        let input = seat.decide(obs, pos.garbage, meter)?;
+        let trace = seat.trace().ok_or("缺少决策信息")?;
+        let current = *pos.queue.first().ok_or("缺少当前块")?;
+        let mut reply = pos
+            .encode_choice(current, &input.command(), 0, 0)
+            .ok_or("动作无法转换为 TBP")?;
+        reply["move_info"] = trace.clone();
+        Ok(reply)
+    }
+
     fn suggest(&mut self, msg: &Value) -> Option<Value> {
+        if self.configured.is_some() {
+            return Some(self.configured_suggest(msg).unwrap_or_else(|reason| {
+                if let Some(seat) = self.configured.as_mut() {
+                    seat.invalidate();
+                }
+                json!({"type":"suggestion","moves":[],"move_info":{"error":reason}})
+            }));
+        }
         self.suggested_rotations = moves::Rotations::Quarter;
         let pos = self.state.as_ref()?;
         let fresh = Self::has_meter(msg) || msg.get("tm_enemy").is_some();
@@ -512,19 +584,68 @@ impl Session {
         Some(reply)
     }
 
-    fn handle(&mut self, msg: &Value) -> Option<Value> {
+    fn apply(&mut self, msg: &Value) -> Option<Value> {
+        // A new piece or a changed meter invalidates the previous answer,
+        // even if the next legal play happens to use the same input string.
+        if matches!(
+            msg["type"].as_str(),
+            Some("new_piece" | "tm_preview" | "tm_update" | "stop" | "quit" | "rules")
+        ) && let Some(seat) = self.configured.as_mut()
+        {
+            seat.invalidate();
+        }
         let reply = self.process(msg);
         if matches!(
             msg["type"].as_str(),
-            Some("start" | "new_piece" | "play" | "tm_update" | "stop" | "quit" | "rules")
+            Some(
+                "start"
+                    | "new_piece"
+                    | "tm_preview"
+                    | "play"
+                    | "tm_update"
+                    | "stop"
+                    | "quit"
+                    | "rules"
+            )
         ) {
             self.enemy_offset = self.offset(msg);
+            // Cached packets can inform estimates, but only a complete
+            // snapshot at this update proves the current total.
             self.observed_meter = Self::valid_meter(msg);
             self.observation = if matches!(msg["type"].as_str(), Some("stop" | "quit" | "rules")) {
                 None
             } else {
                 self.views(msg)
             };
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(seat) = self
+                .configured
+                .as_mut()
+                .filter(|seat| seat.policy.exploration.background)
+            {
+                match (msg["type"].as_str(), &self.observation, &self.state) {
+                    (
+                        Some("start" | "new_piece" | "tm_preview" | "tm_update"),
+                        Some((me, opponent)),
+                        Some(pos),
+                    ) => {
+                        seat.prepare(
+                            Observation {
+                                me: me.clone(),
+                                opponent: opponent.clone(),
+                                opponent_offset_ms: self.enemy_offset,
+                            },
+                            pos.garbage,
+                            self.observed_meter,
+                        );
+                    }
+                    // A confirmed lock already advanced the explorer. Preserve
+                    // it through a two-piece refill following empty Hold.
+                    (Some("play" | "new_piece" | "tm_preview"), None, Some(pos))
+                        if pos.queue.len() < 6 => {}
+                    _ => seat.cancel(),
+                }
+            }
             #[cfg(target_arch = "wasm32")]
             {
                 self.active = None;
@@ -552,7 +673,16 @@ impl Session {
                 self.cadence = Self::clock(msg, self.base_cadence);
                 self.locks = self.cadence.map_or(0, Cadence::locks);
                 self.planner = None;
+                let fresh = !self.started && self.locks == 0 && msg.get("tm_lock_index").is_none();
                 self.state = Position::start(msg);
+                self.started |= self.state.is_some();
+                if let Some(seat) = self.configured.as_mut() {
+                    let index = msg
+                        .get("tm_lock_index")
+                        .and(self.cadence)
+                        .map(Cadence::locks);
+                    seat.restart(self.state.as_ref().map(|p| &p.board), fresh, index);
+                }
                 if self.seven_bag
                     && msg["randomizer"]["type"] == "seven_bag"
                     && let Some(pos) = self.state.as_mut()
@@ -570,10 +700,14 @@ impl Session {
             }
             Some("play") => {
                 let rotations = std::mem::take(&mut self.suggested_rotations);
-                self.locks += 1;
-                if let Some(c) = &mut self.cadence {
-                    c.advance();
-                }
+                let matched = self.configured.as_ref().is_some_and(|seat| {
+                    self.state
+                        .as_ref()
+                        .and_then(|p| {
+                            decode_with(&msg["move"], &p.board, &p.queue, p.held, rotations)
+                        })
+                        .is_some_and(|code| seat.matches(&code))
+                });
                 // Accept the frontend's actual move, even if it wasn't suggested.
                 // Fail closed on an invalid move until a fresh start arrives.
                 if self
@@ -583,6 +717,17 @@ impl Session {
                     .is_none()
                 {
                     self.state = None;
+                    if let Some(seat) = self.configured.as_mut() {
+                        seat.invalidate();
+                    }
+                    return None;
+                }
+                self.locks += 1;
+                if let Some(c) = &mut self.cadence {
+                    c.advance();
+                }
+                if let (Some(seat), Some(p)) = (&mut self.configured, &self.state) {
+                    seat.confirm(matched, p.board == Board::default(), 0);
                 }
                 return None;
             }
@@ -596,7 +741,9 @@ impl Session {
                 return None;
             }
             Some("tm_prepare") => {
-                if self.state.as_ref().is_some_and(|s| s.queue.len() == 6) {
+                if self.configured.is_none()
+                    && self.state.as_ref().is_some_and(|s| s.queue.len() == 6)
+                {
                     let _ = self.suggest(&json!({"tm_style":"coach","tm_warm":true}));
                 }
                 return None;
@@ -631,6 +778,12 @@ fn dispatch(input: impl BufRead, mut output: impl Write, mut session: Session) -
     for line in input.lines() {
         let msg: Value = serde_json::from_str(&line?)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
+        if aotaka_engine::debug::enabled()
+            && let Some(kind @ ("rules" | "start" | "play" | "suggest" | "stop" | "quit")) =
+                msg["type"].as_str()
+        {
+            aotaka_engine::debug::event("tbp", json!({"message":kind,"locks":session.locks}));
+        }
         if msg["type"] == "quit" {
             break;
         }
@@ -641,6 +794,22 @@ fn dispatch(input: impl BufRead, mut output: impl Write, mut session: Session) -
         output.flush()?;
     }
     Ok(())
+}
+
+pub(crate) fn serve_configured(
+    seat: crate::configured::Seat,
+    period: Cadence,
+) -> Result<(), String> {
+    dispatch(
+        io::stdin().lock(),
+        io::stdout().lock(),
+        Session {
+            base_cadence: Some(period),
+            configured: Some(seat),
+            ..Default::default()
+        },
+    )
+    .map_err(|e| e.to_string())
 }
 
 pub fn serve() -> Result<(), String> {

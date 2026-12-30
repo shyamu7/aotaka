@@ -1,4 +1,20 @@
+export const tactics = ['pc', 'opening', 'four_wide', 'combo', 'tspin', 'dig'] as const
+export const modes = ['off', 'auto', 'prefer', 'force'] as const
+export interface Match {
+  digest: string
+  game: { rules: string; visibility: string; context: string; allow_180?: boolean }
+  limits: Record<string, number>
+  warnings: string[]
+  openings?: string[]
+  book?: { sha256: string; coldClear: number; kasugai: number }
+  sources?: Record<'left' | 'right', Record<string, string>>
+  left: Record<string, unknown>
+  right: Record<string, unknown>
+}
+
 export interface Profile {
+  revision?: string
+  match?: Match
   id: string
   name: string
   description: string
@@ -24,6 +40,7 @@ export interface Run {
   metrics: Metrics
   engine: string
   verified: boolean
+  digest?: string
 }
 
 export interface Frame {
@@ -33,6 +50,7 @@ export interface Frame {
   piece: string
   action: string
   boards: string[][]
+  diagnostic?: Record<string, unknown>
   metrics: Metrics
 }
 
@@ -46,6 +64,7 @@ export interface Benchmark {
 
 export interface Catalog {
   reports?: Benchmark[]
+  matchErrors?: string[]
   version: string
   engine: string
   games: Game[]
@@ -53,8 +72,10 @@ export interface Catalog {
 }
 
 export interface Replay {
+  snapshotUnavailable?: boolean
   run: Run
   frames: Frame[]
+  match?: Match
 }
 
 const object = (value: unknown): value is Record<string, unknown> =>
@@ -75,7 +96,8 @@ function recordedSeed(n: unknown): boolean {
 }
 
 function validRun(r: unknown): r is Run {
-  return object(r) && validId(r.id) && typeof r.game === 'string' && typeof r.profile === 'string' &&
+  return object(r) && validId(r.id) && (r.digest === undefined || typeof r.digest === 'string') &&
+    typeof r.game === 'string' && typeof r.profile === 'string' &&
     (r.profile === 'imported' ? recordedSeed(r.seed) && r.durationMs === null
       : validSeed(r.seed) && nonnegative(r.durationMs)) && nonnegative(r.steps) &&
     typeof r.created === 'string' && Number.isFinite(Date.parse(r.created)) &&
@@ -83,12 +105,37 @@ function validRun(r: unknown): r is Run {
     typeof r.engine === 'string' && typeof r.verified === 'boolean'
 }
 
+function validMatch(data: unknown, game: string): data is Match {
+  const rules = game === 'tetrio' ? 'tetrio-s2' : game
+  return object(data) && typeof data.digest === 'string' && !!data.digest &&
+    object(data.game) && data.game.rules === rules && typeof data.game.context === 'string' &&
+    typeof data.game.visibility === 'string' && object(data.limits) && Array.isArray(data.warnings) &&
+    data.warnings.every(w => typeof w === 'string') &&
+    (data.openings === undefined || (Array.isArray(data.openings) && data.openings.every(x => typeof x === 'string'))) &&
+    (data.book === undefined || (object(data.book) && typeof data.book.sha256 === 'string' &&
+      /^[0-9a-f]{64}$/.test(data.book.sha256) && [data.book.coldClear, data.book.kasugai].every(
+        n => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0))) &&
+    [data.left, data.right].every(seat => {
+      if (!object(seat) || typeof seat.base !== 'string') return false
+      const values = seat.tactics
+      return object(values) && tactics.every(k => modes.some(v => v === values[k]))
+    })
+}
+
+export function readMatch(data: unknown, game: string): Match {
+  if (!validMatch(data, game)) throw Error('双席配置与游戏不符，请刷新目录。')
+  return data
+}
+
 export function readCatalog(data: unknown): Catalog {
   if (!object(data) || typeof data.version !== 'string' || typeof data.engine !== 'string' ||
+      (data.matchErrors !== undefined && (!Array.isArray(data.matchErrors) ||
+        !data.matchErrors.every(e => typeof e === 'string'))) ||
       !Array.isArray(data.games) || !data.games.length ||
       !data.games.every(g => object(g) && validId(g.id) && typeof g.name === 'string' &&
         Array.isArray(g.profiles) && g.profiles.every(p => object(p) && typeof p.id === 'string' &&
-          typeof p.name === 'string' && typeof p.description === 'string')) ||
+          typeof p.name === 'string' && typeof p.description === 'string' &&
+          (p.match === undefined || (typeof p.revision === 'string' && validMatch(p.match, String(g.id)))))) ||
       (data.reports !== undefined && (!Array.isArray(data.reports) || !data.reports.every(r =>
         object(r) && validId(r.id) && typeof r.title === 'string' && typeof r.game === 'string' &&
         typeof r.engine === 'string' && metrics(r.metrics)))) ||
@@ -118,6 +165,14 @@ export function readReplay(data: unknown): Replay {
     previous = f.timeMs
   }
   if (data.run.steps !== count) throw Error('回放长度与实验摘要不一致。')
+  if (data.snapshotUnavailable === true && !data.match && !data.run.digest) {
+    return { run: data.run, frames: data.frames, snapshotUnavailable: true }
+  }
+  if (data.match !== undefined || data.run.digest !== undefined) {
+    const match = readMatch(data.match, data.run.game)
+    if (match.digest !== data.run.digest) throw Error('回放与配置摘要不匹配。')
+    return { run: data.run, frames: data.frames, match }
+  }
   return { run: data.run, frames: data.frames }
 }
 

@@ -1,0 +1,8 @@
+{
+  "name": "aotaka-s2-replay",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=24" },
+  "scripts": { "test": "node --test *.test.mjs" },
+  "dependencies": { "@haelp/teto": "4.2.7" }
+}

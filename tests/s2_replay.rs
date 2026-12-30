@@ -133,8 +133,10 @@ for line in sys.stdin:
         assert msg['board']==[] and msg['frame']==16 and msg['incoming']==[]
         p=msg['queue'][0]
     elif t=='suggest':
-        reply(type='suggestion',moves=[dict(hold=False,spin='none',
-            location=dict(type=p,orientation='north',x=4,y=0))],move_info={'nodes':17,'depth':1})
+        reply(type='suggestion',moves=[
+            dict(hold=False,spin='none',location=dict(type=p,orientation='north',x=4,y=8)),
+            dict(hold=False,spin='none',location=dict(type=p,orientation='north',x=4,y=0))
+        ],move_info={'nodes':17,'depth':1,'kill':True})
     elif t=='quit': break
 "#,
     )
@@ -161,6 +163,11 @@ for line in sys.stdin:
     let log = s.log("log");
     assert_eq!(log["decisions"][0]["external"], true);
     assert_eq!(log["decisions"][0]["expanded"], 17);
+    let info = &log["decisions"][0];
+    assert_eq!(info["selected_rank"], 1);
+    assert_eq!(info["candidate_count"], 2);
+    assert_eq!(info["rejected"], json!(["no timed route"]));
+    assert!(info["kill"].is_null());
     assert!(!log.to_string().contains(fixture.to_str().unwrap()));
     assert!(!log.to_string().contains(s.0.to_str().unwrap()));
     fs::rename(&fixture, s.0.join("disabled")).unwrap();
@@ -771,4 +778,87 @@ fn rates_roundtrip_without_a_preset_or_silent_fallback() {
     s.reject(&["s2-duel", "free", "free", "1", "30", "--threads", "0"]);
     s.reject(&["s2-duel", "free", "free", "1", "30", "--depth", "7"]);
     s.reject(&["s2-duel", "free", "free", "1", "30", "--width", "0"]);
+}
+
+#[test]
+fn plain_s1_records_bind_clock_and_season() {
+    let s = Session::new("s1-clock");
+    let summary = s.ok(&[
+        "--pps",
+        "3.75",
+        "s1-duel",
+        "immediate",
+        "free",
+        "42",
+        "240",
+        "record.json",
+        "--depth",
+        "1",
+        "--blind",
+    ]);
+    let mut log = s.log("record.json");
+    assert_eq!(log["format"], "s1-local-v1");
+    assert_eq!(log["settings"]["rules"], "tetrio-s1");
+    assert_eq!(s.ok(&["s1-replay", "record.json"]), summary);
+    s.reject(&["s2-replay", "record.json"]);
+    s.reject(&["s1-duel", "surge", "immediate", "42", "12"]);
+    s.reject(&["s1-probe", "record.json", "0", "3", "tactical:allspin"]);
+    let result = s.ok(&[
+        "s1-probe",
+        "record.json",
+        "0",
+        "3",
+        "immediate",
+        "--depth",
+        "1",
+    ]);
+    assert!(result["input"].is_string());
+    log["settings"]["rules"] = json!("tetrio-s2");
+    fs::write(s.0.join("swapped.json"), log.to_string()).unwrap();
+    s.reject(&["s2-replay", "swapped.json"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn both_seasons_replay_a_checked_external_input_without_the_process() {
+    use std::os::unix::fs::PermissionsExt;
+    let s = Session::new("external-s1-s2");
+    let rival = s.0.join("rival");
+    fs::write(
+        &rival,
+        include_bytes!("../crates/protocol-tbp/tests/fixtures/rival.py"),
+    )
+    .unwrap();
+    fs::set_permissions(&rival, fs::Permissions::from_mode(0o700)).unwrap();
+    for season in ["s1", "s2"] {
+        let file = format!("{season}.json");
+        s.ok(&[
+            "--pps",
+            "3.75",
+            &format!("{season}-duel"),
+            "tbp",
+            "immediate",
+            "42",
+            "16",
+            &file,
+            "--budget-us",
+            "4000",
+            "--blind",
+            "--rival",
+            rival.to_str().unwrap(),
+        ]);
+        let log = s.log(&file);
+        let decision = &log["decisions"][0];
+        assert_eq!(decision["selected_rank"], 1);
+        assert_eq!(decision["candidate_audit"]["accepted"], json!([1]));
+        assert!(!log.to_string().contains("never-log-external-payload"));
+    }
+    fs::remove_file(rival).unwrap();
+    for season in ["s1", "s2"] {
+        let file = format!("{season}.json");
+        assert_eq!(
+            s.ok(&[&format!("{season}-replay"), &file]),
+            s.log(&file)["summary"]
+        );
+    }
 }

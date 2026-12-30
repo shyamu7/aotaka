@@ -22,7 +22,7 @@ impl Stream {
 }
 
 /// Remaining pieces AFTER the visible queue. Zero denotes unknown.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Bag(u8);
 impl Bag {
     pub const FULL: Self = Self(127);

@@ -1,6 +1,6 @@
 # Aotaka（蒼鷹・あおたか）· 多规则 Bot 研究平台
 
-Aotaka 是用 Rust 编写的俄罗斯方块引擎，支持 Jstris、TETR.IO S2 和 TGM。三个游戏各有独立的规则、时钟和策略，使用相同的决策接口、实验入口和本地研究台。所有实验在本机进行。
+Aotaka 是用 Rust 编写的俄罗斯方块引擎，支持 Jstris、TETR.IO S1 / S2 和 TGM。各规则使用相应的时钟与裁判，共用实验入口和 TypeScript 本地研究台。所有实验在本机进行。
 
 Aotaka 取自[苍鹰的日语古称「蒼鷹」](https://www.pref.niigata.lg.jp/sec/kankyotaisaku/1356908743397.html)。旧版实验记录保留项目当时的名称（Tetrisbot 或 Goshawk）和文件路径。
 
@@ -27,6 +27,23 @@ Aotaka 取自[苍鹰的日语古称「蒼鷹」](https://www.pref.niigata.lg.jp/
 
 | 入口 | 用途 |
 |---|---|
+| [对战配置和第十一阶段说明](docs/stage11.md) · [默认文件](config/default.toml) | 设置全消、开局定式、四宽、连击、T 旋、挖掘和两席预算 |
+| [配置、决策与实走确认](docs/stage12/12.2/README.md) | 沿同一手核对席位、可见信息、预算、建议与实际落锁 |
+| [落点、规则与对战执行](docs/stage12/12.3/README.md) | 查看三套规则、软降路径、外部候选验真和 S1 / S2 输入恢复 |
+| [搜索宽度、工作量与时限](docs/stage12/12.4/README.md) | 设置逐轮加宽、父节点上限，核对最终交付宽度和停止原因 |
+| [手工评价与逐手分数](docs/stage12/12.5/README.md) | 设置地形、操作耗时、抵消、净送出和延迟四消权重，复核选中路线的分数 |
+| [全消、定式与战术](docs/stage12/12.6/README.md) | 比较可执行全消解，跟踪续招、定式变式、虚拟 T 槽和连击反击 |
+| [最终选招与对战决策](docs/stage12/12.7/README.md) | 配置中央生存筛选、定式优先、四宽应对与 S2 偿付救援，复盘改选原因 |
+| [离线训练与实验](docs/stage12/12.8/README.md) | 导出手工特征和候选分布，恢复调参，分离晋升与留出评估，读取外部 S2 回放 |
+| [对战调试与验证](docs/stage12/12.9/README.md) | 分席对照预判与实走，导出候选分数，复查外部建议与原生、WASM 一致性 |
+| [第十三阶段 · 对战搜索](docs/stage13/README.md) · [共享搜索图](docs/stage13/dag.md) · [上游对照](docs/stage13/coverage.md) | 配置跨手复用、余袋多束、手工 PUCT、后台任务与预算，复核实走结果 |
+| [第十四阶段 · 落点、执行与对战](docs/stage14/README.md) · [预览同步](docs/stage14/preview.md) · [对战规则](docs/stage14/battle.md) · [外部协议](docs/stage14/protocol.md) | 独立寻路、逐键确认、偏差恢复、三规则复验与外部候选检查 |
+| [第十五阶段 · 战术与兵法](docs/stage15/README.md) · [多手计划](docs/stage15/techniques.md) · [连续全消和定式](docs/stage15/resources.md) · [八项目对照](docs/stage15/audit.md) | 开启战术模板，复核旋消、四宽、火力、挖掘、堆叠与跨手切换 |
+| [第十五阶段补充](docs/stage15-plus/README.md) · [八项目逐项复核](docs/stage15-plus/audit.md) · [全消资源和后继](docs/stage15-plus/resources.md) | 使用六手模板，检查并行求解、断连选择、旋消潜力、井型与 S2 收尾 |
+| [第十六阶段 · 评价与决策](docs/stage16/README.md) · [研究台](docs/stage16/lab.md) · [源码对照](docs/stage16/sources.md) · [验收](docs/stage16/checks.md) | 从完整路线中选择首手，复查敌情、攻防取舍、安全否决和后续改选 |
+| [第二十一阶段 · 持续搜索、十手全消和敌情条件评价](docs/stage21/README.md) | 使用三套 continuous 模板、TBP 常驻搜索和离线标注拟合，在固定局面下验证 |
+| [第二十阶段 · 对战补充](docs/stage20/README.md) | 启用驻留搜索图、并行全消、后继期望、战术预测和本机定式资源 |
+| [开源资源清单](third_party/README.md) | 查看 PCF、Cold Clear、可选 KasugAI 图谱、规则样例和外部对手 |
 | [架构和整合记录](docs/platform.md) | 模块边界、来源选择、旧回放用途、暂停点和验证方法 |
 | [本地配置](profiles/local.json) · [实验台 API](tools/lab/README.md) | 查看可运行组合，按种子记录、复验和导入 |
 | [操作说明](web/README.md) | 回放、动作筛选、局面对比、实验与引擎管理 |
@@ -40,6 +57,20 @@ rustup target add wasm32-unknown-unknown
 ```
 
 日常只检查 Rust 可用 `cargo test --workspace --offline --locked --release`。只改一个游戏时可用 `cargo test -p aotaka-jstris --offline --locked --release`，再按影响选择根目录的集成测试。跨游戏必须指定 `--workspace`。主程序和 TBP 保留 0.13.0 标识，区分实验构建请使用记录里的引擎 SHA-256。
+
+## Jstris 与 TETR.IO 双席配置
+
+[对战配置与验收指南](docs/final/README.md)包含整局与风格导入导出、三套规则模板、搜索换席对照、对手池、非神经网络调参和八项目源码矩阵。
+
+从 [config/default.toml](config/default.toml) 开始修改。举例来说，在 `[tactics]` 里写 `pc = "off"` 关闭主动全消，`opening = "prefer"` 偏好开局定式，`four_wide = "prefer"` 偏好四宽并要求保留连击。启动研究台后选择「新建实验」中的双席模板，或运行下列命令。
+
+```sh
+./dev run jstris match.jstris-cc 42
+./dev run tetrio-s1 match.s1-pc 42
+./dev run tetrio match.s2-pc 42
+```
+
+双席模板显式引用选手文件。旧命令保留原来的策略选择。S1 是独立的离线模型，适用边界见[配置、规则和复验](docs/stage11.md)。
 
 ## TETR.IO 联赛 S2 离线对战
 
@@ -223,4 +254,4 @@ python3 browser/build.py
 
 ## 许可证
 
-Aotaka 采用 [MIT 许可证](LICENSE)。
+Aotaka 自有代码采用 [MIT 许可证](LICENSE)。第三方代码和数据保留各自的[许可和来源](third_party/README.md)，其中 Cold Clear 的定式源文件采用 MPL-2.0。

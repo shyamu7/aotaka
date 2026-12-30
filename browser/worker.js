@@ -32,7 +32,12 @@ function exchange(message, capture=false) {
     }
 }
 // The adapter snapshots these options once when loading the two bots.
-const settings = globalThis.tmOptions || {};
+const configured = __CONFIGURED__;
+const supplied = globalThis.tmOptions || {};
+// Only transport settings can reach a Worker with a frozen policy.
+const settings = configured
+    ? {period:supplied.period, intervalNs:supplied.intervalNs, ponder:false}
+    : supplied;
 const channel = settings.channel && typeof BroadcastChannel === 'function'
     ? new BroadcastChannel(settings.channel) : null;
 __SPIN_POOL__
@@ -47,7 +52,7 @@ function thinkUntil(deadline) {
 onmessage = ({data}) => {
     const type = data?.type;
     if (type === 'spin_search' && settings.lane) return searchLane(data);
-    const changed = ['start','play','new_piece','tm_update','rules','stop','quit'].includes(type);
+    const changed = ['start','play','new_piece','tm_preview','tm_update','rules','stop','quit'].includes(type);
     if (changed) ready = false;
     if ((changed || (settings.style === 'coach' && type === 'suggest')) && timer !== undefined) { clearTimeout(timer); timer = undefined; }
     if (type === 'quit') { pool?.update(data); channel?.close(); return close(); }
@@ -55,7 +60,7 @@ onmessage = ({data}) => {
         meter = enemy = false;
         previous = undefined;
     }
-    if (channel && ['start','play','new_piece','tm_update','suggest'].includes(type)) {
+    if (channel && ['start','play','new_piece','tm_preview','tm_update','suggest'].includes(type)) {
         meter = Number.isInteger(data?.tm_due) || Array.isArray(data?.tm_packets) || Array.isArray(data?.tm_delayed);
         enemy = Array.isArray(data?.tm_enemy?.board);
     }
@@ -77,18 +82,18 @@ onmessage = ({data}) => {
     // A host may ask before the very first timer or include updated telemetry.
     // Use the synchronous strategy in either case, never the previous tree.
     const fresh = type === 'suggest' && ['tm_due','tm_packets','tm_delayed','tm_enemy'].some(k=>k in data);
-    if (type === 'suggest' && !data.tm_style) {
+    if (!configured && type === 'suggest' && !data.tm_style) {
         const style = ponder ? ((!ready || fresh) && 'nova') : settings.style;
         if (style) data = {...data,tm_style:style};
     }
-    if (type === 'suggest' && settings.max && data.tm_style === 'spin') {
+    if (type === 'suggest' && settings.max && data.tm_style === 'spin' && data.tm_request_id === undefined && data.tm_revision === undefined && data.tm_route === undefined) {
         data = {...data,tm_max:true};
         if (pool?.suggest(data,period)) return;
     }
     exchange(data);
     // Precompute a root and its graph once per stable preview. A live suggest
     // always re-scores against current telemetry. No unsolicited TBP frames.
-    if (settings.style === 'coach' && period >= 120 && ['start','play','new_piece','tm_update'].includes(type)) {
+    if (settings.style === 'coach' && period >= 120 && ['start','play','new_piece','tm_preview','tm_update'].includes(type)) {
         timer = setTimeout(() => {
             timer = undefined;
             exchange({type:'tm_prepare'});

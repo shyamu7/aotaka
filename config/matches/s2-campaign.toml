@@ -1,0 +1,16 @@
+schema_version = 1
+kind = "match"
+
+[game]
+rules = "tetrio-s2"
+context = "offline"
+visibility = "meter"
+
+[limits]
+workers = 1
+
+[left]
+bot = "../styles/campaign.toml"
+
+[right]
+bot = "../default.toml"

@@ -157,12 +157,20 @@ impl Shape {
 #[derive(Default)]
 pub(super) struct Route {
     pub turns: Vec<Turn>,
-    finish: u8,
+    pub family: Option<&'static str>,
+    pub(super) finish: u8,
 }
 impl Route {
     pub fn value(&self, ply: usize) -> i64 {
         // The held T may be just outside preview. Its geometry was checked
         // separately; credit the projected attack only until it is realized.
+        if ply > 1
+            && self
+                .family
+                .is_some_and(|f| aotaka_engine::resources::FAMILIES.contains(&f))
+        {
+            return 0;
+        }
         let finished =
             ply >= self.turns.len() && self.turns.last().is_some_and(|t| t.landing.lock.lines > 0);
         match (finished, self.finish) {
@@ -176,6 +184,15 @@ impl Route {
     }
 }
 pub(super) fn route(pos: &Position, q: &[Piece], cfg: Search) -> Route {
+    ordered(pos, q, cfg, None)
+}
+
+pub(super) fn ordered(
+    pos: &Position,
+    q: &[Piece],
+    cfg: Search,
+    allowed: Option<&[String]>,
+) -> Route {
     let p = &pos.duel.players[0];
     if p.locks >= 14
         || pos.field.garbage != 0
@@ -199,7 +216,18 @@ pub(super) fn route(pos: &Position, q: &[Piece], cfg: Search) -> Route {
     } else {
         0
     };
-    for &(start, finish, rows) in SHAPES[offset..].iter().chain(&SHAPES[..offset]) {
+    let count = allowed.map_or(SHAPES.len(), <[String]>::len);
+    for n in 0..count {
+        let id = allowed.map_or_else(
+            || (offset + n) % SHAPES.len(),
+            |names| {
+                crate::configured::OPENINGS
+                    .iter()
+                    .position(|&s| s == names[n])
+                    .expect("validated family")
+            },
+        );
+        let (start, finish, rows) = SHAPES[id];
         if p.locks / 7 * 7 != start {
             continue;
         }
@@ -212,6 +240,7 @@ pub(super) fn route(pos: &Position, q: &[Piece], cfg: Search) -> Route {
             if shape.fits(pos, done) && shape.solve(pos, &visible, 7 - done, cfg, &mut route) {
                 return Route {
                     turns: route,
+                    family: Some(crate::configured::OPENINGS[id]),
                     finish,
                 };
             }

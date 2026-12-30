@@ -1,0 +1,13 @@
+schema_version = 1
+kind = "bot"
+extends = "../default.toml"
+
+# 只从 Cold Clear 图谱中找定式。若没有合适的候选，继续普通搜索。
+[tactics]
+opening = "prefer"
+
+[opening]
+allowed = [
+  "cc-mko", "cc-tki-flat-top", "cc-tki-fronzie", "cc-hachispin",
+  "cc-bt-loop", "cc-dt-cannon", "cc-honey-cup", "cc-pc-spin-okey",
+]

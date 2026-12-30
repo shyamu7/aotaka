@@ -650,3 +650,363 @@ fn alert_requires_fresh_enemy_time_and_matching_public_meter() {
     s.handle(&json!({"type":"tm_update","tm_due":1}));
     assert!(s.handle(&request).unwrap()["move_info"]["pc_alert"].is_null());
 }
+
+#[cfg(not(feature = "attack"))]
+#[test]
+fn configured_resync_does_not_grant_a_new_opening_or_skip_pc_permissions() {
+    use aotaka_engine::policy::{Policy, Rules};
+    let mut policy = Policy::new(Rules::Jstris);
+    policy.search.depth = 1;
+    policy.pc.allow_continuation = false;
+    let mut s = Session {
+        configured: Some(crate::configured::Seat::protocol(policy, Default::default()).unwrap()),
+        ..Default::default()
+    };
+    let suggest = json!({"type":"suggest"});
+    s.handle(&start());
+    assert_eq!(
+        s.handle(&suggest).unwrap()["move_info"]["pc_phase"],
+        "opening"
+    );
+    s.handle(&json!({"type":"stop"}));
+    s.handle(&start());
+    let unknown = s.handle(&suggest).unwrap();
+    assert_eq!(unknown["move_info"]["pc_phase"], "unknown");
+    assert_eq!(unknown["move_info"]["pc_enabled"], false);
+    let mut pos = start();
+    pos["tm_lock_index"] = json!(11);
+    pos["tm_interval_ns"] = json!(500_000_000);
+    pos["tm_period_ms"] = json!(500);
+    s.handle(&pos);
+    let resumed = s.handle(&suggest).unwrap();
+    assert_eq!(resumed["move_info"]["pc_phase"], "continuation");
+    assert_eq!(resumed["move_info"]["pc_enabled"], false);
+    pos["tm_lock_index"] = json!(1);
+    s.handle(&pos);
+    assert_eq!(
+        s.handle(&suggest).unwrap()["move_info"]["pc_phase"],
+        "opening"
+    );
+}
+
+#[cfg(not(feature = "attack"))]
+#[test]
+fn configured_session_binds_once_and_consumes_real_play() {
+    use aotaka_engine::policy::{Policy, Rules};
+    let mut policy = Policy::new(Rules::Jstris);
+    policy.search.depth = 2;
+    let mut s = Session {
+        configured: Some(crate::configured::Seat::protocol(policy, Default::default()).unwrap()),
+        ..Default::default()
+    };
+    assert_eq!(s.handle(&json!({"type":"rules"})).unwrap()["type"], "ready");
+    s.handle(&start());
+    let suggest = json!({"type":"suggest","tm_due":1,"tm_delayed":[]});
+    let r = s.handle(&suggest).unwrap();
+    let d = &r["move_info"];
+    assert_eq!(d["meter_known"], true);
+    assert_eq!(d["depth"], 2);
+    assert_eq!(d["opening_proposal"], Value::Null);
+    assert_eq!(s.handle(&suggest).unwrap(), r);
+    let blocked = s
+        .handle(&json!({"type":"suggest","tm_style":"spin"}))
+        .unwrap();
+    assert_eq!(blocked["moves"], json!([]));
+    assert!(blocked["move_info"]["error"].is_string());
+    let r = s.handle(&suggest).unwrap();
+    s.handle(&json!({"type":"play","move":r["moves"][0]}));
+    let n = s.state.as_ref().unwrap().queue.len();
+    for _ in n..6 {
+        s.handle(&json!({"type":"new_piece","piece":"Z"}));
+    }
+    let next = s.handle(&json!({"type":"suggest"})).unwrap();
+    assert_eq!(next["moves"].as_array().unwrap().len(), 1);
+    assert_eq!(next["move_info"]["meter_known"], false);
+    s.handle(&json!({"type":"play","move":null}));
+    assert_eq!(s.handle(&suggest).unwrap()["moves"], json!([]));
+    s.handle(&start());
+    assert_eq!(
+        s.handle(&suggest).unwrap()["moves"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[cfg(not(feature = "attack"))]
+#[test]
+fn configured_updates_invalidate_only_the_unplayed_suggestion() {
+    use aotaka_engine::policy::{Policy, Rules};
+    let mut p = Policy::new(Rules::Jstris);
+    p.search.depth = 1;
+    let mut session = Session {
+        configured: Some(crate::configured::Seat::protocol(p, Default::default()).unwrap()),
+        ..Default::default()
+    };
+    let mut initial = start();
+    initial["tm_period_ms"] = json!(500);
+    session.handle(&initial);
+    let suggest = json!({"type":"suggest"});
+    let first = session.handle(&suggest).unwrap();
+    assert_eq!(first["move_info"]["turn"]["ply"], 1);
+    assert_eq!(first["move_info"]["turn"]["incoming"], Value::Null);
+    assert_eq!(first, session.handle(&suggest).unwrap());
+    session.handle(&json!({"type":"tm_update","tm_due":0,"tm_delayed":[]}));
+    assert!(session.configured.as_ref().unwrap().trace().is_none());
+    let known = session.handle(&suggest).unwrap();
+    assert_eq!(known["move_info"]["turn"]["incoming"], 0);
+    session.handle(&json!({"type":"tm_update","tm_enemy":start()}));
+    assert!(session.configured.as_ref().unwrap().trace().is_none());
+    let refreshed = session.handle(&suggest).unwrap();
+    assert_eq!(refreshed["move_info"]["turn"]["incoming"], Value::Null);
+    session.handle(&json!({"type":"tm_update","tm_due":2,"tm_delayed":[[3,250]]}));
+    let changed = session.handle(&suggest).unwrap();
+    assert_eq!(changed["move_info"]["turn"]["incoming"], 5);
+    assert_eq!(changed["move_info"]["turn"]["ply"], 1);
+    session.handle(&json!({"type":"new_piece","piece":"Z"}));
+    assert!(session.configured.as_ref().unwrap().trace().is_none());
+    assert_eq!(session.locks, 0);
+    session.handle(&initial);
+    session.handle(&suggest);
+    session.handle(&json!({"type":"play","move":null}));
+    assert!(session.state.is_none());
+    assert_eq!(session.locks, 0);
+    assert_eq!(session.cadence.unwrap().locks(), 0);
+    assert!(session.configured.as_ref().unwrap().trace().is_none());
+}
+
+#[cfg(all(not(target_arch = "wasm32"), not(feature = "attack")))]
+#[test]
+fn configured_explorer_consumes_only_the_current_snapshot() {
+    use aotaka_engine::{
+        exploration::Algorithm,
+        policy::{Policy, Rules},
+    };
+    use std::time::{Duration, Instant};
+    let mut policy = Policy::new(Rules::Jstris);
+    policy.exploration.algorithm = Algorithm::Graph;
+    policy.exploration.background = true;
+    policy.exploration.horizon = 2;
+    policy.search.depth = 1;
+    let mut s = Session {
+        configured: Some(crate::configured::Seat::protocol(policy, Default::default()).unwrap()),
+        base_cadence: Some(500.into()),
+        ..Default::default()
+    };
+    let ready = |s: &Session| s.configured.as_ref().unwrap().background_ready();
+    let wait = |s: &Session| {
+        let end = Instant::now() + Duration::from_secs(4);
+        while !ready(s) {
+            assert!(Instant::now() < end);
+            std::thread::sleep(Duration::from_millis(3));
+        }
+    };
+    let suggest = json!({"type":"suggest"});
+    s.handle(&start());
+    wait(&s);
+    // A meter supplied only at suggestion time must invalidate a ready job.
+    let stale = s
+        .handle(&json!({"type":"suggest","tm_due":2,"tm_delayed":[]}))
+        .unwrap();
+    assert_eq!(stale["move_info"]["exploration"]["background"], "stale");
+    assert_eq!(stale["move_info"]["work"]["exploration_expansions"], 0);
+    assert_eq!(stale["moves"].as_array().unwrap().len(), 1);
+    s.handle(&json!({"type":"tm_update","tm_due":0,"tm_delayed":[]}));
+    wait(&s);
+    let reply = s.handle(&suggest).unwrap();
+    assert_eq!(reply["move_info"]["exploration"]["background"], "ready");
+    assert_eq!(reply["move_info"]["interval"]["unit"], "search_parents");
+    assert_eq!(reply["move_info"]["interval"]["nps"], Value::Null);
+    assert_eq!(s.handle(&suggest).unwrap(), reply);
+    s.handle(&json!({"type":"play","move":reply["moves"][0]}));
+    assert!(!ready(&s));
+    for piece in ["Z", "T"] {
+        if s.state.as_ref().unwrap().queue.len() == 6 {
+            break;
+        }
+        s.handle(&json!({"type":"new_piece","piece":piece,"tm_due":0,"tm_delayed":[]}));
+    }
+    wait(&s);
+    let next = s.handle(&suggest).unwrap();
+    assert_eq!(next["move_info"]["exploration"]["background"], "ready");
+    assert_eq!(next["move_info"]["turn"]["ply"], 2);
+    assert_eq!(next["move_info"]["exploration"]["compatible"], true);
+    s.handle(&start());
+    s.handle(&json!({"type":"stop"}));
+    assert!(!ready(&s));
+    assert_eq!(s.handle(&suggest).unwrap()["moves"], json!([]));
+}
+
+#[cfg(not(feature = "attack"))]
+#[test]
+fn sequenced_preview_is_atomic_and_only_promotes_matching_observations() {
+    use aotaka_engine::policy::{Policy, Rules};
+    for change_meter in [false, true] {
+        let mut policy = Policy::new(Rules::Jstris);
+        policy.search.depth = 1;
+        let mut session = Session {
+            configured: Some(
+                crate::configured::Seat::protocol(policy, Default::default()).unwrap(),
+            ),
+            base_cadence: Some(Cadence::from(500)),
+            ..Session::default()
+        };
+        let mut v = start();
+        v["queue"] = json!(["T", "I", "J", "L", "O"]);
+        v["randomizer"] = json!({"type":"seven_bag","bag_state":["S","Z"]});
+        session.handle(&json!({"type":"rules","randomizer":"seven_bag"}));
+        session.handle(&v);
+        let mut send = |v: Value| session.handle(&v).unwrap();
+        assert_eq!(
+            send(json!({"type":"suggest","tm_partial":true}))["move_info"]["reason"],
+            "short_preview_reserve"
+        );
+        for (min, n) in [(2, 0), (1, 2)] {
+            let prepared =
+                send(json!({"type":"tm_prepare_preview","tm_revision":2,"min_depth":min}));
+            assert_eq!(prepared["detail"]["prepared"], n, "{prepared}");
+        }
+        for bad in [
+            json!({"type":"tm_preview","tm_revision":1,"pieces":["S"]}),
+            json!({"type":"tm_preview","tm_revision":2,"pieces":["T"]}),
+            json!({"type":"tm_preview","tm_revision":2,"pieces":["S","Z"]}),
+            json!({"type":"tm_preview","tm_revision":2,"queue":["J"]}),
+        ] {
+            assert_eq!(send(bad)["ok"], false);
+        }
+        let state = send(json!({"type":"tm_state"}));
+        assert_eq!(state["detail"]["prepared"], 2);
+        assert_eq!(state["detail"]["queue"], "TIJLO");
+        let mut update = json!({"type":"tm_preview","tm_revision":2,"pieces":["S"]});
+        if change_meter {
+            update["tm_due"] = json!(3);
+            update["tm_delayed"] = json!([]);
+        }
+        assert_eq!(send(update)["tm_revision"], 3);
+        let reply = send(
+            json!({"type":"suggest","tm_revision":3,"tm_route":"segments","tm_request_id":42}),
+        );
+        assert_eq!(reply["tm_request_id"], 42);
+        let info = &reply["move_info"];
+        assert_eq!(info["execution"]["verified"], true, "{reply}");
+        assert_eq!(
+            info["preview_cache"]["matched"] == true,
+            !change_meter,
+            "{info}"
+        );
+        assert!(
+            session
+                .handle(&json!({"type":"play","tm_revision":2}))
+                .is_none()
+        );
+        assert_eq!(session.revision, 3);
+        assert!(session.state.is_some());
+    }
+}
+
+#[test]
+fn preview_correction_rewinds_across_a_bag_boundary() {
+    let mut s = Session::default();
+    s.handle(&json!({"type":"rules","randomizer":"seven_bag"}));
+    let mut v = start();
+    v["queue"] = json!(["T", "I", "J", "L", "O", "T"]);
+    v["randomizer"] = json!({"type":"seven_bag","bag_state":["I","J","L","O","S","Z"]});
+    s.handle(&v);
+    let mut send = |v: Value| s.handle(&v).unwrap();
+    assert_eq!(
+        send(json!({"type":"tm_state"}))["detail"]["bag_known"],
+        true
+    );
+    let msg = json!({"type":"tm_preview","tm_revision":2,"queue":["T","I","J"]});
+    assert_eq!(send(msg)["ok"], true);
+    assert_eq!(
+        send(json!({"type":"tm_preview","tm_revision":3,"pieces":["L","T"]}))["ok"],
+        false
+    );
+    assert_eq!(
+        send(json!({"type":"tm_preview","tm_revision":3,"pieces":["O","L","L"]}))["ok"],
+        true
+    );
+    assert_eq!(
+        send(json!({"type":"tm_state"}))["detail"]["queue"],
+        "TIJOLL"
+    );
+}
+
+#[cfg(not(feature = "attack"))]
+#[test]
+fn adaptive_protocol_publishes_only_the_current_suggestion() {
+    use aotaka_engine::policy::{Policy, Rules};
+    let mut p = Policy::new(Rules::Jstris);
+    p.search.depth = 2;
+    p.decision.adaptive = true;
+    p.strategy.campaign.enabled = true;
+    let mut s = Session {
+        configured: Some(crate::configured::Seat::protocol(p, Default::default()).unwrap()),
+        ..Default::default()
+    };
+    s.handle(&json!({"type":"rules"}));
+    s.handle(&start());
+    let select = |v: &Value| {
+        v["move_info"]["decision"]["adaptive"]["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["selected"] == true)
+            .unwrap()
+            .clone()
+    };
+    for due in [0, 4] {
+        let request = json!({"type":"suggest","tm_due":due,"tm_delayed":[]});
+        let reply = s.handle(&request).unwrap();
+        let row = select(&reply);
+        assert_eq!(row["due"], due);
+        assert_eq!(row["kind"], reply["move_info"]["campaign"]["first"]["kind"]);
+        assert_eq!(reply, s.handle(&request).unwrap());
+        if due == 4 {
+            s.handle(&json!({"type":"play","move":reply["moves"][0]}));
+        }
+    }
+    for _ in s.state.as_ref().unwrap().queue.len()..6 {
+        s.handle(&json!({"type":"new_piece","piece":"Z"}));
+    }
+    let next = s.handle(&json!({"type":"suggest"})).unwrap();
+    assert_eq!(next["move_info"]["meter_known"], false);
+    assert_eq!(select(&next)["due"], 0);
+}
+
+#[cfg(all(not(target_arch = "wasm32"), not(feature = "attack")))]
+#[test]
+fn ponder_tbp_reports_only_the_current_generation() {
+    use aotaka_engine::{
+        exploration::Algorithm,
+        policy::{Policy, Rules},
+    };
+    let mut p = Policy::new(Rules::Jstris);
+    p.exploration.algorithm = Algorithm::Dag;
+    p.exploration.persistent = true;
+    p.exploration.background = true;
+    p.exploration.ponder = true;
+    p.exploration.expansions = 2;
+    p.exploration.ponder_expansions = 32;
+    p.search.depth = 1;
+    let mut s = Session {
+        configured: Some(crate::configured::Seat::protocol(p, Default::default()).unwrap()),
+        base_cadence: Some(500.into()),
+        ..Default::default()
+    };
+    s.handle(&start());
+    let begin = std::time::Instant::now();
+    while !s.configured.as_ref().unwrap().background_ready() {
+        assert!(begin.elapsed().as_secs() < 5);
+        std::thread::yield_now();
+    }
+    let r = s.handle(&json!({"type":"suggest"})).unwrap();
+    let a = &r["move_info"]["exploration"];
+    assert_eq!(a["background"], "ready", "{a}");
+    assert_eq!(a["ponder"]["limit"], 32);
+    assert!(a["ponder"]["expansions"].as_u64().unwrap() > 2);
+    s.handle(&json!({"type":"stop"}));
+    assert!(!s.configured.as_ref().unwrap().background_ready());
+}

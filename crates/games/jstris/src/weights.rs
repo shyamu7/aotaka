@@ -11,6 +11,10 @@ macro_rules! weights {
         }
 
         impl Weights {
+            pub(crate) fn exploration_key(&self) -> Vec<u8> {
+                [$(self.$name),+, $(self.$extra),+].into_iter().flat_map(i32::to_le_bytes).collect()
+            }
+
             pub fn json(&self) -> Value {
                 let mut v=json!({$(stringify!($name): self.$name),+});
                 // Keep legacy weight files and the original tuning space unchanged.

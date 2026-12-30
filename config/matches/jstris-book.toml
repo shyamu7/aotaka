@@ -1,0 +1,16 @@
+schema_version = 1
+kind = "match"
+
+[game]
+rules = "jstris"
+context = "offline"
+visibility = "meter"
+
+[limits]
+workers = 1
+
+[left]
+bot = "../default.toml"
+
+[right]
+bot = "../styles/jstris-book.toml"

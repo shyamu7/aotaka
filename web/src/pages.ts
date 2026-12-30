@@ -3,8 +3,13 @@ import { badge, date, download, el, empty, icon, number, options, profile, runti
 
 const newRun = `<button data-create class="primary">${icon('plus')}新建实验</button>`
 
+function configLabel(run: Run, game: Game) {
+  const name = profile(game, run.profile)
+  return run.digest ? `${name} · ${run.digest.slice(0, 10)}` : name
+}
+
 function label(run: Run, game: Game) {
-  return `${profile(game, run.profile)} · ${run.seed} · ${date(run.created)}`
+  return `${configLabel(run, game)} · ${run.seed} · ${date(run.created)}`
 }
 
 export function historyView(root: HTMLElement, game: Game, runs: Run[], pinned: string) {
@@ -21,10 +26,10 @@ export function historyView(root: HTMLElement, game: Game, runs: Run[], pinned: 
   const input = el<HTMLInputElement>('input', root)
   function filter() {
     const query = input.value.trim().toLowerCase()
-    const list = runs.filter(r => [label(r, game), r.profile, r.result, r.engine, r.id].join(' ').toLowerCase().includes(query))
+    const list = runs.filter(r => [label(r, game), r.profile, r.digest, r.result, r.engine, r.id].join(' ').toLowerCase().includes(query))
     el('#count').textContent = list.length + ' 份'
     el('#results').innerHTML = list.map(r => `<article>
-      <div class="record"><h3>${esc(profile(game, r.profile))} ${badge(r)}</h3>
+      <div class="record"><h3>${esc(configLabel(r, game))} ${badge(r)}</h3>
         <p>种子 ${r.seed}　·　${date(r.created)}</p></div>
       <div><strong>${esc(r.result)}</strong><p>${r.steps} 步　·　${runtime(r.durationMs)}</p></div>
       <div class="row-actions">
@@ -41,7 +46,7 @@ function reportsView(catalog: Catalog, game: Game) {
   if (!rows.length) return ''
   return `<section class="panel engines benchmarks">
     <header><h2>批量基准报告</h2><span>${rows.length} 份</span></header>
-    <p>来自本地 artifacts/benchmarks。各批次的规则、供给和预算请以原始清单为准。</p>
+    <p>来自本地 artifacts/benchmarks。换席对照按候选方统计，净送出差为双方实发之差，进程峰值包含两席。达到时限的对局单列。跨批次比较前请核对种子、线程和搜索预算。</p>
     ${rows.map(r => `<article>
       <div><h3>${esc(r.title)}</h3><p>${esc(r.id)} · ${esc(r.engine)}</p></div>
       <dl>${Object.entries(r.metrics).map(([key, value]) =>
@@ -76,7 +81,7 @@ export function compareView(
   }
   const notes = [
     base.seed !== other.seed && '种子不同',
-    base.profile !== other.profile && '配置不同',
+    (base.profile !== other.profile || base.digest !== other.digest) && '配置不同',
     (base.profile === 'imported' || other.profile === 'imported') && '导入回放的原始引擎和耗时未知',
     base.engine !== other.engine && '复验引擎不同',
     (!base.verified || !other.verified) && '有记录未经复验',

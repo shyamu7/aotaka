@@ -1,0 +1,16 @@
+schema_version = 1
+kind = "bot"
+extends = "campaign-deep.toml"
+
+# 可独立用于仅有己方信息的宿主。双方可见时由对局模板开启对手观测。
+[decision]
+adaptive = true
+safety = "center"
+position = 3
+offense = 5
+relief = 6
+tempo = 1
+horizon = 3
+reserve = 2
+scouting = 4
+danger = 15

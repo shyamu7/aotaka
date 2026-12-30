@@ -1,8 +1,20 @@
 //! Shared decision boundary. A bot receives only a game's public observation.
 //! The referee owns clocks, supplies, settlement and replay verification.
 pub mod beam;
+pub mod campaign;
+pub mod debug;
+pub mod decision;
+pub mod exploration;
 pub mod features;
+pub mod odds;
+pub mod policy;
 pub mod preview;
+pub mod resources;
+pub mod scoring;
+pub mod slots;
+pub mod strategy;
+pub mod training;
+pub mod turn;
 pub use aotaka_core::{Board, Piece, Spin};
 
 /// The visible sequence starts with the current block. TGM blocks carry IRS data.

@@ -37,6 +37,8 @@ aotaka-tetrio = { path = "crates/games/tetrio" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rayon.workspace = true
+toml = { version = "0.9", default-features = false, features = ["display", "parse", "serde", "std"] }
+sha2 = "0.10"
 serde.workspace = true
 aotaka-tgm = { path = "crates/games/tgm" }
 

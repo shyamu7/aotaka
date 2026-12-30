@@ -50,11 +50,17 @@ impl<'a> Seat<'a> {
     }
 }
 
+pub(super) enum Challenger<'a> {
+    Local(Seat<'a>),
+    Configured(&'a mut crate::configured::Seat, usize),
+}
+
 pub(super) enum Source<'a> {
     Recorded,
     Local([Seat<'a>; 2]),
     Lab(&'a mut [Planner; 2]),
-    External(Seat<'a>, &'a mut Opponent),
+    Configured(&'a mut [crate::configured::Seat; 2]),
+    External(Challenger<'a>, &'a mut Opponent),
 }
 
 #[derive(Clone, Copy)]
@@ -80,6 +86,32 @@ impl GameState<Jstris> for State {
             opponent: both.then(|| other.opponent_view()),
             opponent_offset_ms: both.then(|| other.next.saturating_sub(self.now)),
         }
+    }
+}
+
+impl State {
+    fn configured(
+        &self,
+        i: usize,
+        seat: &mut crate::configured::Seat,
+        reserved: usize,
+    ) -> Result<Input, String> {
+        let visibility = match seat.policy.visibility {
+            aotaka_engine::policy::Visibility::Own => Visibility::Own,
+            aotaka_engine::policy::Visibility::Meter => Visibility::Meter,
+            aotaka_engine::policy::Visibility::Both => Visibility::Both,
+        };
+        let side = if i == 0 { Side::First } else { Side::Second };
+        let obs = self.observe((side, visibility));
+        // Only the visible, already inserted G cells carry provenance.
+        let garbage = self.players[i]
+            .cells
+            .iter()
+            .enumerate()
+            .fold(0_u64, |mask, (i, row)| {
+                mask | (u64::from(row.contains(&Some('G'))) << i)
+            });
+        seat.decide_sharing(obs, garbage, reserved)
     }
 }
 
@@ -209,6 +241,17 @@ impl<'a> Match<'a> {
                 a.decide(&self.state, Side::First)?,
                 b.decide(&self.state, Side::Second)?,
             ])),
+            Source::Configured(seats) => {
+                let mut actions = [None, None];
+                for (i, player) in players.iter().enumerate() {
+                    if player.next != *now {
+                        continue;
+                    }
+                    let reserved = seats[1 - i].reserved();
+                    actions[i] = Some(self.state.configured(i, &mut seats[i], reserved)?);
+                }
+                Ok(Some(actions))
+            }
             Source::Lab(plans) => {
                 let mut out = [None, None];
                 for i in 0..2 {
@@ -224,7 +267,11 @@ impl<'a> Match<'a> {
                 Ok(Some(out))
             }
             Source::External(first, remote) => {
-                let p = &players[1];
+                let local = match first {
+                    Challenger::Local(_) => 0,
+                    Challenger::Configured(_, index) => *index,
+                };
+                let p = &players[1 - local];
                 remote.prepare(
                     &p.board,
                     p.supply.visible(),
@@ -233,14 +280,29 @@ impl<'a> Match<'a> {
                     p.chain,
                     &p.cells,
                 )?;
-                if let Some(end) = remote.deadline() {
-                    first.budget = Budget::Until(end);
-                }
-                let a = first.decide(&self.state, Side::First)?;
+                let a = match first {
+                    Challenger::Local(first) => {
+                        if let Some(end) = remote.deadline() {
+                            first.budget = Budget::Until(end);
+                        }
+                        first.decide(&self.state, Side::First)?
+                    }
+                    Challenger::Configured(seat, _) => Some(self.state.configured(local, seat, 0)?),
+                };
                 let b = remote
                     .choose(&p.board, p.supply.visible(), p.supply.held)
                     .map_err(|e| format!("{now}ms {e}"))?;
-                Ok(b.map(|b| [a, Some(b)]))
+                // The legacy TMR format can only encode P2 forfeits.
+                if local == 1 && b.is_none() {
+                    return Err(format!("{now}ms P1 TBP forfeit"));
+                }
+                Ok(b.map(|b| {
+                    if local == 0 {
+                        [a, Some(b)]
+                    } else {
+                        [Some(b), a]
+                    }
+                }))
             }
         }
     }
@@ -314,6 +376,18 @@ impl<'a> Match<'a> {
         }
         let players = &mut state.players;
         let locks = settle(players, now, actions.each_ref().map(Option::as_ref))?;
+        if let Source::Configured(seats) = &mut self.source {
+            for i in 0..2 {
+                if let Some(actual) = &actions[i] {
+                    seats[i].record(now, actual, &locks[i]);
+                }
+            }
+        }
+        if let Source::External(Challenger::Configured(seat, i), _) = &mut self.source
+            && let Some(actual) = &actions[*i]
+        {
+            seat.record(now, actual, &locks[*i]);
+        }
         if let Source::Lab(plans) = &mut self.source {
             for i in 0..2 {
                 plans[i].observe(

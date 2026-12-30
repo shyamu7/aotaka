@@ -1,19 +1,20 @@
-//! Opt-in, offline TETRA LEAGUE S2 TBP client for a trusted local engine.
+//! Opt-in, offline TETRA LEAGUE S1/S2 TBP client for a trusted local engine.
 //! Only the live command accepts a program path. Replays use recorded keys.
 use super::{
     battle::{Input, Observation},
     planner::Search,
 };
-use crate::{Board, Piece};
-use aotaka_protocol_tbp::{self as tbp, Client as Opponent};
+use crate::{Board, Piece, Spin, movement::Landing};
+use aotaka_protocol_tbp::{self as tbp, Client as Opponent, MAX_CANDIDATES, Validation};
 use serde_json::{Value, json};
-use std::{path::Path, time::Instant};
+use std::{collections::BTreeMap, path::Path, time::Instant};
 
 pub struct Rival {
     bot: Opponent,
     started: bool,
     cfg: Search,
     blind: bool,
+    season: crate::Season,
 }
 
 fn rows(board: Board, garbage: u64) -> Vec<[Option<&'static str>; 10]> {
@@ -39,7 +40,7 @@ fn start(obs: &Observation<'_>, cfg: Search, blind: bool) -> Value {
         .saturating_add(cfg.pace.interval_at(p.locks(), p.frame));
     let combo = |n: Option<u32>| n.map_or(0, |n| n + 1);
     let level = |n: Option<u32>| n.map_or(-1, i64::from);
-    let delay = 20 + u32::from(p.duel.assumptions.activate_after_boundary);
+    let delay = p.duel.assumptions.garbage_delay(p.duel.season());
     let incoming: Vec<_> = p
         .incoming()
         .map(|packet| {
@@ -72,60 +73,184 @@ fn start(obs: &Observation<'_>, cfg: Search, blind: bool) -> Value {
     msg
 }
 
-fn validate(
-    obs: &Observation<'_>,
+// Keep the same bounded prefix as s2-bot-lab's final-placement selector.
+// For a fixed observation there are at most two distinct timed move sets.
+
+struct Accepted {
+    input: Input,
+    equivalent: bool,
+    rank: usize,
+    rejected: Vec<&'static str>,
+    audit: Value,
+}
+
+type Cells = [(u8, u8); 4];
+type Verdict = Result<(Input, bool), &'static str>;
+
+// One immutable observation and one timing profile per reply. The complete
+// position, including the clock, Hold and garbage queue, is fixed by the
+// borrow. The memo never survives a subsequent suggestion, even at equal
+// board heights. Only physical evidence is reusable, never rank or claims.
+struct Verification<'a> {
+    obs: Observation<'a>,
     cfg: Search,
-    suggestion: &Value,
-) -> Result<(Input, bool), String> {
-    let t = tbp::target(suggestion).ok_or("invalid S2 TBP move")?;
-    let current = obs.visible.first().ok_or("empty current queue")?;
-    let hold = match suggestion.get("hold") {
-        Some(value) => value.as_bool().ok_or("invalid TBP hold")?,
-        None => t.piece != *current,
-    };
-    let expected = if hold {
-        obs.position.hold.or_else(|| obs.visible.get(1).copied())
-    } else {
-        Some(*current)
-    };
-    if expected != Some(t.piece) {
-        return Err("wrong S2 TBP piece or hold".into());
-    }
-    // A non-clearing placement has no spin effect in S2. Prefer a matching
-    // classification and count the harmless equivalents separately.
-    let mut equivalent = None;
-    let mut seen = false;
-    for m in obs.position.moves(t.piece, hold, cfg) {
-        if m.cells != t.cells {
-            continue;
-        }
-        seen = true;
-        let input = Input { hold, path: m.path };
-        if m.lock.spin() == t.spin {
-            return Ok((input, false));
-        }
-        if m.lock.lines == 0 && equivalent.is_none() {
-            equivalent = Some((input, true));
+    routes: [Option<BTreeMap<Cells, Vec<Landing>>>; 2],
+    memo: BTreeMap<(bool, Piece, Cells, Spin), Verdict>,
+    hits: usize,
+}
+
+impl<'a> Verification<'a> {
+    fn new(obs: Observation<'a>, cfg: Search) -> Self {
+        Self {
+            obs,
+            cfg,
+            routes: [None, None],
+            memo: BTreeMap::new(),
+            hits: 0,
         }
     }
-    equivalent.ok_or_else(|| {
-        let p = obs.position;
-        format!(
-            "S2 TBP {} for {:?} {:?} {:?}, hold={hold}, interval={}, last_clear={}, board={:?}, garbage={}",
-            if seen {
-                "spin mismatch"
-            } else {
-                "no timed route"
-            },
+
+    fn stats(&self) -> Value {
+        json!({"hits":self.hits,"entries":self.memo.len(),
+            "route_sets":self.routes.iter().flatten().count()})
+    }
+
+    fn check(&mut self, suggestion: &Value) -> Verdict {
+        let t = tbp::target(suggestion).ok_or("invalid target")?;
+        let hold = tbp::hold_for(
+            suggestion,
             t.piece,
-            t.cells,
-            t.spin,
-            cfg.pace.interval_at(p.locks(),p.frame),
-            p.last_clear,
-            p.field.board.0,
-            p.field.garbage,
-        )
-    })
+            self.obs.visible,
+            self.obs.position.hold,
+        )?;
+        let key = (hold, t.piece, t.cells, t.spin);
+        if let Some(result) = self.memo.get(&key) {
+            self.hits += 1;
+            return result.clone();
+        }
+        let result = self.verify(hold, t);
+        self.memo.insert(key, result.clone());
+        result
+    }
+
+    fn verify(&mut self, hold: bool, t: tbp::Target) -> Verdict {
+        let pos = self.obs.position;
+        let routes = self.routes[usize::from(hold)].get_or_insert_with(|| {
+            let mut index = BTreeMap::new();
+            for mut landing in pos.moves(t.piece, hold, self.cfg) {
+                // schedule() also normalizes the raw physics lock to the
+                // active season. S1 only credits a genuine T-spin.
+                landing.lock = pos.duel.season().normalize(landing.lock);
+                index
+                    .entry(landing.cells)
+                    .or_insert_with(Vec::new)
+                    .push(landing);
+            }
+            index
+        });
+        let choices = routes.get(&t.cells).ok_or("no timed route")?;
+        let exact = choices.iter().find(|m| m.lock.spin() == t.spin);
+        // S2 has no score or chain effect for spins without a clear.
+        let m = exact
+            .or_else(|| {
+                choices
+                    .iter()
+                    .find(|m| pos.duel.season() == crate::Season::S2 && m.lock.lines == 0)
+            })
+            .ok_or("spin mismatch")?;
+        // Replay from the actual spawn, including the Hold frame and cadence.
+        let turn = pos
+            .schedule(self.obs.visible, hold, &m.path, self.cfg)
+            .ok_or("invalid timed input")?;
+        if turn.landing != *m || turn.piece != t.piece {
+            return Err("timed replay mismatch");
+        }
+        Ok((
+            Input {
+                hold,
+                path: m.path.clone(),
+            },
+            exact.is_none(),
+        ))
+    }
+
+    // Unknown fields and external text must never enter a diagnostic.
+    fn incident(&self, moves: &[Value], info: &Value, rejected: &[&str]) -> Value {
+        let p = self.obs.position;
+        let player = &p.duel.players[0];
+        let candidates: Vec<_> = moves
+            .iter()
+            .take(8)
+            .map(|m| {
+                tbp::target(m).map(|t| {
+                    json!({"piece":format!("{:?}",t.piece),
+                  "cells":t.cells,"spin":format!("{:?}",t.spin),"hold":m["hold"].as_bool()})
+                })
+            })
+            .collect();
+        let rules = match p.duel.season() {
+            crate::Season::S1 => "tetrio-s1",
+            crate::Season::S2 => "tetrio-s2",
+        };
+        json!({"rules":rules,"seat":self.obs.side,"ply":p.locks()+1,"frame":p.frame,
+            "board":p.field.board.0,"garbage":p.field.garbage,"b2b":player.b2b,"combo":player.combo,
+            "hold":p.hold.map(|piece|format!("{piece:?}")),
+            "visible":self.obs.visible.iter().take(6).map(|piece|format!("{piece:?}")).collect::<String>(),
+            "candidate_count":moves.len(),"candidates":candidates,"rejected":rejected,
+            "depth":info["depth"].as_u64(),"nodes":info["nodes"].as_u64(),
+            "root_visits":info["root_visits"].as_u64(),"verification":self.stats()})
+    }
+
+    fn reject(&self, moves: &[Value], info: &Value, rejected: &[&str]) {
+        if aotaka_engine::debug::enabled() {
+            aotaka_engine::debug::event("invalid_suggestion", self.incident(moves, info, rejected));
+        }
+    }
+
+    #[cfg(test)]
+    fn select(&mut self, moves: &[Value], info: &Value) -> Result<Option<Accepted>, String> {
+        self.select_with(moves, info, Validation::First)
+    }
+    fn select_with(
+        &mut self,
+        moves: &[Value],
+        info: &Value,
+        mode: Validation,
+    ) -> Result<Option<Accepted>, String> {
+        if moves.is_empty() {
+            return Ok(None);
+        }
+        if moves.len() > MAX_CANDIDATES {
+            self.reject(moves, info, &["candidate limit exceeded"]);
+            return Err(format!("TBP candidate limit exceeded ({MAX_CANDIDATES})"));
+        }
+        let batch = tbp::verify_candidates(moves, mode, |mv| self.check(mv))?;
+        let rejected: Vec<_> = batch.rejected.iter().map(|&(_, reason)| reason).collect();
+        if !rejected.is_empty() {
+            self.reject(moves, info, &rejected)
+        }
+        if let Some(choice) = batch.selected()? {
+            return Ok(Some(Accepted {
+                input: choice.input.clone(),
+                equivalent: choice.equivalent,
+                rank: choice.rank,
+                rejected,
+                audit: batch.audit(),
+            }));
+        }
+        let pos = self.obs.position;
+        Err(format!(
+            "{:?} TBP no valid candidate (interval={}): {}",
+            pos.duel.season(),
+            self.cfg.pace.interval_at(pos.locks(), pos.frame),
+            batch
+                .rejected
+                .iter()
+                .map(|(i, reason)| format!("#{i} {reason}"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ))
+    }
 }
 
 impl Rival {
@@ -137,6 +262,19 @@ impl Rival {
         cfg: Search,
         budget_us: u64,
         blind: bool,
+    ) -> Result<Self, String> {
+        Self::launch_for_season(path, root, cfg, budget_us, blind, crate::Season::S2)
+    }
+
+    /// S1 is gated by an explicit peer capability. Existing S2 peers
+    /// continue to use their exact original rules and profile.
+    pub fn launch_for_season(
+        path: &str,
+        root: Option<&str>,
+        cfg: Search,
+        budget_us: u64,
+        blind: bool,
+        season: crate::Season,
     ) -> Result<Self, String> {
         let file = Path::new(path);
         if !file.is_absolute() || !file.is_file() {
@@ -153,54 +291,75 @@ impl Rival {
             .pace
             .pps()
             .filter(|p| *p <= 60. && (*p as f32) > 0.)
-            .ok_or("S2 TBP requires numeric PPS in (0,60]")?;
+            .ok_or("TBP requires numeric PPS in (0,60]")?;
         if !(1000..5_000_000).contains(&budget_us) || !budget_us.is_multiple_of(1000) {
             return Err(
-                "S2 TBP requires a whole millisecond --budget-us below the 5 s protocol timeout"
+                "TBP requires a whole millisecond --budget-us below the 5 s protocol timeout"
                     .into(),
             );
         }
-        let rules = json!({"type":"rules","ruleset":"tetra-league-s2","randomizer":"seven_bag",
+        let ruleset = match season {
+            crate::Season::S1 => "tetra-league-s1",
+            crate::Season::S2 => "tetra-league-s2",
+        };
+        let rules = json!({"type":"rules","ruleset":ruleset,"randomizer":"seven_bag",
             "profile":{"pps":pps,"think_ms":budget_us/1000}});
         Ok(Self {
-            bot: Opponent::launch_with(path, rules, &args)?,
+            bot: Opponent::launch_traced(
+                path,
+                rules,
+                &args,
+                aotaka_engine::debug::enabled().then_some(aotaka_engine::debug::event),
+            )?,
             started: false,
+            season,
             cfg,
             blind,
         })
     }
 
     pub fn choose(&mut self, obs: &Observation<'_>) -> Result<(Option<Input>, Value), String> {
-        let begin = Instant::now();
-        if self.started {
-            self.bot.send(json!({"type":"stop"}))?;
+        if obs.position.duel.season() != self.season {
+            return Err("TBP cannot play a different season".into());
         }
-        self.bot.send(start(obs, self.cfg, self.blind))?;
+        let begin = Instant::now();
+        let restarted = self.bot.restarted;
+        let update = if self.started {
+            tbp::SyncPosition::Reset
+        } else {
+            tbp::SyncPosition::Start
+        };
+        self.bot
+            .synchronize(start(obs, self.cfg, self.blind), update)?;
         self.started = true;
         let asked = Instant::now();
-        self.bot.send(json!({"type":"suggest"}))?;
-        let reply = self.bot.recv("suggestion")?;
+        let reply = self.bot.suggest()?;
         let roundtrip = asked.elapsed().as_micros() as u64;
-        let moves = reply["moves"].as_array().ok_or("invalid TBP moves")?;
-        let (input, equivalent) = match moves.as_slice() {
-            [] => (None, false),
-            [m] => {
-                let (input, equiv) = validate(obs, self.cfg, m)?;
-                (Some(input), equiv)
-            }
-            _ => return Err("expected one S2 TBP suggestion".into()),
-        };
         let info = &reply["move_info"];
-        Ok((
-            input,
-            json!({
-                "us":begin.elapsed().as_micros() as u64, "suggest_us":roundtrip, "external":true,
-                "zero_spin_equivalent":equivalent,
-                "kill":info["kill"].as_bool(), "spike":info["spike"].as_u64(),
-                "target":info["target"].as_u64(),
-                "depth":info["depth"].as_u64().unwrap_or(0),"expanded":info["nodes"].as_u64().unwrap_or(0)
-            }),
-        ))
+        let mut verification = Verification::new(*obs, self.cfg);
+        let Some(moves) = reply["moves"].as_array() else {
+            verification.reject(&[], info, &["invalid TBP moves"]);
+            return Err("invalid TBP moves".into());
+        };
+        let choice = verification.select_with(moves, info, self.bot.validation())?;
+        let rank = choice.as_ref().map(|c| c.rank);
+        let equivalent = choice.as_ref().is_some_and(|c| c.equivalent);
+        let rejected = choice
+            .as_ref()
+            .map(|c| c.rejected.as_slice())
+            .unwrap_or_default();
+        // Kill/spike/target belong to the original first suggestion.
+        let selected_info = if rank == Some(0) { info } else { &Value::Null };
+        let detail = json!({
+            "us":begin.elapsed().as_micros() as u64, "suggest_us":roundtrip, "external":true,"restarted":self.bot.restarted!=restarted,
+            "zero_spin_equivalent":equivalent,
+            "candidate_count":moves.len(),"selected_rank":rank,"rejected":rejected,
+            "kill":selected_info["kill"].as_bool(), "spike":selected_info["spike"].as_u64(),
+            "target":selected_info["target"].as_u64(),
+            "verification":verification.stats(),"candidate_audit":choice.as_ref().map(|c|&c.audit),
+            "depth":info["depth"].as_u64(),"expanded":info["nodes"].as_u64()
+        });
+        Ok((choice.map(|c| c.input), detail))
     }
 }
 
@@ -212,6 +371,23 @@ mod tests {
         planner::{Pace, Position},
     };
     use Piece::*;
+
+    fn select(
+        obs: &Observation<'_>,
+        cfg: Search,
+        moves: &[Value],
+    ) -> Result<Option<Accepted>, String> {
+        Verification::new(*obs, cfg).select(moves, &Value::Null)
+    }
+
+    fn validate(
+        obs: &Observation<'_>,
+        cfg: Search,
+        value: &Value,
+    ) -> Result<(Input, bool), String> {
+        let c = select(obs, cfg, std::slice::from_ref(value))?.unwrap();
+        Ok((c.input, c.equivalent))
+    }
 
     #[test]
     fn only_the_visible_state_reaches_the_child() {
@@ -354,6 +530,61 @@ mod tests {
     }
 
     #[test]
+    fn memo_reuses_physics_only_and_expires_with_the_observation() {
+        let mut pos = Position::default();
+        pos.field.board = Board([1, 1, 1, 0, 0, 0, 0, 1, 1, 1]);
+        let visible = [Z, I, T, O, S, L, J];
+        let obs = Observation {
+            side: 1,
+            position: &pos,
+            visible: &visible,
+            opponent: Default::default(),
+        };
+        let mut check = Verification::new(obs, Search::default());
+        let good = json!({"location":{"type":"I","orientation":"north","x":4,"y":0},"spin":"none","hold":true});
+        let mut bad = good.clone();
+        bad["spin"] = json!("mini");
+        let mut annotated = bad.clone();
+        annotated["label"] = json!("private-text");
+        let moves = [bad, annotated, good.clone()];
+        let info = json!({"root_visits":"private-text","nodes":23});
+        let chosen = check.select(&moves, &info).unwrap().unwrap();
+        assert_eq!(chosen.rank, 2);
+        assert_eq!(chosen.rejected, ["spin mismatch"; 2]);
+        assert_eq!(check.stats(), json!({"entries":2,"hits":1,"route_sets":1}));
+        let event = check.incident(&moves, &info, &chosen.rejected);
+        assert_eq!(event["visible"], "ZITOSL");
+        assert_eq!(event["nodes"], 23);
+        assert!(event["root_visits"].is_null());
+        assert!(!event.to_string().contains("private-text"));
+        let mut derived = good.clone();
+        derived.as_object_mut().unwrap().remove("hold");
+        let fresh = check.select(&[derived], &Value::Null).unwrap().unwrap();
+        assert_eq!(fresh.rank, 0);
+        assert_eq!(fresh.input, chosen.input);
+        assert!(fresh.rejected.is_empty());
+        assert_eq!(check.hits, 2);
+        let mut changed = pos.clone();
+        changed.field.board = Board([1; 10]);
+        let mut next = Verification::new(
+            Observation {
+                position: &changed,
+                ..obs
+            },
+            Search::default(),
+        );
+        assert_eq!(next.check(&good), Err("no timed route"));
+        assert_eq!(next.hits, 0);
+        let malformed = vec![json!("private-text"); MAX_CANDIDATES + 1];
+        let limited = next.incident(&malformed, &Value::Null, &[]);
+        assert_eq!(
+            limited["candidates"],
+            json!([null, null, null, null, null, null, null, null])
+        );
+        assert!(!limited.to_string().contains("private-text"));
+    }
+
+    #[test]
     fn require_correct_piece_hold_cells_and_clearing_spin() {
         let mut p = Position::default();
         p.field.board = Board([1, 1, 1, 0, 0, 0, 0, 1, 1, 1]);
@@ -368,7 +599,22 @@ mod tests {
             ..Default::default()
         };
         let mut m = json!({"location":{"type":"I","orientation":"north","x":4,"y":0},"spin":"none","hold":true});
+        let mut bad_spin = m.clone();
+        bad_spin["spin"] = json!("mini");
+        let mut wrong_piece = m.clone();
+        wrong_piece["hold"] = json!(false);
+        let suggestions = [Value::Null, wrong_piece, bad_spin, m.clone()];
+        let picked = select(&obs, cfg, &suggestions).unwrap().unwrap();
+        assert_eq!(picked.rank, 3);
+        assert_eq!(
+            picked.rejected,
+            ["invalid target", "wrong piece or hold", "spin mismatch"]
+        );
+        assert!(select(&obs, cfg, &suggestions[..3]).is_err());
+        assert!(select(&obs, cfg, &[]).unwrap().is_none());
+        assert!(select(&obs, cfg, &vec![m.clone(); MAX_CANDIDATES + 1]).is_err());
         let (a, equiv) = validate(&obs, cfg, &m).unwrap();
+        assert_eq!(a, picked.input);
         assert!(a.hold && !equiv);
         let t = p
             .clone()
@@ -385,5 +631,59 @@ mod tests {
         assert!(validate(&obs, cfg, &m).is_err());
         m["location"]["x"] = json!(0);
         assert!(tbp::target(&m).is_none());
+    }
+
+    #[test]
+    fn s1_rules_and_full_batch_validation_preserve_exact_witnesses() {
+        let mut pos = Position {
+            duel: crate::Duel::for_season(crate::Season::S1),
+            ..Position::default()
+        };
+        pos.duel.players[0].queue.push_back(Packet {
+            frame: 8,
+            index: 0,
+            lines: 1,
+        });
+        pos.frame = 9;
+        let obs = Observation {
+            side: 0,
+            position: &pos,
+            visible: &[I, T, Z, O, L, S],
+            opponent: Default::default(),
+        };
+        let cfg = Search {
+            pace: Pace::new(3.75).unwrap(),
+            ..Default::default()
+        };
+        let header = start(&obs, cfg, true);
+        assert_eq!(header["incoming"][0]["ready_frame"], 8);
+        assert!(header.get("opponents").is_none());
+        let mut verify = Verification::new(obs, cfg);
+        let first =
+            json!({"location":{"type":"I","orientation":"north","x":4,"y":0},"spin":"none"});
+        let mut bad = first.clone();
+        bad["spin"] = json!("mini");
+        let moves = [bad, first.clone(), first];
+        let accepted = verify
+            .select_with(&moves, &Value::Null, Validation::All)
+            .unwrap()
+            .unwrap();
+        assert_eq!(accepted.rank, 1);
+        assert_eq!(accepted.audit["accepted"], json!([1]));
+        assert_eq!(accepted.rejected, ["spin mismatch", "duplicate input"]);
+        assert!(
+            verify
+                .select_with(&moves, &Value::Null, Validation::Strict)
+                .is_err()
+        );
+        let turn = pos
+            .schedule(obs.visible, false, &accepted.input.path, cfg)
+            .unwrap();
+        assert_eq!(turn.landing.lock.spin(), Spin::None);
+        assert_eq!(turn.piece, I);
+        assert_eq!(
+            verify.incident(&moves, &Value::Null, &[])["rules"],
+            "tetrio-s1"
+        );
     }
 }

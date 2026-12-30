@@ -2,7 +2,7 @@
 use aotaka_core::{Landing, Piece, Spin, srs};
 use serde_json::{Value, json};
 mod client;
-pub use client::Client;
+pub use client::{Client, SyncPosition};
 
 pub const ORIENTATIONS: [&str; 4] = ["north", "east", "south", "west"];
 
@@ -81,4 +81,30 @@ pub fn target(v: &Value) -> Option<Target> {
         cells,
         spin,
     })
+}
+mod candidates;
+pub use candidates::{Batch, Candidate, MAX_CANDIDATES, Validation, verify_candidates};
+
+/// Respect an explicitly selected Hold even at a bag boundary where swapping
+/// does not change the piece identity. A malformed flag must not imply false.
+pub fn hold_for(
+    mv: &Value,
+    p: Piece,
+    visible: &[Piece],
+    held: Option<Piece>,
+) -> Result<bool, &'static str> {
+    let current = *visible.first().ok_or("empty current queue")?;
+    let hold = match mv.get("hold") {
+        Some(v) => v.as_bool().ok_or("invalid hold")?,
+        None => p != current,
+    };
+    let expected = if hold {
+        held.or_else(|| visible.get(1).copied())
+    } else {
+        Some(current)
+    };
+    if expected != Some(p) {
+        return Err("wrong piece or hold");
+    }
+    Ok(hold)
 }

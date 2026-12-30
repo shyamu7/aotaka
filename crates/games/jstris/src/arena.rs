@@ -17,10 +17,40 @@ const PERIOD: u32 = 500;
 const LIMIT: u32 = 180_000;
 const VERSION: &str = "tm-local-v1";
 
+pub(crate) fn configured_match(
+    seed: u64,
+    periods: [Cadence; 2],
+    seats: &mut [crate::configured::Seat; 2],
+    allow_180: bool,
+) -> Result<Report, String> {
+    let clock = Clock {
+        periods,
+        phase: 0,
+        budget_ms: None,
+        half_turns: if allow_180 { 0b11 } else { 0 },
+    };
+    Match::build(seed, clock, Source::Configured(seats), None, None)?.finish()
+}
+
+pub(crate) fn configured_duel(
+    seed: u64,
+    period: Cadence,
+    seat: &mut crate::configured::Seat,
+    index: usize,
+    path: &str,
+    window_ms: Option<u64>,
+) -> Result<(Report, String, usize), String> {
+    let mut opponent = Opponent::launch(path)?;
+    opponent.window = window_ms.map(std::time::Duration::from_millis);
+    let source = Source::External(Challenger::Configured(seat, index), &mut opponent);
+    let report = Match::build(seed, Clock::equal(period), source, None, None)?.finish()?;
+    Ok((report, opponent.name, opponent.resets))
+}
+
 mod controller;
 mod replay;
 use crate::decision::Input;
-use controller::Source;
+use controller::{Challenger, Source};
 pub use controller::{Event, Match, MatchConfig, Seat, Snapshot, Visibility};
 use replay::{Playback, playback_actions};
 pub use replay::{change_one, verify};
@@ -401,7 +431,7 @@ pub fn duel_at(
         let result = Match::build(
             seed,
             clock,
-            Source::External(first, &mut remote),
+            Source::External(Challenger::Local(first), &mut remote),
             None,
             None,
         )?
@@ -496,7 +526,7 @@ pub fn timed_at(
     let result = Match::build(
         seed,
         clock,
-        Source::External(first, &mut remote),
+        Source::External(Challenger::Local(first), &mut remote),
         None,
         None,
     )?
@@ -551,3 +581,35 @@ fn render(players: &[Player; 2], now: u32, details: &str) -> String {
 
 mod watch;
 pub use watch::watch;
+
+#[test]
+fn simultaneous_perfect_clears_only_cancel_preexisting_packets() {
+    let make = || {
+        let mut p = (0..100)
+            .map(|seed| Player::new(seed, 0, PERIOD))
+            .find(|p| p.supply.visible()[0] == crate::Piece::I)
+            .unwrap();
+        for x in [0, 1, 2, 7, 8, 9] {
+            p.board.0[x] = 1;
+            p.cells[0][x] = Some('G');
+        }
+        p.meter.push(100, 2, 7);
+        p
+    };
+    let mut players = [make(), make()];
+    // Both seats are due. A missing second action cannot commit the first.
+    assert!(advance(&mut players, PERIOD, ["PH", "-"]).is_err());
+    for p in &players {
+        assert_eq!(p.locks, 0);
+        assert_eq!(p.meter.schedule(), [(2, 600)]);
+        assert_eq!(p.supply.visible()[0], crate::Piece::I);
+    }
+    let locks = advance(&mut players, PERIOD, ["PH", "PH"]).unwrap();
+    for (p, res) in players.iter().zip(locks) {
+        assert_eq!(p.board.0, [0; 10]);
+        assert_eq!(res.sent, 8);
+        assert_eq!(p.meter.schedule(), [(8, 1000)]);
+        assert_eq!(p.meter.due(999), 0);
+        assert_eq!(p.meter.due(1000), 8);
+    }
+}

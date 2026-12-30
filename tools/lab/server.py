@@ -8,9 +8,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import ROOT, encode, validate
+from .matches import MatchError, StaleMatch
 
 LOOPBACK = "127.0.0.1"
 DIST = ROOT / "web/dist"
+
+
+def unique_fields(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("重复字段")
+    return obj
 
 
 class HTTPError(Exception):
@@ -48,7 +56,8 @@ class Handler(BaseHTTPRequestHandler):
         self.respond(encode(value), "application/json; charset=utf-8", status)
 
     def post(self):
-        if self.path != "/api/runs":
+        match = self.path in ("/api/matches/preview", "/api/matches/run")
+        if not match and self.path != "/api/runs":
             raise HTTPError(404, "接口不存在")
         if self.headers.get_content_type() != "application/json":
             raise HTTPError(415, "需要 application/json")
@@ -56,25 +65,31 @@ class Handler(BaseHTTPRequestHandler):
         if len(lengths) != 1 or not re.fullmatch("[0-9]{1,10}", lengths[0]) or "Transfer-Encoding" in self.headers:
             raise HTTPError(400, "请求长度无效")
         size = int(lengths[0])
-        if not 1 <= size <= 1024:
+        if not 1 <= size <= (8192 if match else 1024):
             raise HTTPError(413, "请求长度超出限制")
         raw = self.rfile.read(size)
         if len(raw) != size:
             raise HTTPError(400, "请求不完整")
         try:
-            data = json.loads(raw.decode("utf-8"))
-            if not isinstance(data, dict) or set(data) != {"game", "profile", "seed"}:
-                raise ValueError("仅允许 game、profile 和 seed")
-            validate(**data)
+            data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields)
+            if not match:
+                if not isinstance(data, dict) or set(data) != {"game", "profile", "seed"}:
+                    raise ValueError("仅允许 game、profile 和 seed")
+                validate(**data)
         except (ValueError, RecursionError) as exc:
             raise HTTPError(400, "无效实验参数") from exc
         if not self.server.busy.acquire(blocking=False):
             raise HTTPError(409, "另一个实验正在运行")
         try:
-            result = self.server.lab.run(**data)
+            preview = self.path == "/api/matches/preview"
+            result = self.server.lab.match(data, not preview) if match else self.server.lab.run(**data)
+        except StaleMatch as exc:
+            raise HTTPError(409, str(exc)) from exc
+        except MatchError as exc:
+            raise HTTPError(400, str(exc)) from exc
         finally:
             self.server.busy.release()
-        self.json(result, 201)
+        self.json(result, 200 if preview else 201)
 
     def get(self):
         path = self.path.partition("?")[0]

@@ -21,6 +21,24 @@ def row(game, path, title, engine, metrics):
 
 
 def summarize(game, path):
+    if game == "assessment":
+        data = read(path / "summary.json")
+        if data["schema"] != 1 or data["status"] not in ("complete","alarm"):
+            return
+        for item in data["runs"]:
+            key = {"jstris":"jstris", "s1":"tetrio-s1", "s2":"tetrio"}[item["game"]]
+            algorithm = item["algorithm"]
+            if algorithm not in ("beam", "graph", "multi", "puct", "dag", "auto"):
+                raise ValueError("unknown algorithm")
+            c = item["candidate"]
+            metrics = {"配对":item["pairs"], "胜":c["wins"], "负":c["losses"], "时限":c["limit"],
+                       "双败":c["double"], "净送出差":c["sent_delta"], "出招样本":c["latency_samples"],
+                       "进程峰值 MiB":round(item["peak_rss_bytes"] / 2**20, 2)}
+            if c["p95_us"] is not None:
+                metrics["P95 微秒"] = c["p95_us"]
+            title = "换席对照 · " + algorithm.upper() + (" · 超限" if item["alarms"] else "")
+            yield row(key, path, title, data["engine_sha256"], metrics)
+        return
     if game == "regression":
         for name, data in read(path)["games"].items():
             samples = data["timings"]
@@ -62,7 +80,7 @@ def summarize(game, path):
 
 def reports(root: Path):
     rows = []
-    for game in ("jstris", "tetrio", "tgm", "regression"):
+    for game in ("jstris", "tetrio", "tgm", "regression", "assessment"):
         directory = root / game
         if directory.is_symlink() or not directory.is_dir():
             continue

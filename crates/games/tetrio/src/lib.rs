@@ -1,7 +1,34 @@
-//! Offline TETRA LEAGUE S2 judge. The caller supplies resolved lock events.
+//! Offline S1 reference and S2 judge. The caller supplies resolved lock events.
 mod attack;
+mod s1;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Season {
+    S1,
+    #[default]
+    S2,
+}
+
+const S2_RISE_CAP: u64 = 8;
+
+impl Season {
+    pub(crate) const fn rise_cap(self) -> Option<u64> {
+        match self {
+            Self::S1 => None,
+            Self::S2 => Some(S2_RISE_CAP),
+        }
+    }
+
+    pub(crate) fn normalize(self, lock: Lock) -> Lock {
+        match self {
+            Self::S1 => s1::normalize(lock),
+            Self::S2 => lock,
+        }
+    }
+}
 pub mod battle;
 pub mod bot;
+pub mod configured;
 pub mod movement;
 pub mod planner;
 pub mod record;
@@ -58,6 +85,7 @@ impl Lock {
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outcome {
+    pub season: Season,
     /// None means inactive. First qualifying clear is Some(0).
     pub b2b: Option<u32>,
     pub combo: Option<u32>,
@@ -78,7 +106,11 @@ pub struct Outcome {
 impl Outcome {
     /// Stored, unscaled Surge after this lock.
     pub fn charge(&self) -> u32 {
-        attack::charge(self.b2b)
+        if self.season == Season::S1 {
+            0
+        } else {
+            attack::charge(self.b2b)
+        }
     }
 }
 
@@ -89,6 +121,9 @@ struct Player {
     sent: u64,
     b2b: Option<u32>,
     combo: Option<u32>,
+    // A DPC entry needs an actual clean PC with one carry into the next bag.
+    // This is an observation of prior locks, independent of search proposals.
+    dpc_start: Option<u64>,
 }
 
 /// (recipient, frame, index) identifies one hole even across several rises.
@@ -129,16 +164,16 @@ impl Player {
         self.b2b = result.b2b;
         self.combo = result.combo;
         if lock.lines == 0 {
-            let delay = 20 + u32::from(assumptions.activate_after_boundary);
-            if let Some(through) = frame.checked_sub(delay) {
-                self.consume(8, through, |packet| result.risen.push(packet));
+            if let Some(through) = frame.checked_sub(assumptions.garbage_delay(Season::S2)) {
+                self.consume(S2_RISE_CAP, through, |packet| result.risen.push(packet));
             }
         }
         self.locks += 1;
         let mut boosted = false;
         for (index, &packet) in result.raw.iter().enumerate() {
             if index == 0 || !assumptions.boost_once_per_lock {
-                boosted = self.locks <= 14 && assumptions.boost(self.pending(), self.sent);
+                boosted =
+                    self.locks <= OPENER_LOCKS && assumptions.boost(self.pending(), self.sent);
             }
             let used = self.consume(if boosted { packet * 2 } else { packet }, frame, |_| {});
             result.cancelled += used;
@@ -167,7 +202,14 @@ pub struct Assumptions {
     /// Off: active at send + 20 frames. On: strictly after.
     pub activate_after_boundary: bool,
 }
+pub(crate) const OPENER_LOCKS: u64 = 14;
 impl Assumptions {
+    pub(crate) fn garbage_delay(self, season: Season) -> u32 {
+        match season {
+            Season::S1 => 0,
+            Season::S2 => 20 + u32::from(self.activate_after_boundary),
+        }
+    }
     fn boost(self, pending: u64, sent: u64) -> bool {
         pending > sent || (self.boost_on_equal && pending == sent)
     }
@@ -175,12 +217,23 @@ impl Assumptions {
 
 #[derive(Clone, Debug, Default)]
 pub struct Duel {
+    season: Season,
     assumptions: Assumptions,
     players: [Player; 2],
     last_frame: Option<u32>,
 }
 
 impl Duel {
+    pub fn for_season(season: Season) -> Self {
+        Self {
+            season,
+            ..Self::default()
+        }
+    }
+    pub fn season(&self) -> Season {
+        self.season
+    }
+
     pub fn new(assumptions: Assumptions) -> Self {
         Self {
             assumptions,
@@ -205,12 +258,33 @@ impl Duel {
         }
         self.last_frame = Some(frame);
         let mut outs: [Option<Outcome>; 2] = std::array::from_fn(|i| {
-            locks[i].map(|lock| self.players[i].lock(frame, lock, self.assumptions))
+            locks[i].map(|lock| {
+                let player = &mut self.players[i];
+                let out = match self.season {
+                    Season::S1 => s1::lock(player, frame, lock),
+                    Season::S2 => player.lock(frame, lock, self.assumptions),
+                };
+                if lock.perfect_clear {
+                    player.dpc_start = (player.locks % 7 == 6).then_some(player.locks);
+                } else if !out.risen.is_empty()
+                    || player
+                        .dpc_start
+                        .is_some_and(|start| player.locks - start >= 15)
+                {
+                    player.dpc_start = None;
+                }
+                out
+            })
         });
         let totals = outs
             .each_ref()
             .map(|out| out.as_ref().map_or(0, |o| o.sent.iter().sum::<u64>()));
-        let crossed = totals[0].min(totals[1]);
+        // In the zero-turn S1 model, simultaneous attacks enter both meters
+        // after settlement. There is no synthetic network cancellation.
+        let crossed = match self.season {
+            Season::S1 => 0,
+            Season::S2 => totals[0].min(totals[1]),
+        };
         for (i, out) in outs.iter_mut().enumerate() {
             let Some(out) = out else { continue };
             out.crossed = crossed;

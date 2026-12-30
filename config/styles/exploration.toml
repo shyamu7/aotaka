@@ -1,0 +1,8 @@
+schema_version = 1
+kind = "bot"
+extends = "../default.toml"
+
+# 三套对战规则通用。可在对局模板中单独指定一席使用本文件。
+[exploration]
+algorithm = "auto"
+adaptive = true

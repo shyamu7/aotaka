@@ -3,9 +3,11 @@ import argparse
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 from . import Lab, NAMES
 from .server import LOOPBACK, create_server
+from .samples import export
 
 
 def main():
@@ -18,6 +20,10 @@ def main():
     ingest = commands.add_parser("import", help="verify and copy local replay files")
     ingest.add_argument("game", choices=NAMES)
     ingest.add_argument("files", nargs="+")
+    samples = commands.add_parser("samples", help="export verified dual-seat locks as JSONL")
+    samples.add_argument("runs", nargs="+", help="archived run IDs")
+    samples.add_argument("--out", type=Path, required=True, help="new JSONL file")
+    samples.add_argument("--seat", choices=["left", "right", "both"], default="both")
     commands.add_parser("list", help="show recorded runs")
     commands.add_parser("reports", help="list completed benchmark summaries")
     commands.add_parser("catalog", help="list profiles and recorded runs")
@@ -31,6 +37,8 @@ def main():
         with create_server(lab, port=args.port) as server:
             print(f"http://{LOOPBACK}:{server.server_port}/", flush=True)
             server.serve_forever()
+    elif args.command == "samples":
+        print(json.dumps(export(lab, args.runs, args.out, args.seat), ensure_ascii=False))
     elif args.command == "import":
         for path in args.files:
             print(json.dumps(lab.import_replay(args.game, path)["run"], ensure_ascii=False))
@@ -47,5 +55,5 @@ if __name__ == "__main__":
         main()
     except KeyboardInterrupt:
         pass
-    except (OSError, ValueError, RuntimeError, KeyError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, RuntimeError, KeyError, TypeError, IndexError, subprocess.SubprocessError) as error:
         sys.exit(f"lab: {error}")

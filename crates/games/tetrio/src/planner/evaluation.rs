@@ -27,7 +27,12 @@ pub(super) fn evaluate(p: &Position, out: &Outcome, policy: Policy) -> i64 {
     // A stored line cannot cancel now. Count a discounted reserve only once,
     // not a reward at each intermediate node. Devalue it near the ceiling.
     let chain = out.b2b.map_or(0, |n| 38 * (1 + i64::from(n.min(3))));
-    let reserve = chain + 85 * i64::from(out.charge());
+    // In S1 only future difficult clears benefit from the chain. There is
+    // no accumulated Surge to cash out on a single.
+    let reserve = match out.season {
+        crate::Season::S1 => out.b2b.map_or(0, |n| 38 * crate::s1::bonus(n + 1) as i64),
+        crate::Season::S2 => chain + 85 * i64::from(out.charge()),
+    };
     let safety = (100 - 9 * pending - 12 * danger).clamp(0, 100);
     board + reserve * safety / 100
 }

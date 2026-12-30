@@ -46,7 +46,13 @@
         ['nova','综合'],['ponder','综合＋后台思考']
     ])
         if (v !== 'spin_max' || !__ATTACK__) style.add(new Option(t,v));
-    style.value = 'tactics';
+    const digest = __CONFIG_DIGEST__;
+    if (digest) {
+        style.replaceChildren(new Option('配置 · ' + digest, 'configured', true, true));
+        style.disabled = true;
+    } else {
+        style.value = 'tactics';
+    }
     const opponent = document.createElement('select');
     opponent.setAttribute('aria-label','对手 Bot');
     opponent.style.cssText = 'color:#123;background:white;max-width:140px';

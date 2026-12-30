@@ -8,3 +8,13 @@ publish.workspace = true
 
 [dependencies]
 aotaka-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+pcf = { git = "https://github.com/MinusKelvin/pcf", rev = "64cd95557f3cf56e11e4c91a963fce9700d85325" }
+
+[build-dependencies]
+fumen = "0.1.2"
+aotaka-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"

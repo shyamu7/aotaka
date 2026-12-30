@@ -1,4 +1,4 @@
-//! Offline S2 commands. No Jstris speed conversion or nested thread pool.
+//! Offline TETR.IO commands. No Jstris speed conversion or nested thread pool.
 use crate::USAGE;
 use aotaka::games::tetrio::{
     planner::{Pace, Search},
@@ -45,14 +45,22 @@ pub fn applies(mut a: &[String]) -> bool {
     }
     matches!(
         a.first().map(String::as_str),
-        Some("tetrio-s2" | "s2-duel" | "s2-replay" | "s2-fork" | "s2-probe" | "s2-watch")
+        Some("tetrio-s2" | "s2-duel" | "s1-duel")
+    ) || a.first().is_some_and(|s| review_command(s))
+}
+
+fn review_command(command: &str) -> bool {
+    matches!(
+        command.split_once('-'),
+        Some((
+            "s1" | "s2",
+            "replay" | "probe" | "fork" | "watch" | "recover"
+        ))
     )
 }
 
 pub fn run(mut args: Vec<String>) -> Result<(), String> {
-    if let Some("s2-replay" | "s2-probe" | "s2-fork" | "s2-watch") =
-        args.first().map(String::as_str)
-    {
+    if args.first().is_some_and(|s| review_command(s)) {
         return review(args);
     }
     let workers = numeric(&mut args, "--threads")?;
@@ -87,12 +95,15 @@ pub fn run(mut args: Vec<String>) -> Result<(), String> {
     let [cmd, a, b, seed, frames, output @ ..] = args.as_slice() else {
         return Err(USAGE.into());
     };
-    if cmd != "s2-duel" || output.len() > 1 || output.first().is_some_and(|p| p.starts_with("--")) {
+    if !matches!(cmd.as_str(), "s1-duel" | "s2-duel")
+        || output.len() > 1
+        || output.first().is_some_and(|p| p.starts_with("--"))
+    {
         return Err(USAGE.into());
     }
     let rates = Pace::pair(&rate)?;
     let cfg = Settings::read(
-        &json!({"styles":[a,b],"seed":number(seed)?,"limit":number(frames)?,
+        &json!({"rules":if cmd=="s1-duel" {"tetrio-s1"}else{"tetrio-s2"},"styles":[a,b],"seed":number(seed)?,"limit":number(frames)?,
         "pps":rates.map(Pace::pps),"average":rates.map(Pace::is_average),"workers":workers.unwrap_or(1),
         "width":width,"depth":depth,"budget_us":budget,"blind":blind,"phase_frames":phase,"future":null}),
     )?;
@@ -120,17 +131,19 @@ fn save(log: &Value, path: Option<&String>) -> Result<(), String> {
 
 fn read_log(path: &str) -> Result<Value, String> {
     let contents = fs::read_to_string(path).map_err(|e| format!("{path} {e}"))?;
-    serde_json::from_str(&contents).map_err(|e| format!("invalid S2 JSON {e}"))
+    serde_json::from_str(&contents).map_err(|e| format!("invalid TETR.IO JSON {e}"))
 }
 
 fn review(mut args: Vec<String>) -> Result<(), String> {
-    let routes = args[0] == "s2-probe"
+    let s1 = args[0].starts_with("s1-");
+    args[0].drain(..3);
+    let routes = args[0] == "probe"
         && args
             .iter()
             .position(|v| v == "--routes")
             .map(|i| args.remove(i))
             .is_some();
-    let depth = if args[0] == "s2-probe" {
+    let depth = if args[0] == "probe" {
         match numeric(&mut args, "--depth")? {
             Some(depth @ 1..=6) => Some(depth as usize),
             Some(_) => return Err("expected probe depth 1..6".into()),
@@ -139,7 +152,7 @@ fn review(mut args: Vec<String>) -> Result<(), String> {
     } else {
         None
     };
-    let fork = args[0] == "s2-fork";
+    let fork = args[0] == "fork";
     let rival = if fork {
         option(&mut args, "--rival")?
     } else {
@@ -160,8 +173,27 @@ fn review(mut args: Vec<String>) -> Result<(), String> {
     } else {
         None
     };
+    let bounds = if args[0] == "recover" {
+        Some((
+            numeric(&mut args, "--max-nodes")?,
+            numeric(&mut args, "--max-bytes")?,
+        ))
+    } else {
+        None
+    };
     let log = read_log(args.get(1).ok_or(USAGE)?)?;
-    if args[0] == "s2-watch" {
+    if s1 != (log["settings"]["rules"] == "tetrio-s1") {
+        return Err("复盘命令与记录赛季不一致，请使用对应的 s1-* 或 s2-* 命令".into());
+    }
+    if let Some((nodes, bytes)) = bounds {
+        let [_, _, index, prefix] = args.as_slice() else {
+            return Err(USAGE.into());
+        };
+        let report = record::recover(&log, number(index)? as usize, prefix, nodes, bytes)?;
+        println!("{report}");
+        return Ok(());
+    }
+    if args[0] == "watch" {
         let (other, output) = match args.as_slice() {
             [_, _, out] => (None, out),
             [_, _, path, out] => (Some(read_log(path)?), out),
@@ -177,8 +209,8 @@ fn review(mut args: Vec<String>) -> Result<(), String> {
     }
     let replay = record::verify(&log)?;
     match args.as_slice() {
-        [cmd, _] if cmd == "s2-replay" => println!("{}", log["summary"]),
-        [cmd, _, i, w, style @ ..] if cmd == "s2-probe" && style.len() <= 1 => {
+        [cmd, _] if cmd == "replay" => println!("{}", log["summary"]),
+        [cmd, _, i, w, style @ ..] if cmd == "probe" && style.len() <= 1 => {
             let index = number(i)? as usize;
             let width = number(w)? as usize;
             if !(1..=256).contains(&width) {
@@ -195,7 +227,7 @@ fn review(mut args: Vec<String>) -> Result<(), String> {
                 )?
             );
         }
-        [cmd, _, i, action, out] if cmd == "s2-fork" => {
+        [cmd, _, i, action, out] if cmd == "fork" => {
             let branch = replay.fork(
                 number(i)? as usize,
                 action,

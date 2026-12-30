@@ -1,0 +1,17 @@
+schema_version = 1
+kind = "match"
+
+[game]
+rules = "jstris"
+context = "offline"
+allow_180 = true
+visibility = "meter"
+
+[limits]
+workers = 2
+
+[left]
+bot = "../styles/campaign-deep.toml"
+
+[right]
+bot = "../default.toml"

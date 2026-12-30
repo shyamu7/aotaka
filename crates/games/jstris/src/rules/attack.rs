@@ -19,7 +19,7 @@ pub(super) struct AttackRules {
     b2b: u8,
     /// Indexed by prior consecutive clears. The final entry repeats.
     combo: &'static [u8],
-    perfect_clear: u8,
+    pub(super) perfect_clear: u8,
 }
 
 #[derive(Debug, Default, PartialEq, Eq)]

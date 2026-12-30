@@ -1,0 +1,7 @@
+schema_version = 1
+kind = "bot"
+extends = "../default.toml"
+
+[tactics]
+pc = "prefer"
+opening = "off"

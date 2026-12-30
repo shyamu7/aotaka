@@ -57,7 +57,7 @@ struct World {
     masks: Fits,
     h: Handling,
 }
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 struct State {
     last: Step,
     frame: u32,
@@ -465,6 +465,58 @@ fn path(nodes: &[Visit], mut id: usize, key: u8, hard: bool) -> String {
     String::from_utf8(bytes).expect("ASCII frame inputs")
 }
 
+enum Entry<'a> {
+    Spawn {
+        drift: bool,
+        preferred: &'a [Landing],
+    },
+    Resume(&'a mut RouteBudget),
+}
+
+/// Bounds for a single suffix request. Count stored BFS snapshots, not
+/// allocator overhead or the process RSS. A cutoff discards partial results.
+pub(crate) struct RouteBudget {
+    pub nodes: usize,
+    pub bytes: usize,
+    pub visited: usize,
+    pub exhausted: Option<&'static str>,
+}
+
+impl RouteBudget {
+    fn admit(&mut self, count: usize) -> bool {
+        self.exhausted = if count > self.nodes {
+            Some("nodes")
+        } else if count > self.bytes / size_of::<Visit>() {
+            Some("snapshot_bytes")
+        } else {
+            self.visited = count;
+            None
+        };
+        self.exhausted.is_none()
+    }
+}
+
+impl Flight {
+    // Resume from the true DAS, gravity phase, contact timer and last kick.
+    // Prefix frames are already consumed. Never prepend spawn-time waiting.
+    pub(crate) fn continuations(
+        &self,
+        limits: MoveLimits,
+        budget: &mut RouteBudget,
+    ) -> Vec<Landing> {
+        if self.done || !budget.admit(1) {
+            return vec![];
+        }
+        self.world.field.routes(
+            &self.world,
+            self.state,
+            self.state.frame,
+            limits,
+            Entry::Resume(budget),
+        )
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(crate) struct MoveLimits {
     pub actions: u16,
@@ -556,8 +608,26 @@ impl Field {
             // both reach the same cells and spin.
             let sweep = (h.gravity_units(initial.frame.saturating_add(6)) * 7).div_ceil(CELL);
             if initial.frame > start && (drift || (initial.last.pose.y - safe_y) as u32 <= sweep) {
-                let mut moves = self.routes(&world, initial, start, limits, false, &[]);
-                let extra = self.routes(&world, spawn, start, limits, drift, &moves);
+                let mut moves = self.routes(
+                    &world,
+                    initial,
+                    start,
+                    limits,
+                    Entry::Spawn {
+                        drift: false,
+                        preferred: &[],
+                    },
+                );
+                let extra = self.routes(
+                    &world,
+                    spawn,
+                    start,
+                    limits,
+                    Entry::Spawn {
+                        drift,
+                        preferred: &moves,
+                    },
+                );
                 if extra.is_empty() {
                     return moves;
                 }
@@ -566,7 +636,16 @@ impl Field {
                 return moves;
             }
         }
-        self.routes(&world, initial, start, limits, drift, &[])
+        self.routes(
+            &world,
+            initial,
+            start,
+            limits,
+            Entry::Spawn {
+                drift,
+                preferred: &[],
+            },
+        )
     }
 
     fn routes(
@@ -575,10 +654,13 @@ impl Field {
         initial: State,
         start: u32,
         limits: MoveLimits,
-        mut drift: bool,
-        preferred: &[Landing],
+        entry: Entry<'_>,
     ) -> Vec<Landing> {
         use std::collections::BTreeMap;
+        let (mut drift, preferred, mut limit) = match entry {
+            Entry::Spawn { drift, preferred } => (drift, preferred, None),
+            Entry::Resume(budget) => (false, &[][..], Some(budget)),
+        };
         let MoveLimits {
             actions: budget,
             period,
@@ -747,6 +829,11 @@ impl Field {
                     _ => false,
                 };
                 if fresh || continue_run {
+                    if let Some(budget) = &mut limit
+                        && !budget.admit(nodes.len() + 1)
+                    {
+                        return vec![];
+                    }
                     nodes.push(Visit {
                         state: next,
                         parent: id,
@@ -1396,3 +1483,7 @@ fn spawn_filter_matches_flight_for_all_pieces_and_clutch_heights() {
         check(field, h, frame * 500);
     }
 }
+
+#[path = "movement/execution.rs"]
+mod execution;
+pub use execution::{can_start, execute};

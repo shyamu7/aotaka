@@ -226,6 +226,18 @@ pub(super) fn choose(
     style: live::Style,
     deadline: Option<Instant>,
 ) -> Option<(&'static str, Decision)> {
+    choose_family(v, style, deadline, None)
+}
+
+// Filter before the proof, so a disabled template cannot consume the budget
+// or hide the first admissible template. None preserves the original order.
+pub(super) fn choose_family(
+    v: &View,
+    style: live::Style,
+    deadline: Option<Instant>,
+    family: Option<&str>,
+) -> Option<(&'static str, Decision)> {
+    let allows = |name: &str| family.is_none_or(|f| f == name);
     let td = style == live::Style::Tdpc;
     if !v.packets.is_empty() || !v.delayed.is_empty() || v.board.0.iter().any(|&col| col >= 256) {
         return None;
@@ -257,7 +269,8 @@ pub(super) fn choose(
         // A frontend may omit the randomizer, even on a resync. A
         // six-lock double can still be proven with only public pieces.
         // The count measures filled target cells, not a guessed phase.
-        if count.is_multiple_of(4)
+        if allows("fast")
+            && count.is_multiple_of(4)
             && placed < 6
             && v.chain.streak < 3
             && (v.held == Some(Piece::T) || v.queue.contains(&Piece::T))
@@ -274,7 +287,8 @@ pub(super) fn choose(
     };
     // The ideal TST leaves a ready double. Its T must really be accessible
     // now. A later T can also be used by ordinary search or the PC solver.
-    if (td && count == 26 || count == 22)
+    if family.is_none()
+        && (td && count == 26 || count == 22)
         && phase == 0
         && v.chain.b2b
         && (v.queue[0] == Piece::T || v.held.unwrap_or(v.queue[1]) == Piece::T)
@@ -298,7 +312,7 @@ pub(super) fn choose(
     // A PC can end a whole bag, leave one carry for DPC (20 locks),
     // or use the first piece of the next bag for TPC (15 locks).
     // Only enter a finish when the final piece is actually available.
-    if count != 0 {
+    if family.is_none() && count != 0 {
         let to_end = 7 - phase;
         let dd = if phase == 0 && count == 16 {
             1
@@ -352,14 +366,14 @@ pub(super) fn choose(
     if count > 0 && v.chain.streak >= 3 {
         return None;
     }
-    if count.is_multiple_of(4) && placed < 13 && phase == (placed + 1) % 7 {
+    if allows("tpc") && count.is_multiple_of(4) && placed < 13 && phase == (placed + 1) % 7 {
         for &(base, goals, finish) in TPC {
             if let Some(d) = search.series(v, base, goals, finish, 6, placed) {
                 return Some((if placed < 6 { "tpc" } else { "tpc_spin" }, d));
             }
         }
     }
-    if count.is_multiple_of(4) && placed < 8 && (phase + 1) % 7 == placed % 7 {
+    if allows("dpc") && count.is_multiple_of(4) && placed < 8 && (phase + 1) % 7 == placed % 7 {
         let carry = v.held.unwrap_or(v.queue[0]);
         // Eight locks and multiple exits make DPC the longest proof.
         // With empty Hold the two possible tails need separate proofs.
@@ -388,7 +402,9 @@ pub(super) fn choose(
             ("honey", HONEY, &HONEY_TRIPLES[..]),
             ("stray", STRAY, &TRIPLES[..]),
         ] {
-            if let Some(d) = search.series(v, base, goals, 3, 7, placed) {
+            if allows(name)
+                && let Some(d) = search.series(v, base, goals, 3, 7, placed)
+            {
                 return Some((if placed < 7 { name } else { "triple" }, d));
             }
         }
@@ -405,7 +421,7 @@ pub(super) fn choose(
             .chain(LATE.into_iter().map(|goal| ("late", goal, 2, 7)))
             .chain([("pco", PCO, 0, 6), ("pco_i", PCO_I, 0, 7)])
         {
-            if phase < length {
+            if allows(name) && phase < length {
                 for mirror in [false, true] {
                     if let Some(d) =
                         search.target(v, oriented(goal, mirror), finish, length - phase)
@@ -416,7 +432,7 @@ pub(super) fn choose(
             }
         }
     }
-    if !td {
+    if family.is_none() && !td {
         // These shapes are fallback targets. Do not bet on a particular
         // unseen piece to finish DD6. A proven clear already won above.
         let (next, depth) = if v.chain.b2b && count == 4 && phase == 6 {
@@ -439,7 +455,7 @@ pub(super) fn choose(
             }
         }
     }
-    if !td && v.chain.b2b && count == 18 + phase * 4 {
+    if family.is_none() && !td && v.chain.b2b && count == 18 + phase * 4 {
         for mirror in [false, true] {
             if contains(v.board, oriented(AFTER_SINGLE, mirror))
                 && let Some(d) = search.target(v, oriented(SD_DOUBLE, mirror), 2, 7 - phase)

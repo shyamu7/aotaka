@@ -182,20 +182,28 @@ pub(crate) fn replay_traced(
 
 // Vertical I can have its anchor at x=-1; horizontal I facing south at y=40.
 type Masks = [[u64; 11]; 4];
+/// The same collision graph feeds the first path and every later frontier.
+/// Padding covers anchors -1..9 plus SRS offsets -1..2. A zero sentinel
+/// blocks the whole lane, including I rotations against either wall.
 fn masks(board: &Board, forms: &[Shape; 4]) -> Masks {
-    let mut result = [[0; 11]; 4];
-    for (r, shape) in forms.iter().enumerate() {
-        for x in -1..=9 {
-            let mut valid = !0;
-            for &(dx, dy) in shape {
-                let Some(&column) = board.0.get((x + dx) as usize) else {
-                    valid = 0;
-                    break;
-                };
-                let empty = !column & ((1u64 << 40) - 1);
-                valid &= if dy >= 0 { empty >> dy } else { empty << -dy };
+    let mut empty = [0u64; 14];
+    for (slot, &col) in empty[2..12].iter_mut().zip(&board.0) {
+        *slot = !col & ((1u64 << 40) - 1);
+    }
+    let mut result = [[!0; 11]; 4];
+    for (row, shape) in result.iter_mut().zip(forms) {
+        for &(dx, dy) in shape {
+            let offset = (dx + 1) as usize;
+            let cells = &empty[offset..offset + 11];
+            if dy >= 0 {
+                for (bits, &mask) in row.iter_mut().zip(cells) {
+                    *bits &= mask >> dy;
+                }
+            } else {
+                for (bits, &mask) in row.iter_mut().zip(cells) {
+                    *bits &= mask << -dy;
+                }
             }
-            result[r][(x + 1) as usize] = valid;
         }
     }
     result
@@ -254,12 +262,41 @@ impl Rotations {
     }
 }
 
+fn lock_result(
+    board: &Board,
+    piece: Piece,
+    forms: &[Shape; 4],
+    map: &Masks,
+    p: Pose,
+    kick: usize,
+) -> ([(u8, u8); 4], Spin) {
+    let bits = column(map, p);
+    // The highest blocked anchor below p stops a vertical drop.
+    let blocked = !bits & ((1u64 << p.y) - 1);
+    let y = (64 - blocked.leading_zeros()) as i8;
+    let lock = Pose { y, ..p };
+    let spin = if y == p.y {
+        classify(board, piece, p, kick)
+    } else {
+        Spin::None
+    };
+    (cells(forms, lock), spin)
+}
+
+mod execution;
+mod route;
+pub use execution::execute;
+
 fn generate_with(board: &Board, piece: Piece, actions: &[u8]) -> Vec<Landing> {
+    generate_counted(board, piece, actions).0
+}
+
+fn generate_counted(board: &Board, piece: Piece, actions: &[u8]) -> (Vec<Landing>, usize) {
     let forms = shapes(piece);
     let map = masks(board, &forms);
     let fits = |p: Pose| (0..=40).contains(&p.y) && (column(&map, p) >> p.y) & 1 != 0;
     if !fits(SPAWN) {
-        return Vec::new();
+        return (Vec::new(), 0);
     }
     let mut nodes = Vec::with_capacity(768);
     nodes.push(Node {
@@ -273,17 +310,7 @@ fn generate_with(board: &Board, piece: Piece, actions: &[u8]) -> Vec<Landing> {
     let mut unique = BTreeSet::new();
 
     let mut emit = |p: Pose, kick: usize, nodes: &[Node], i: usize, key: u8| {
-        let bits = column(&map, p);
-        // The highest blocked anchor below p stops a vertical drop.
-        let blocked = !bits & ((1u64 << p.y) - 1);
-        let y = (64 - blocked.leading_zeros()) as i8;
-        let lock = Pose { y, ..p };
-        let spin = if y == p.y {
-            classify(board, piece, p, spin_kick(key, kick))
-        } else {
-            Spin::None
-        };
-        let cells = cells(&forms, lock);
+        let (cells, spin) = lock_result(board, piece, &forms, &map, p, spin_kick(key, kick));
         if unique.insert((cells, spin)) {
             let path = if key == 0 {
                 "H".to_string()
@@ -318,7 +345,7 @@ fn generate_with(board: &Board, piece: Piece, actions: &[u8]) -> Vec<Landing> {
         }
         i += 1;
     }
-    out
+    (out, nodes.len())
 }
 
 #[cfg(test)]

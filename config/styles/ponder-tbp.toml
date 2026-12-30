@@ -1,0 +1,8 @@
+schema_version = 1
+kind = "bot"
+extends = "resident.toml"
+
+[exploration]
+background = true
+ponder = true
+ponder_expansions = 256

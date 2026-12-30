@@ -1,0 +1,25 @@
+schema_version = 1
+kind = "bot"
+extends = "adaptive.toml"
+
+[exploration]
+algorithm = "dag"
+persistent = true
+expansions = 48
+width = 6
+horizon = 8
+branches = 3
+capacity = 8192
+memory_kib = 16384
+
+[decision]
+last_stand = true
+prediction = 3
+
+[campaign]
+donation = 3
+finisher = 4
+
+[strategy]
+pc_overlap = true
+pc_expectimax = true

@@ -1,0 +1,9 @@
+schema_version = 1
+kind = "bot"
+extends = "../default.toml"
+
+# 三套对战规则通用，按席位启用共享搜索图。
+[exploration]
+algorithm = "dag"
+sampling = "weighted"
+memory_kib = 32768

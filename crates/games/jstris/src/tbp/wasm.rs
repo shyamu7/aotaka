@@ -8,6 +8,13 @@ fn initial_session() -> Session {
     if let Some(profile) = option_env!("AOTAKA_WASM_WEIGHTS") {
         session.weights = crate::Weights::parse(profile).expect("invalid compiled profile");
     }
+    if let Some(config) = option_env!("AOTAKA_WASM_POLICY") {
+        let policy = serde_json::from_str(config).expect("invalid compiled Jstris policy");
+        session.configured = Some(
+            crate::configured::Seat::protocol(policy, session.weights)
+                .expect("unsupported compiled Jstris policy"),
+        );
+    }
     session
 }
 
@@ -57,6 +64,9 @@ pub extern "C" fn tbp_dispatch(size: usize) -> i32 {
 pub extern "C" fn tbp_ponder() -> bool {
     use super::{Planner, Style, search};
     BOT.with_borrow_mut(|s| {
+        if s.configured.is_some() {
+            return false;
+        }
         if s.active.is_none() {
             let Some((me, enemy)) = s.observation.clone() else {
                 return false;

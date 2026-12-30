@@ -1,0 +1,94 @@
+﻿本地路径,文件 SHA-256,引用行号
+browser/test-configured-worker.cjs,91774016d1960914690e5dd4af4923ff9ef97aa24993b13f67bc7613281546aa,86
+browser/worker.js,971ac24aeb0a9e94b6f4750707b3c38bb73062da065ce2e6f5d23a1e902ba5b0,47 52
+config/default.toml,b098a4be0fc6068f55ff947adddf527c180e615f9db3f5e0c5f3e457fb8dda07,1 14 16 37 44
+config/matches/s2-selection.toml,23bf8e685aafd985fb40bd24da5509697f4274d7dfee823b12bbbe555e06bd1a,26
+config/styles/four-wide.toml,0245a238e383a20f89260b2f96b5896fb058f489d52ee6101b5b9e331782c0c3,1
+crates/core/src/lib.rs,42181194bd9ae41c2ad6e01a8778aa4d641a823afb4f738077f7601113630242,37 61
+crates/core/src/supply.rs,8fc610319c170f8610c686870975b0f56f3a9a4a8a48c73f2c4521fdec2490fa,26 42 57
+crates/engine/Cargo.toml,e3c5d551897f934aeb1b153e9856b29e3303a326e41f8ef0f0d0614aeb09efc7,13
+crates/engine/build.rs,d3e8c8efae6aedc6ae2e3ba5be66ba7c79b71dc31e41cc7825a709e4265ec2a8,86 87 114 156 168
+crates/engine/kasugai.rs,93e3bf139656ec6fa1f54f746a305a4a9ce9520ab60a961545bd4053d3d01d68,124 217
+crates/engine/src/beam.rs,0655e23f1229886f1c47b30a76011608d85c21a6d429e2616ddf1e53563580d7,33 58
+crates/engine/src/debug.rs,701ab1006a9bf9ae0d2e37c2983a29e56f225d8fd49e26bd75f7c83511924e2a,6 44
+crates/engine/src/debug/journal.rs,0520f9a988092913b12a63f80ea2c7525d8e2f0920a840f46bec9c3ab7d8c501,42
+crates/engine/src/decision.rs,4c5a7a0151d3c3cca1c9bcb45de6cb34a75fe003034678248d25b09ef4a7dd8e,135 156 162 189 249
+crates/engine/src/decision/model.rs,bb8be7519e7e3ec90589c19e44d8403a08ae1a4c3ba304afb58113773f062f1c,62 80 148 165 190 202 248 252
+crates/engine/src/odds.rs,9ca130658a0bdc6e5c8f8cb24a94913fc6444028c067bf21309db91025dde09c,22
+crates/engine/src/policy.rs,54c341e78d136d9d28379206675513b5996dd6aeba156672c86047791b6a16a5,24 128 129 138 315 355
+crates/engine/src/preview.rs,605e32199f395cbc2322f35698ec1b9273f2b287f8945c371929a6e003dad2d6,5 19
+crates/engine/src/resources.rs,ab5e6711741bc318d32ef0333a067c6bc18145a9623802252ef9781efe1e96d1,60 86 211 218 219 225 305
+crates/engine/src/resources/ranking.rs,eca826cbe6b193baf3767f9fb27ff761b97686b92875423233e1a9afb2bac3dc,53 89 119 141 144 171
+crates/engine/src/scoring.rs,564f9b12a867d4c185bf6b27c1e71f0d3294e45e146f438c421c00e5f9577def,28 77 91 143 178 180 191 192 202
+crates/engine/src/slots.rs,419dfe0da43b4f66978fdbd4693228c4121e51b2c2fc668f5e3dc811a703d709,20 34 55 80
+crates/engine/src/strategy.rs,3b50d996feff1d8bf78de0a160fe76235faf95ede24609d8100daeab2de4872a,90 200 201 203 213 216 220 234 240 264 289
+crates/engine/src/training.rs,8a179a968afca8b40c617762d2da4081ada2a908e2a8e2e741049663fa706fb2,40 54 62
+crates/engine/src/turn.rs,0058a6258a69313e561e985a9d88a7fd6716db2186fe10c5d04be474ffc5b0ed,10 33 54 65 148 162 190
+crates/games/jstris/src/arena.rs,10ad9d318f74390e38c78931f0d170b0629a58d3bc6a8840b4c9a80ff5f41ffb,114 131 145
+crates/games/jstris/src/arena/controller.rs,69f0c173c6a5f855d38ad07a252a66f9c076068870c90f16b48ad03196ae62ba,55 227
+crates/games/jstris/src/cadence.rs,078284d6c0ca9f8559fbe043014590dfcd0569d8e995bc3f4e9affc68c18b262,28
+crates/games/jstris/src/configured.rs,17fde566f23d346999b3127992ff60a8a156741552712f4d7a71371260127972,14 159 182 222 265 270 276 278 298
+crates/games/jstris/src/moves.rs,27ea35b362f5d2a819503c39f843ceaa00ddb5ba669a3c2a7f0ef029daa4ece1,68 111 185 230 300
+crates/games/jstris/src/moves/frontier.rs,4adb69a98375ff92131e58dd47618034ac28f36a71fe5e441ff0154cb461b82c,5 121 153
+crates/games/jstris/src/moves/route.rs,7ab9aa8a848f7a0a46ad3d99dd12c23919e9fbca58a34e70dd13d66edb3b4162,12 30
+crates/games/jstris/src/opponent.rs,f0bd06ee11f4130d00f96b1b205ef1cd9d8534f9c7f0a8f7b86ff4d4a86c560f,81 151 170
+crates/games/jstris/src/rules.rs,3430bbd4007a22224bc7bd8ac29a8a0c53bb65b360f5fc584f89defa0eaa5e18,43 46 76
+crates/games/jstris/src/rules/attack.rs,fc06fede602f559c1b2bffc9500138a9750202ddba25a357d094677132788807,14 41
+crates/games/jstris/src/search.rs,e63060b3b70e6976e51952461c95b6ae32a788f6cca01f8407fd8f2c0dc14193,207 295 786
+crates/games/jstris/src/search/configured.rs,bbbf088ee1f1d129f3bb3a3100789edc11ad33a22c9dfd119be7071b40ec9745,86 118 277 395 522 605 606 723 772 787 847 855 1000 1020 1093 1228 1247 1249 1250 1318 1326
+crates/games/jstris/src/search/configured/decision.rs,b933900730db3e9a98bb95b9d0bf852d7c708797e29ccafd95a06f261dd73087,54 91
+crates/games/jstris/src/search/configured/strategy.rs,a7da7f902f4211d4353f3697574a3d52b8edec9c3d94538a3db1cfcfb4954676,12
+crates/games/jstris/src/search/configured/wide.rs,40693296ea11d6232bc25e0e2ce27fe08b6cf7b3bda1a133c54aac82f8b4dc52,47
+crates/games/jstris/src/search/graph.rs,6ced6c59d92a4e1b14d2377641f25dc37f70033a9ab539697e6aa741420cd85f,1 99 103
+crates/games/jstris/src/search/live.rs,d6dfb21872f35d046f01d47ac94a43c3ea9ce91fe48a1ede2a18a2a3abd5adb1,450
+crates/games/jstris/src/search/simulation.rs,c1d8a65fcc8f233931a92020d82472cd45741d329b3399f70412adceed863fe3,14 44
+crates/games/jstris/src/search/tree.rs,d2c0fa86d7bb6d08fa5a77c79dd3af2ad5a2a022fe9ef0c69faec342d702491a,177
+crates/games/jstris/src/supply.rs,420deef27f42fe03129ed070864779eaf8c98d735f69b3fdc5db81d920b4d303,17
+crates/games/jstris/src/tbp.rs,cd863286e9b0f48a9f14df0fe39fa504e0d98946f3225eead662f5ddd5d0bf0d,107 159 182 567 572 626 676 716
+crates/games/jstris/src/tbp/ponder.rs,26c43bfe36c05b29fc0e31666d8d51f2e956a6ea68e0d5911b905c6cc606e499,31 117 120 123 133
+crates/games/jstris/src/tbp/tests.rs,e3373ca7ebd624a014e76feeefaa04d13469769ffdd8ccd600b9ead991a6f347,177
+crates/games/jstris/src/tbp/wasm.rs,3ab0efe2599e27955c3eecb42f1b1327693cd0834b4a4c771f0b886996ef06f1,48
+crates/games/tetrio/examples/s2_debug.rs,5377b1e135815b03e7b21d30057670aedc7e0a71e7da026a999efc90daea1115,1 102 125
+crates/games/tetrio/src/attack.rs,cecc2d96186ac6a02357c06c4de7dad17cb852ba6032ff5ac75e8130a0f0d96e,14 38 61 78 91
+crates/games/tetrio/src/battle.rs,39c1c14de3d90bf7d5298af2bf3d3ea6bb3d8bb07ed0026f587007b5b6161309,16 90 147 172 173 217
+crates/games/tetrio/src/configured.rs,f92544475c2128bf62b0b3d9f3b545e3f4f471231e5aa9489ffb442cc0dd2ef7,24 154 225 267 289 296 322 459 697
+crates/games/tetrio/src/golden.rs,8ea5748f8022f44ad0b9f6a218a1489874275c0765f95a2f83fa3f8c0d0b18f3,36 89 173 223 259
+crates/games/tetrio/src/golden/garbage.rs,1ba9510861ef873bff51d5f73aa25eaa987c3bca1c4b0823f1e6c23f107c011c,8
+crates/games/tetrio/src/lib.rs,b4c968dc1fc466890f5c328465225f66686e92fc99892789f0ac6b6f750f73e3,12 131 142 207 248 312
+crates/games/tetrio/src/movement.rs,e1b3859269d5e603658b7a81150c324ba524bc472e61e23d6c75cadba4b483a6,1 221 286 299 366 367 373 386
+crates/games/tetrio/src/physics.rs,a464ffb0a548e97bfcc9f495b368eeeb303f66582eb9355189b9b89be8cdc34a,248 364 832
+crates/games/tetrio/src/planner.rs,6f77b16713aacd3db3724621ab584e02a622efad270ca96d34cccbc1f5ac6804,319 325 330 352 353 354 355 375 509
+crates/games/tetrio/src/planner/control.rs,065573b940030962b955c2063f53d6cb4a3b4c86f5a0e29b4f78c63fdd646823,11 146 158 161 209 303 405 466 479 585 603 780 788
+crates/games/tetrio/src/planner/control/dispatch.rs,95237891396b22385392daa7c0ebcd09c45d6838cf375e6daf0b5aaafc43cbcf,19 25 48 124
+crates/games/tetrio/src/planner/decision.rs,823a31c847c6f1888c1fd7662d3dbe0c89eb6c669a26960a94fbdf43d188244c,176 246
+crates/games/tetrio/src/planner/evaluation.rs,cb67828d40b409d680a749358e2cd104f135033c644182cdc4f3f3dd40d5461e,6 10
+crates/games/tetrio/src/planner/simulation.rs,7f5e604bed044c8b4168e65743264dcf4c16b479f5240f5b5a678608e35acb1a,55 72 76 97 148 200 207 216
+crates/games/tetrio/src/planner/strategy.rs,faaa0b9ebf83cc3d849f420d9dfb86fdce66b57c22e19e2f52a0f5f3f4c9393d,16 50
+crates/games/tetrio/src/planner/tactics.rs,090ae2267fcae3546601a64b15aa2a3e5a742a006a2a641f1829d882f18d32cf,59
+crates/games/tetrio/src/record.rs,852e22e48af37d0262a2db3ca22b59aa786c5454165cdcdcc7a07894d9ce5286,164 493 529
+crates/games/tetrio/src/record/recover.rs,af63c4dc5a09e17315eedca2b8622f8cc6c8b6ec80dbd82f7f0298d4a6a0a94d,7 12 114
+crates/games/tetrio/src/rival.rs,ba83426302d72689ca3ebcc8b89fef0bdb61271df1afc85a4e0f318e3c27aff3,93 145 180 208 282 317 506
+crates/games/tetrio/src/s1.rs,af39eec46e85a6b473ad7a6250ebac7f42acf530ca4bf4d0530f918107a7e729,3 12 56 69
+crates/protocol-tbp/src/client.rs,cbf9de71b0b4401b588cef4673f6b2f70f028cd6792189c67d1b38983c4aad87,110
+crates/protocol-tbp/src/lib.rs,2a7ac481de46c243b4162b290d7082264c05b4f0ba90748ececa4181648d8bd0,33 59
+scripts/latency.py,c3bb42800b36b443cf393c7fd2d1bd8fa3c60a5f760b95efd403276443289b66,134
+src/config/files.rs,e706168dae168840f2d62808de7f97980ec19509a4da80b75368a9b4b4bf1a48,15 156 174
+src/config/mod.rs,a5579f47ca5ccd6505d232cad5f5f5debe3b6e53eae822d87339e3692b472432,110 129 329 335 375 378 414 423 450
+src/config/run.rs,872f98be186654fb0bb6ba670becb08a7db0dae0ca52c0f912b8cfdba5fa8a8a,202 216
+src/main.rs,7ebd46834e73e3fb713ad2173dfe54b376565f9344542ec661154de6906fe8ca,321
+tools/lab/__init__.py,931ceb08e7c45ee9ec4f1b083c21bdb10c96dcccc85469823d4f25ce23f1ebd3,38
+tools/lab/debug.py,41ccb18066a233751695bbb477e8cb9bd69af9c7e5c44b1a0bddb67e81684873,14 47 77 98
+tools/lab/opponent.py,edfecd372d8a74d3be6c01586f2d0fa2b917fa21475d5a5c807185bccf1ab1ed,45 75
+tools/lab/optimize.py,fd54101104dd4f26e96ed40695ee26d63473984f6610af92f69c24dbb410392a,112 123 127 131 156 185 207 220 228 257 339
+tools/lab/optimizers/optimizer.py,ef1463ed0ac7c166ba3b680334b0d959d2210247304d0d20bf070a0b5da42be4,31
+tools/lab/optimizers/spsa.py,ac2d373573a2fa4b16cd0a4731334bb0bdb5f8a74799a8b2298bbeda80756890,70
+tools/lab/projection.py,6775583ee89e6927431c550a7686a71ec6daa569904aee2be8ad586dda4fca39,32 49
+tools/lab/promote.py,04cee6a6f7781302b4c604b5703698e3a2f8b3ef2cdef6b837183cd53bff3aae,15 32 40 66
+tools/lab/samples.py,bc8eb52c21c9a7fc11381b0c6ee1517c17f20ccc6472a1d2512f481c6d98c830,97
+tools/lab/test_debug.py,d9150cdfa87d02c9dbe358672b9a44bc52d78baa6c6aee51789c8a23ff639e5f,51
+tools/lab/training.py,1c50a1d34b710355a6ffc641ebf04367c30ff54fe1e1da14be570e5021f4cf61,61 89 125 151 161 188 194 249
+tools/replay/session.mjs,af667ba0730aae8ef7f86f39ded88a736c078b333ec4619b6451ad715015c2f0,21 71 91 117
+tools/replay/vendor/src-js/replay/ttrm-simulator.mjs,b4b31c2b85c4067d011655a5ce7d1de2ff147a881b67a464fe6933f74f62cf52,411
+tools/s2-debug/check.py,1cfbe1be3dee5eda078110d1261e9efed52dff757e09976d99b0705867082130,34 53
+tools/s2-debug/compare.mjs,ec4a6b8a9b196c17279492cdff8c987d3ae8b513ec52c6041ee496d79dc0b865,12
+web/src/match.ts,e029f597b5e2ee3890110a850518407a107a74273578c54fa96743f6ec9d0615,233 319

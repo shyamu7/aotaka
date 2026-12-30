@@ -105,6 +105,7 @@ struct Side {
     cursor: usize,
     cleared: bool,
     moving: Option<Turn>,
+    last_event: Option<usize>,
     revealed: Option<RevealedHole>,
     last_frame: u32,
     last_interval: u32,
@@ -191,8 +192,21 @@ pub fn simulate(
     seed: u32,
     limit: u32,
     configs: [Search; 2],
-    mut future: Option<Future>,
+    future: Option<Future>,
     mut choose: impl FnMut(Observation<'_>) -> Result<Option<Input>, String>,
+) -> Result<Match, String> {
+    simulate_season(crate::Season::S2, seed, limit, configs, future, |o, _| {
+        choose(o)
+    })
+}
+
+pub(crate) fn simulate_season(
+    season: crate::Season,
+    seed: u32,
+    limit: u32,
+    configs: [Search; 2],
+    mut future: Option<Future>,
+    mut choose: impl FnMut(Observation<'_>, Option<(bool, &str)>) -> Result<Option<Input>, String>,
 ) -> Result<Match, String> {
     if !(1..=108_000).contains(&limit) {
         return Err("frame limit outside 1..108000".into());
@@ -210,7 +224,7 @@ pub fn simulate(
         last: None,
     });
     let mut sides = [Side::default(), Side::default()];
-    let mut judge = Duel::default();
+    let mut judge = Duel::for_season(season);
     let mut game = Match {
         events: vec![],
         frame: 0,
@@ -267,12 +281,20 @@ pub fn simulate(
             }
             let visible = &queue[side.cursor..side.cursor + 6];
             let view = side.view(&judge, i, game.frame);
-            let Some(input) = choose(Observation {
-                side: i,
-                position: &view,
-                visible,
-                opponent: public[1 - i],
-            })?
+            let Some(input) = choose(
+                Observation {
+                    side: i,
+                    position: &view,
+                    visible,
+                    opponent: public[1 - i],
+                },
+                // Only the previous input is exposed for confirmation. The
+                // lock outcome can include details hidden by the seat policy.
+                side.last_event.map(|n| {
+                    let t = &game.events[n].turn;
+                    (t.hold, t.landing.path.as_str())
+                }),
+            )?
             else {
                 game.stopped[i] = Some(Stop::NoPlan);
                 continue;
@@ -336,6 +358,7 @@ pub fn simulate(
                 );
             }
             turn.outcome = out;
+            side.last_event = Some(game.events.len());
             game.events.push(Event {
                 side: i,
                 turn,

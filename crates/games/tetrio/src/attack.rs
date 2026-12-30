@@ -19,9 +19,9 @@ pub(super) const S2: AttackRules = AttackRules {
 pub(super) struct AttackRules {
     clears: ClearTable,
     b2b: u64,
-    surge_threshold: u32,
+    pub(super) surge_threshold: u32,
     garbage_bonus: u64,
-    perfect_clear: u32,
+    pub(super) perfect_clear: u32,
     combo_divisor: f64,
     combo_floor_factor: f64,
 }

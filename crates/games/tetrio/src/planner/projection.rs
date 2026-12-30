@@ -17,9 +17,9 @@ pub enum Projection {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RevealedHole {
-    frame: u32,
-    index: u8,
-    column: usize,
+    pub(super) frame: u32,
+    pub(super) index: u8,
+    pub(super) column: usize,
 }
 
 impl RevealedHole {
@@ -44,17 +44,20 @@ impl RevealedHole {
 }
 
 fn estimate(packet: &Packet, cfg: Search, revealed: Option<RevealedHole>, shift: usize) -> usize {
+    if cfg
+        .revealed_first
+        .unwrap_or(cfg.projection != Projection::Frame)
+        && let Some(h) = revealed
+        && (h.frame, h.index) == (packet.frame, packet.index)
+    {
+        return h.column;
+    }
     if cfg.projection == Projection::Frame {
         return (packet
             .frame
             .wrapping_add(cfg.scenario)
             .wrapping_add(3 * u32::from(packet.index))
             % 10) as usize;
-    }
-    if let Some(h) = revealed
-        && (h.frame, h.index) == (packet.frame, packet.index)
-    {
-        return h.column;
     }
     let key = (u64::from(packet.frame) << 8) | u64::from(packet.index);
     let public_seed =
@@ -94,6 +97,28 @@ pub(super) fn project(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn known_hole_precedence_is_independent_of_the_frame_formula() {
+        let mut cfg = Search {
+            revealed_first: Some(true),
+            ..Default::default()
+        };
+        let packet = Packet {
+            frame: 21,
+            index: 2,
+            lines: 2,
+        };
+        let hole = Some(RevealedHole {
+            frame: 21,
+            index: 2,
+            column: 3,
+        });
+        assert_eq!(estimate(&packet, cfg, hole, 0), 3);
+        assert_eq!(estimate(&packet, cfg, None, 0), 7);
+        cfg.revealed_first = Some(false);
+        assert_eq!(estimate(&packet, cfg, hole, 0), 7);
+    }
 
     #[test]
     fn sampling_avoids_clock_aliasing_without_changing_a_split_packet() {
