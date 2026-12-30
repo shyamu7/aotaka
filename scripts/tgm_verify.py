@@ -89,6 +89,22 @@ def check_settings(a, header, seed, style, policy):
             raise ValueError("wrong initial medals")
 
 
+def solo_timings(stream, pos, measure, style, policy):
+    """Legacy no-action turns used an unmeasured placeholder."""
+    times = []
+    for turn in map(json.loads, stream):
+        if turn.get("action") is None:
+            if turn.get("search", {}).get("measured_no_action"):
+                times.append(turn["search"]["latency_us"])
+            continue
+        us = turn["search"]["latency_us"]
+        times.append(us)
+        if measure and not turn["event"]["expired"]:
+            measure(style, policy, turn["action"], pos["entry"], us)
+        pos = turn["position"]
+    return times
+
+
 def audit(folder, options):
     # Treat the archive as data. In particular, never start the executable
     # named in run.json or follow its original --state/--out locations.
@@ -141,14 +157,7 @@ def audit(folder, options):
                 else:
                     if initial.setdefault(style, h["initial"]) != h["initial"]:
                         raise ValueError(f"{trace.name} initial state changed")
-                    times, pos = [], h["initial"]
-                    for turn in map(json.loads, stream):
-                        if turn.get("action") is not None:
-                            us = turn["search"]["latency_us"]
-                            times.append(us)
-                            if controls and not turn["event"]["expired"]:
-                                measure(style, policy, turn["action"], pos["entry"], us)
-                            pos = turn["position"]
+                    times = solo_timings(stream, h["initial"], measure if controls else None, style, policy)
                     if times != data["latencies_us"] or len(times) != data["decisions"]:
                         raise ValueError(f"{trace.name} per-decision timing mismatch")
                     samples[style][policy].extend(times)

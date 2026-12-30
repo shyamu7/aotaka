@@ -862,3 +862,68 @@ fn both_seasons_replay_a_checked_external_input_without_the_process() {
         );
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn configured_probe_replaces_only_external_seats_with_local_strategies() -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let s = Session::new("configured-probe");
+    let rival = s.0.join("rival");
+    fs::write(
+        &rival,
+        include_bytes!("../crates/protocol-tbp/tests/fixtures/rival.py"),
+    )?;
+    fs::set_permissions(&rival, fs::Permissions::from_mode(0o700))?;
+    for season in ["s1", "s2"] {
+        let template = format!(
+            "{}/config/matches/{season}-pool.toml",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let probe = format!("{season}-probe");
+        for (side, seat) in ["left", "right"].into_iter().enumerate() {
+            let file = format!("{season}-{seat}.json");
+            s.ok(&[
+                "play",
+                "--match-config",
+                &template,
+                "--seed",
+                "42",
+                "--out",
+                &file,
+                "--pps",
+                "3.75",
+                "--frames",
+                "16",
+                "--rival",
+                &rival.to_string_lossy(),
+                "--rival-seat",
+                seat,
+            ]);
+            let index = side.to_string();
+            let other = (1 - side).to_string();
+            s.reject(&[&probe, &file, &index, "4"]);
+            s.reject(&[&probe, &file, &other, "4", "free"]);
+            s.reject(&[&probe, &file, &index, "4", "tbp"]);
+            let local = s.ok(&[&probe, &file, &other, "4"]);
+            let log = s.log(&file);
+            assert_eq!(
+                local["turn"]["binding"]["base"],
+                log["settings"]["policies"][1 - side]["base"]
+            );
+            let result = s.ok(&[
+                &probe, &file, &index, "4", "free", "--depth", "1", "--routes",
+            ]);
+            assert!(result["input"].is_string());
+            let binding = &result["turn"]["binding"];
+            assert_eq!(binding["base"], "free");
+            assert_eq!(binding["search"]["width"], 4);
+            assert_eq!(binding["search"]["depth"], 1);
+            assert_eq!(binding["search"]["budget_us"], 0);
+            if season == "s1" {
+                s.reject(&[&probe, &file, &index, "4", "surge"]);
+            }
+            assert_eq!(s.log(&file), log);
+        }
+    }
+    Ok(())
+}

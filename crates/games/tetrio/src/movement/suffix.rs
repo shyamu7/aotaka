@@ -177,6 +177,7 @@ impl<'a> Search<'a> {
                 period: 0,
                 reset_wait: false,
                 deadline: self.end,
+                cancelled: None,
             };
             let moves = self.origin.continuations(limits, &mut budget);
             self.nodes = budget.visited;

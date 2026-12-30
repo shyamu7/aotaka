@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 from . import ENGINE, digest, encode, matches
-from .optimize import Arena, RANGES, SEATS, _check, _initial, _key, _run
+from .arena import Arena, RANGES, SEATS, _check, _initial, _key, _run
 
 
 def schedule(rows):
@@ -53,6 +53,31 @@ def programs(bindings, names):
     return result
 
 
+def _search_scope(config):
+    """Compare effective values after inheritance, including omitted defaults."""
+    right = matches.snapshot(config)["right"]
+    strategy = right.get("strategy", {})
+    campaign = right.get("campaign", {})
+    return (
+        right["search"], right.get("opponent"), right.get("exploration"),
+        {key: strategy.get(key) for key in (
+            "pc_chain", "pc_overlap", "pc_expectimax", "pc_four_line", "pc_samples",
+            "pc_reuse", "book_depth", "slot_limit")},
+        {key: campaign.get(key) for key in ("reserve", "spin_depth")},
+    )
+
+
+def _resolve_member(engine, path, config, overrides):
+    _check(all(not k.startswith(("search.", "opponent.")) for k in overrides),
+           "池内不能改变预算、搜索规模或观测权限")
+    flags = matches.flags({"right." + k: v for k, v in overrides.items()})
+    resolved = json.loads(_run(engine, "config", "--match-config", path, *flags)) if flags else config
+    _check(all(config[k] == resolved[k] for k in ("game", "left", "limits", "assets", "build"))
+           and "force" not in resolved["right"]["tactics"].values(), "池内改变了比赛条件或强制战术")
+    _check(_search_scope(config) == _search_scope(resolved), "池内不能改变搜索规模或探索预算")
+    return resolved
+
+
 class Pool:
     def __init__(self, args, engine, config, folder):
         spec = json.loads(args.pool.read_bytes())
@@ -78,17 +103,8 @@ class Pool:
                        "Jstris 对外仅支持 own、单线程且禁用 180")
         self.engine, self.folder = engine, folder
         self.pps, self.frames = args.pps, args.frames
-        self.configs = {}
-        for row in rows:
-            overrides = row.get("overrides", {})
-            _check(all(not k.startswith(("search.", "opponent.")) for k in overrides),
-                   "池内不能改变预算、搜索规模或观测权限")
-            flags = matches.flags({"right." + k: v for k, v in overrides.items()})
-            resolved = json.loads(_run(engine, "config", "--match-config", args.match_config,
-                                       *flags)) if flags else config
-            _check(all(config[k] == resolved[k] for k in ("game", "left", "limits", "assets", "build"))
-                   and "force" not in resolved["right"]["tactics"].values(), "池内改变了比赛条件或强制战术")
-            self.configs[row["id"]] = resolved
+        self.configs = {row["id"]: _resolve_member(engine, args.match_config, config, row.get("overrides", {}))
+                        for row in rows}
         self.manifest = dict(spec, cycle=self.cycle, external_sha256=self.signatures(),
                              config_digests={k: v["digest"] for k, v in self.configs.items()})
 
@@ -120,6 +136,15 @@ def summary(games):
                 mean_net=statistics.mean(g["net"] for pair in games for g in pair))
 
 
+def _contrast(legs):
+    changed = sum(any(a[k] != b[k] for k in ("action_sha256", "net", "score", "limit"))
+                  for a, b in legs)
+    comparable = [(a["scoring"], b["scoring"]) for a, b in legs
+                  if a.get("scoring", {}).get("rows") and b.get("scoring", {}).get("rows")]
+    return dict(changed_legs=changed, scoring_changed_legs=sum(a != b for a, b in comparable),
+                scoring_unavailable_legs=len(legs) - len(comparable))
+
+
 def experiment(pool, seeds, config, field, step):
     variants = {"base": {}}
     if field:
@@ -143,14 +168,12 @@ def experiment(pool, seeds, config, field, step):
         if name != "base":
             legs = [(a, b) for row in rows for a, b in
                     zip(row["series"]["base"], row["series"][name], strict=True)]
-            stats[name]["changed_legs"] = sum(
-                any(a[k] != b[k] for k in ("action_sha256", "net", "score", "limit")) for a, b in legs)
-            stats[name]["scoring_changed_legs"] = sum(
-                a.get("scoring") != b.get("scoring") for a, b in legs)
+            stats[name].update(_contrast(legs))
             stats[name]["delta_net"] = stats[name]["mean_net"] - stats["base"]["mean_net"]
     return dict(variants=variants, results=rows, summary=stats,
                 control_ok=(stats["control"]["changed_legs"] == 0 and
-                            stats["control"]["scoring_changed_legs"] == 0) if field else None)
+                            stats["control"]["scoring_changed_legs"] == 0 and
+                            stats["control"]["scoring_unavailable_legs"] == 0) if field else None)
 
 
 def run(args):
@@ -186,6 +209,6 @@ if __name__ == "__main__":
         result = run(p.parse_args())
         print(json.dumps(result, ensure_ascii=False))
         if result["control_ok"] is False:
-            p.error("负向对照未通过，请检查外援随机性、时限或配置")
+            p.error("负向对照未通过，请检查评分记录是否齐全、外援随机性、时限或配置")
     except (ValueError, KeyError, OSError, subprocess.SubprocessError) as exc:
         p.error(str(exc))

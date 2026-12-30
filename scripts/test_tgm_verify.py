@@ -44,6 +44,14 @@ class VerifyBatchTests(unittest.TestCase):
         self.invoke = call.start()
         self.addCleanup(call.stop)
 
+    def test_only_measured_top_out_contributes_a_sample(self):
+        for measured, expected in [(False, []), (True, [0])]:
+            search = {"latency_us": 0}
+            if measured:
+                search["measured_no_action"] = True
+            turns = [json.dumps(dict(action=None, search=search)), "{}"]
+            self.assertEqual(verify.solo_timings(turns, {}, None, "srs", "target"), expected)
+
     def test_uses_explicit_engine_checks_every_record_and_leaves_no_new_files(self):
         before = {p: p.read_bytes() for p in self.path.iterdir()}
         stats = verify.audit(self.path, self.options)

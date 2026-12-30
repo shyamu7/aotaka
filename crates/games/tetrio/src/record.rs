@@ -575,9 +575,6 @@ impl Replay<'_> {
         let mut wider = cfg.clone();
         wider.budget = 0;
         if let Some(seats) = &mut wider.policies {
-            if style.is_some() {
-                return Err("configured probe keeps the recorded seat policy".into());
-            }
             for p in seats {
                 p.search.budget_us = 0;
             }
@@ -601,18 +598,7 @@ impl Replay<'_> {
                     if let Some(depth) = depth {
                         wider.configs[o.side].depth = depth;
                     }
-                    if let Some(name) = style {
-                        if cfg.season() == crate::Season::S1 {
-                            crate::configured::defaults(
-                                name,
-                                aotaka_engine::policy::Rules::TetrioS1,
-                            )?;
-                        }
-                        let c = &mut wider.configs[o.side];
-                        (c.policy, wider.modes[o.side], c.projection) = settings::strategy(name)?;
-                    } else if cfg.names[o.side] == "tbp" {
-                        return Err("probe needs an explicit local strategy for a tbp seat".into());
-                    }
+                    wider.probe_style(o.side, style)?;
                     let (m, mut info) = decide(
                         &wider,
                         &o,

@@ -517,12 +517,22 @@ impl Flight {
     }
 }
 
-#[derive(Clone, Copy)]
-pub(crate) struct MoveLimits {
+#[derive(Clone, Copy, Default)]
+pub(crate) struct MoveLimits<'a> {
     pub actions: u16,
     pub period: u32,
     pub reset_wait: bool,
     pub deadline: Option<std::time::Instant>,
+    pub cancelled: Option<&'a dyn Fn() -> bool>,
+}
+
+impl MoveLimits<'_> {
+    fn expired(self) -> bool {
+        self.cancelled.is_some_and(|stop| stop())
+            || self
+                .deadline
+                .is_some_and(|d| std::time::Instant::now() >= d)
+    }
 }
 
 impl Field {
@@ -544,9 +554,7 @@ impl Field {
             clutch,
             MoveLimits {
                 actions: budget,
-                period: 0,
-                reset_wait: false,
-                deadline: None,
+                ..Default::default()
             },
         )
     }
@@ -589,11 +597,7 @@ impl Field {
                 .unwrap() as i8
                 + 2;
             while initial.frame - start < lead {
-                if (initial.frame - start).is_multiple_of(64)
-                    && limits
-                        .deadline
-                        .is_some_and(|d| std::time::Instant::now() >= d)
-                {
+                if (initial.frame - start).is_multiple_of(64) && limits.expired() {
                     return vec![];
                 }
                 let mut idle = initial;
@@ -665,9 +669,9 @@ impl Field {
             actions: budget,
             period,
             reset_wait,
-            deadline,
+            ..
         } = limits;
-        let expired = || deadline.is_some_and(|d| std::time::Instant::now() >= d);
+        let expired = || limits.expired();
         let h = world.h;
         let piece = world.shape.piece;
         let prefix = initial.frame - start;
@@ -955,11 +959,7 @@ impl World {
             .take(period - 1)
             .chain([b'H']);
         for key in keys {
-            if path.len().is_multiple_of(64)
-                && limits
-                    .deadline
-                    .is_some_and(|d| std::time::Instant::now() >= d)
-            {
+            if path.len().is_multiple_of(64) && limits.expired() {
                 return None;
             }
             path.push(char::from(key));
@@ -1004,10 +1004,7 @@ impl World {
             let remaining = end.saturating_sub(s.frame);
             let mut waited = 0;
             while waited + 1 < remaining {
-                if limits
-                    .deadline
-                    .is_some_and(|d| std::time::Instant::now() >= d)
-                {
+                if limits.expired() {
                     return;
                 }
                 let old = s.last.pose.y;
@@ -1069,8 +1066,7 @@ fn a_slow_tuck_enters_the_shelf_between_two_horizontal_inputs() {
             MoveLimits {
                 actions,
                 period,
-                reset_wait: false,
-                deadline: None,
+                ..Default::default()
             },
         )
     };
@@ -1133,8 +1129,7 @@ fn instant_drop_can_miss_an_entrance_that_fits_the_wall_budget() {
             MoveLimits {
                 actions,
                 period,
-                reset_wait: false,
-                deadline: None,
+                ..Default::default()
             },
         )
     };
@@ -1182,7 +1177,7 @@ fn slow_pacing_keeps_a_wall_route_that_must_start_before_waiting() {
                 actions: 48,
                 period: 85,
                 reset_wait,
-                deadline: None,
+                ..Default::default()
             },
         );
         let own: Vec<_> = moves
@@ -1222,7 +1217,7 @@ fn delaying_a_grounded_t_spin_preserves_the_full_single() {
                     actions: 7,
                     period: 10,
                     reset_wait,
-                    deadline: None,
+                    ..Default::default()
                 },
             )
             .into_iter()
@@ -1260,7 +1255,7 @@ fn waiting_resets_keep_the_same_cells_and_spin_within_both_limits() {
                 actions,
                 period,
                 reset_wait,
-                deadline: None,
+                ..Default::default()
             },
         )
     };

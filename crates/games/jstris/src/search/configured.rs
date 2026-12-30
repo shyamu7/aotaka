@@ -41,6 +41,7 @@ fn effort(cells: &[(u8, u8); 4], hold: bool) -> u32 {
 
 mod decision;
 mod exploration;
+mod report;
 pub(crate) use exploration::Explorer;
 mod campaign;
 mod plan;
@@ -1610,21 +1611,7 @@ pub(crate) fn choose(
         .map(|p| p.0)
         .filter(|_| best.proof & OPEN != 0);
     let forced = ctx.force != 0 && best.proof & ctx.force != 0 && !fallback;
-    let reason = if fallback {
-        "deadline_reserve"
-    } else if forced {
-        "force"
-    } else if ctx.force != 0 {
-        "no_safe_proof"
-    } else if last.explored {
-        "exploration"
-    } else if last.changed {
-        "decision"
-    } else if best.first != last.ordinary.first {
-        "prefer_tie"
-    } else {
-        "ordinary"
-    };
+    let reason = last.reason(fallback, forced, ctx.force != 0);
     report["width"] = json!(last.width);
     report["stop"] = json!(if work.exhausted() {
         "max_expansions"
@@ -1717,21 +1704,9 @@ pub(crate) fn choose(
         trace["exploration"] = a.report;
         trace["exploration"]["applied"] = json!(last.explored);
     }
-    if let Some(mut d) = last.decision {
-        // Rank is local to the completed pass. Root indexes the actual
-        // command, including any equivalent ergonomic refinement above.
-        if let Some(rows) = d
-            .pointer_mut("/adaptive/rows")
-            .and_then(Value::as_array_mut)
-        {
-            for row in rows {
-                let root = row["root"].as_u64().expect("ranked root") as usize;
-                row["input"] = json!(actions[root].input.command());
-            }
-        }
-        d["suppressed_wide"] = json!(suppressed_wide);
-        d["suppressed_opening"] = json!(suppressed_opening);
-        trace["decision"] = d;
+    if let Some(d) = last.decision {
+        trace["decision"] =
+            report::decision_report(d, &actions, suppressed_wide, suppressed_opening);
     }
     if ctx.strategic && !fallback {
         trace["strategy"] =

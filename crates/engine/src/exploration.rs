@@ -157,6 +157,12 @@ pub struct Request<D: Domain> {
     pub budget_us: u64,
     pub workers: usize,
 }
+
+impl<D: Domain> Request<D> {
+    fn unrestricted(&self) -> bool {
+        self.max_expansions == 0 && self.budget_us == 0
+    }
+}
 #[derive(Clone, Debug)]
 pub struct Advice {
     pub command: Option<String>,
@@ -307,7 +313,7 @@ impl<D: Domain> Session<D> {
             cfg.share
         };
         let pondering = cfg.ponder && generation.is_some();
-        let unrestricted = req.max_expansions == 0 && req.budget_us == 0;
+        let unrestricted = req.unrestricted();
         let mut limit = if pondering && unrestricted {
             cfg.ponder_expansions.min(cfg.capacity)
         } else {

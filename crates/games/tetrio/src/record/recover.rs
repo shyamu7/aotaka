@@ -107,7 +107,7 @@ fn resume(
         actions: u32::from(cfg.frame_budget - spent as u16).min(wall_left) as u16,
         period: period.saturating_sub(elapsed),
         reset_wait: cfg.reset_wait,
-        deadline: None,
+        ..Default::default()
     };
     let routes = flight.continuations(limits, budget);
     report["nodes"] = json!(budget.visited);

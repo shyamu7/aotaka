@@ -86,14 +86,9 @@ impl Domain for Game {
 
     fn expand(&self, pos: &Position, draws: &[Piece], stop: &Stop) -> Vec<Edge<Position>> {
         let mut edges = Vec::new();
-        let cfg = Search {
-            deadline: stop.deadline,
-            ..self.0
-        };
-        pos.successors(draws, cfg, |mut after, t| {
-            if stop.cancelled() {
-                return;
-            }
+        let cfg = self.0;
+        // Stop covers both the budget and the generation of the active job.
+        pos.successors_until(draws, cfg, Some(&|| stop.cancelled()), |mut after, t| {
             // The real spawn view also discards the opponent's meter. A
             // hypothetical outgoing packet must never become a future input.
             after.duel.players[1] = Default::default();
@@ -524,6 +519,35 @@ mod tests {
             );
             assert!(next.report["dag"]["carried"].as_u64().unwrap() > 0);
         }
+    }
+
+    #[test]
+    fn cancelling_an_expansion_stops_before_another_landing_or_hold() {
+        use std::cell::Cell;
+        let pos = Position::default();
+        let queue = [O, I, J, L, T, S];
+        let cancelled = Cell::new(false);
+        let mut emitted = 0;
+        pos.successors_until(
+            &queue,
+            Search::default(),
+            Some(&|| cancelled.get()),
+            |_, _| {
+                emitted += 1;
+                cancelled.set(true);
+            },
+        );
+        assert_eq!(emitted, 1);
+
+        // Cancel inside movement generation, before the first landing is scored.
+        let polls = Cell::new(0);
+        let stop = || {
+            polls.set(polls.get() + 1);
+            polls.get() >= 2
+        };
+        pos.successors_until(&queue, Search::default(), Some(&stop), |_, _| emitted += 1);
+        assert!(polls.get() >= 2);
+        assert_eq!(emitted, 1);
     }
 
     #[test]

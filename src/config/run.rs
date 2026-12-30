@@ -116,7 +116,25 @@ impl Args {
     }
 }
 
+// A catalog refresh must see the same files as individual config requests.
+// Resolve each template independently so a bad sibling cannot hide valid matches.
+fn catalog(paths: &[String]) -> Result<(), String> {
+    if !(1..=32).contains(&paths.len()) {
+        return Err("配置错误 批量读取需要 1..32 个模板路径".into());
+    }
+    for path in paths {
+        match resolve_match(path, &[]) {
+            Ok(resolved) => println!("{}", resolved.snapshot),
+            Err(error) => println!("{}", json!({"error":config_error(error)})),
+        }
+    }
+    Ok(())
+}
+
 pub fn dispatch(args: Vec<String>) -> Result<(), String> {
+    if matches!(args.as_slice(), [cmd, mode, ..] if cmd == "config" && mode == "--batch-matches") {
+        return catalog(&args[2..]);
+    }
     let args = Args::parse(args).map_err(config_error)?;
     if let Some(path) = args.get("--bot-config") {
         let duel = args.command == "duel" || args.get("--host") == Some("duel");

@@ -5,7 +5,7 @@ from dataclasses import asdict
 
 import numpy as np
 
-from .optimizer import Candidate, Feedback, Optimizer, Recommendation
+from .contract import Candidate, Feedback, Optimizer, Recommendation
 
 SPSA_DEFAULTS = {
     "spsa_learning_rate": 0.05,

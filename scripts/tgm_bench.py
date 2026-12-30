@@ -187,7 +187,7 @@ def game(a, seed, style, policy):
             raise ValueError("specify the same controls in --state and benchmark flags")
         if (data["seed"] != seed or p["mode"] != MODES[a.mode] or p["style"] != style.capitalize()
                 or len(data["latencies_us"]) != data["decisions"]
-                or len(data["depths"]) != 7 or sum(data["depths"]) != data["decisions"]):
+                or len(data["depths"]) != 7 or sum(data["depths"]) + int("no_action_us" in data) != data["decisions"]):
             raise ValueError(f"invalid run for {style} {policy} {seed}")
         expected = {k: v for k, v in data.items() if k != "latencies_us"}
     if a.trace and invoke(a, "verify", path) != expected:

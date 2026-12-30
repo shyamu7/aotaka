@@ -269,9 +269,13 @@ impl Seat {
 
     pub(crate) fn covers(&self, mut obs: Observation, garbage: u64, meter: bool) -> bool {
         let known = self.project(&mut obs, meter);
+        self.has_proposal(&obs, garbage, known)
+    }
+
+    fn has_proposal(&self, obs: &Observation, garbage: u64, meter: bool) -> bool {
         self.pending_view
             .as_ref()
-            .is_some_and(|(view, rows, m)| *view == obs && *rows == garbage && *m == known)
+            .is_some_and(|(view, rows, m)| view == obs && *rows == garbage && *m == meter)
     }
 
     fn project(&self, obs: &mut Observation, meter_known: bool) -> bool {
@@ -291,11 +295,19 @@ impl Seat {
         meter_known && binding.meter
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn prepare(&mut self, mut obs: Observation, garbage: u64, meter: bool) {
         let meter = self.project(&mut obs, meter);
-        self.explorer
-            .submit(&self.policy, &self.weights, obs, garbage, meter);
+        // A revision may change without changing any permitted input. Compare
+        // to the proposal, which may have used a suggest-only meter.
+        if self.has_proposal(&obs, garbage, meter) {
+            return;
+        }
+        self.invalidate();
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.policy.exploration.background {
+            self.explorer
+                .submit(&self.policy, &self.weights, obs, garbage, meter);
+        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -330,20 +342,19 @@ impl Seat {
         meter_known: bool,
     ) -> Result<Input, String> {
         // Count expanded parents across both searches. Expert work is separate.
+        let workers = self.progress.pc_workers.max(1);
         let unit = if self.policy.exploration.enabled() {
             "search_parents"
         } else {
             "beam_parents"
         };
         let meter_known = self.project(&mut obs, meter_known);
-        if let (Some((previous, rows, known)), Some(choice)) = (&self.pending_view, &self.pending)
-            && *rows == garbage
-            && *known == meter_known
-            && previous == &obs
+        if let Some(choice) = &self.pending
+            && self.has_proposal(&obs, garbage, meter_known)
         {
             // Preserve byte-for-byte idempotence on identical suggestions.
             // Publish the hit with the next new proposal or confirmation.
-            self.interval.sample(unit, 1, 0, None, true);
+            self.interval.sample(unit, workers, 0, None, true);
             return Ok(choice.input.clone());
         }
         self.invalidate();
@@ -369,9 +380,9 @@ impl Seat {
         } else {
             elapsed
         };
-        choice.trace["interval"] = self
-            .interval
-            .sample(unit, 1, choice.expansions, elapsed, false);
+        choice.trace["interval"] =
+            self.interval
+                .sample(unit, workers, choice.expansions, elapsed, false);
         let me = &obs.me;
         let incoming = meter_known.then(|| {
             u64::from(me.due())

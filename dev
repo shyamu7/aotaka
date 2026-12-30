@@ -103,7 +103,8 @@ def check(extended):
         "--", "-D", "warnings")
     run(*TEST, "--workspace", "--no-fail-fast")
     for directory in ("scripts", "browser", "tools/lab"):
-        run(*PYTHON, "-m", "unittest", "discover", "-s", directory)
+        package_root = ["-t", "."] if directory == "tools/lab" else []
+        run(*PYTHON, "-m", "unittest", "discover", "-s", directory, *package_root)
     frontend(test=True)
     run("node", "browser/test-watch.cjs")
     worker()

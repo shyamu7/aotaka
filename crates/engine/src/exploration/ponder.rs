@@ -107,7 +107,7 @@ impl<D: Domain> Thinker<D> {
         let Some(seed) = self.seed.take() else { return };
         let previous = report["ponder"]["previous"].take();
         let mut state = json!({"previous":previous, "workers":0,"limit":0});
-        state["status"] = json!(if seed.max_expansions != 0 || seed.budget_us != 0 {
+        state["status"] = json!(if !seed.unrestricted() {
             "budget"
         } else if workers < 2 {
             "single_worker"

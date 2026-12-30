@@ -203,159 +203,175 @@ impl Bound {
                 .warnings
                 .push("关闭敌情，同时撤销 base 隐含的应手策略".into());
         }
-        let search = &mut bound.policy.search;
+        bound.apply_limits(limits);
+        bound.validate_backend(game)?;
+        bound.warn_pc();
+        bound.warn_ponder(limits);
+        bound.warn_campaign();
+        bound.warn_decision();
+        bound.warn_observation();
+        bound.warn_tactics();
+        Ok(bound)
+    }
+
+    fn apply_limits(&mut self, limits: Limits) {
+        let search = &mut self.policy.search;
         let cap = u64::from(limits.max_expansions);
         if cap != 0 && (search.max_expansions == 0 || cap < search.max_expansions) {
             search.max_expansions = cap;
-            bound.sources.insert(
+            self.sources.insert(
                 "search.max_expansions".into(),
                 "limits.max_expansions".into(),
             );
         }
         if limits.budget_us != 0 && (search.budget_us == 0 || limits.budget_us < search.budget_us) {
             search.budget_us = limits.budget_us;
-            bound
-                .sources
+            self.sources
                 .insert("search.budget_us".into(), "limits.budget_us".into());
         }
+    }
+
+    fn validate_backend(&mut self, game: Game) -> Result<(), String> {
         if game.rules == Rules::Jstris {
-            jstris::configured::validate(&bound.policy)?;
-            let data = bound.weights.json();
-            bound.asset = json!({"weights":data,"sha256":digest(data.to_string().as_bytes())});
+            jstris::configured::validate(&self.policy)?;
+            let data = self.weights.json();
+            self.asset = json!({"weights":data,"sha256":digest(data.to_string().as_bytes())});
         } else {
-            tetrio::configured::validate(&bound.policy)?
+            tetrio::configured::validate(&self.policy)?
         }
-        let strategy = &bound.policy.strategy;
-        if strategy.pc_chain
-            && (!bound.policy.tactics.pc.enabled() || !bound.policy.pc.allow_continuation)
-        {
-            bound
-                .warnings
+        Ok(())
+    }
+
+    fn warn_pc(&mut self) {
+        let strategy = &self.policy.strategy;
+        let continuation = self.policy.tactics.pc.enabled() && self.policy.pc.allow_continuation;
+        if strategy.pc_chain && !continuation {
+            self.warnings
                 .push("连续全消比较需要开启 PC 和 pc.allow_continuation".into());
         }
         if (strategy.pc_expectimax || strategy.pc_overlap) && !strategy.pc_chain {
-            bound
-                .warnings
+            self.warnings
                 .push("全消预求与后续期望需要 strategy.pc_chain".into());
         }
-        if strategy.pc_overlap && !bound.policy.tactics.pc.enabled() {
-            bound.warnings.push("全消已关闭，不能提前求解".into());
+        if strategy.pc_overlap && !self.policy.tactics.pc.enabled() {
+            self.warnings.push("全消已关闭，不能提前求解".into());
         }
-        if strategy.pc_four_line
-            && (!strategy.pc_chain
-                || !bound.policy.pc.allow_continuation
-                || !bound.policy.tactics.pc.enabled())
-        {
-            bound
-                .warnings
+        if strategy.pc_four_line && (!strategy.pc_chain || !continuation) {
+            self.warnings
                 .push("四行全消需要开启 PC、strategy.pc_chain 和 pc.allow_continuation".into());
         }
         if strategy.pc_four_line
-            && (bound.policy.search.budget_us != 0 || bound.policy.search.max_expansions != 0)
+            && (self.policy.search.budget_us != 0 || self.policy.search.max_expansions != 0)
         {
-            bound
-                .warnings
+            self.warnings
                 .push("每手硬预算下不启动额外四行全消规划".into());
         }
-        if bound.policy.exploration.ponder {
-            if bound.policy.search.budget_us != 0 || bound.policy.search.max_expansions != 0 {
-                bound.warnings.push("每手硬预算下不追加跨手探索工作".into());
-            } else if bound.policy.offline && limits.workers < 2 {
-                bound
-                    .warnings
+    }
+
+    fn warn_ponder(&mut self, limits: Limits) {
+        if self.policy.exploration.ponder {
+            if self.policy.search.budget_us != 0 || self.policy.search.max_expansions != 0 {
+                self.warnings.push("每手硬预算下不追加跨手探索工作".into());
+            } else if self.policy.offline && limits.workers < 2 {
+                self.warnings
                     .push("离线持续搜索需要至少两个线程，本席保留同步搜索".into());
-            } else if !bound.policy.offline && !bound.policy.exploration.background {
-                bound
-                    .warnings
+            } else if !self.policy.offline && !self.policy.exploration.background {
+                self.warnings
                     .push("原生 TBP 持续搜索需要同时开启 exploration.background".into());
             }
         }
+    }
+
+    fn warn_campaign(&mut self) {
+        let strategy = &self.policy.strategy;
         let campaign = &strategy.campaign;
         if !campaign.enabled && (campaign.donation > 0 || campaign.finisher > 0) {
-            bound
-                .warnings
+            self.warnings
                 .push("捐献与收尾评价需要 campaign.enabled".into());
         }
-        if strategy.book_mirror && !bound.policy.tactics.opening.enabled() {
-            bound
-                .warnings
+        if strategy.book_mirror && !self.policy.tactics.opening.enabled() {
+            self.warnings
                 .push("定式专项已关闭，镜像图谱不会生效".into());
         }
-        if strategy.campaign.enabled && strategy.campaign.reserve >= bound.policy.search.width {
-            bound
-                .warnings
+        if strategy.campaign.enabled && strategy.campaign.reserve >= self.policy.search.width {
+            self.warnings
                 .push("战术预留数量受束宽约束，保留原首选和必需项后才分配其余位置".into());
         }
-        let d = bound.policy.decision;
-        use aotaka::engine::decision::{AfterPc, Safety};
+    }
+
+    fn warn_decision(&mut self) {
+        let d = self.policy.decision;
+        use aotaka::engine::decision::Safety;
+        let no_opponent = !self.policy.binding().opponent;
         if d.last_stand && (!d.adaptive || d.safety == Safety::Off) {
-            bound
-                .warnings
+            self.warnings
                 .push("极限反击需要动态决策和中央安全筛选".into());
         }
-        if d.conditioning > 0 && !bound.policy.binding().opponent {
-            bound
-                .warnings
+        if d.conditioning > 0 && no_opponent {
+            self.warnings
                 .push("敌情条件权重需要双方公开信息和对手观测，本席使用基础评价".into());
         }
-        if d.prediction > 0 && (!d.adaptive || !bound.policy.binding().opponent) {
-            bound
-                .warnings
+        if d.prediction > 0 && (!d.adaptive || no_opponent) {
+            self.warnings
                 .push("预测需要动态决策、双方公开信息和对手观测".into());
         }
-        if !bound.policy.binding().opponent
-            && (d.gate != 0
-                || d.belief != 0
-                || d.adaptive && d.scouting > 0
-                || d.wide_response
-                || matches!(d.after_pc, AfterPc::Plain | AfterPc::NoRival))
-        {
-            bound
-                .warnings
+        if no_opponent && self.needs_rival() {
+            self.warnings
                 .push("对手决策需要双方可见并开启对手信息，缺少观测时不使用敌情改选".into());
         }
-        if !bound.policy.binding().meter
+    }
+
+    fn needs_rival(&self) -> bool {
+        use aotaka::engine::decision::AfterPc;
+        let d = self.policy.decision;
+        let needs_response = d.gate != 0 || d.belief != 0 || (d.adaptive && d.scouting > 0);
+        let needs_rival =
+            d.wide_response || matches!(d.after_pc, AfterPc::Plain | AfterPc::NoRival);
+        needs_response || needs_rival
+    }
+
+    fn warn_observation(&mut self) {
+        use aotaka::engine::decision::{AfterPc, Safety};
+        let d = self.policy.decision;
+        if !self.policy.binding().meter
             && (d.adaptive || d.safety != Safety::Off || d.solvency || d.topout)
         {
-            bound
-                .warnings
+            self.warnings
                 .push("本席来袭不可见，安全筛选只能使用可观察的棋盘和搜索结果".into());
         }
         if d.after_pc == AfterPc::Seed
-            && (!bound.policy.tactics.four_wide.enabled() || d.intent == 0)
+            && (!self.policy.tactics.four_wide.enabled() || d.intent == 0)
         {
-            bound
-                .warnings
+            self.warnings
                 .push("全消后种子井需要允许四宽并设置非零 decision.intent".into());
         }
-        if d.book_first && !bound.policy.tactics.opening.enabled() {
-            bound
-                .warnings
+        if d.book_first && !self.policy.tactics.opening.enabled() {
+            self.warnings
                 .push("定式专项已关闭，定式优先不会开启该专项".into());
         }
-        if bound.policy.scoring.rush_sent != 0 && !bound.policy.binding().opponent {
-            bound
-                .warnings
+        if self.policy.scoring.rush_sent != 0 && !self.policy.binding().opponent {
+            self.warnings
                 .push("scoring.rush_sent 需要双方可见且开启对手信息，本席该项不计分".into());
         }
-        if bound.policy.scoring.counter_cancel != 0 && !bound.policy.binding().meter {
-            bound
-                .warnings
+        if self.policy.scoring.counter_cancel != 0 && !self.policy.binding().meter {
+            self.warnings
                 .push("scoring.counter_cancel 需要来袭可见，本席该项不计分".into());
         }
+    }
+
+    fn warn_tactics(&mut self) {
         for tag in Tactic::ALL {
-            match bound.policy.tactics.get(tag) {
-                Mode::Off if tag == Tactic::Pc && bound.policy.tactics.opening.enabled() => bound
+            match self.policy.tactics.get(tag) {
+                Mode::Off if tag == Tactic::Pc && self.policy.tactics.opening.enabled() => self
                     .warnings
                     .push("PC 专项关闭，依赖 PC 的定式会被过滤，自然清空照常结算".into()),
-                Mode::Force => bound.warnings.push(format!(
+                Mode::Force => self.warnings.push(format!(
                     "{} 使用离线强制偏好，仍须通过合法性与生存检查",
                     tag.as_str()
                 )),
                 _ => {}
             }
         }
-        Ok(bound)
     }
 
     fn require_synchronous(&self) -> Result<(), String> {

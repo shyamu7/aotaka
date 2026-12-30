@@ -258,6 +258,16 @@ test('exploration diagnostics distinguish proposals, applied choices and reuse',
   }
 })
 
+test('campaign fields advertised at zero remain editable', () => {
+  const m = config()
+  m.left.campaign = { donation: 0, finisher: 0 }
+  m.right.campaign = { donation: 0, finisher: 4 }
+  const controls = compareSeats(m).filter(f => f.key.startsWith('campaign.'))
+  assert.deepEqual(controls.map(f => f.key), ['campaign.donation', 'campaign.finisher'])
+  assert.deepEqual(controls.map(f => f.differs), [false, true])
+  assert.equal(parseField('campaign.finisher', '0'), 0)
+})
+
 test('campaign controls respect snapshot capabilities and validated step data', () => {
   const m = config()
   assert.equal(compareSeats(m).some(f => f.key.startsWith('campaign.')), false)

@@ -74,6 +74,16 @@ impl Position {
     }
 
     pub(crate) fn moves(&self, piece: Piece, hold: bool, cfg: Search) -> Vec<Landing> {
+        self.moves_until(piece, hold, cfg, None)
+    }
+
+    fn moves_until(
+        &self,
+        piece: Piece,
+        hold: bool,
+        cfg: Search,
+        cancelled: Option<&dyn Fn() -> bool>,
+    ) -> Vec<Landing> {
         let Some(start) = self.frame.checked_add(u32::from(hold)) else {
             return vec![];
         };
@@ -90,6 +100,7 @@ impl Position {
                     .interval_at(self.locks(), self.frame)
                     .saturating_sub(u32::from(hold)),
                 deadline: cfg.deadline,
+                cancelled,
             },
         )
     }
@@ -203,18 +214,41 @@ impl Position {
                 .is_some_and(|&piece| self.field.can_spawn(piece, cfg.handling, self.last_clear))
     }
 
+    fn playable_successor(
+        &self,
+        draw: Draw,
+        landing: Landing,
+        cfg: Search,
+        remaining: &[Piece],
+    ) -> Option<(Position, Turn)> {
+        let (next, turn) = self.resolve(draw, landing, cfg)?;
+        let queue = &remaining[draw.consumed..];
+        (queue.is_empty() || next.valid_start(queue, cfg)).then_some((next, turn))
+    }
+
     /// Enumerate legal, timed successors before any scoring or tactical bias.
     pub(super) fn successors(
         &self,
         remaining: &[Piece],
         cfg: Search,
+        emit: impl FnMut(Position, Turn),
+    ) {
+        self.successors_until(remaining, cfg, None, emit);
+    }
+
+    pub(super) fn successors_until(
+        &self,
+        remaining: &[Piece],
+        cfg: Search,
+        cancelled: Option<&dyn Fn() -> bool>,
         mut emit: impl FnMut(Position, Turn),
     ) {
+        let stopped = || cancelled.is_some_and(|stop| stop());
         if !self.valid_start(remaining, cfg) {
             return;
         }
         for hold in [false, true] {
-            if cfg.expired() {
+            if stopped() || cfg.expired() {
                 break;
             }
             let Some(draw) = self.draw(remaining, hold) else {
@@ -223,19 +257,14 @@ impl Position {
             if hold && self.hold == Some(remaining[0]) {
                 continue;
             }
-            let moves = self.moves(draw.piece, hold, cfg);
+            let moves = self.moves_until(draw.piece, hold, cfg, cancelled);
             for (i, m) in moves.into_iter().enumerate() {
-                if i.is_multiple_of(8) && cfg.expired() {
+                if stopped() || (i.is_multiple_of(8) && cfg.expired()) {
                     return;
                 }
-                let Some((pos, turn)) = self.resolve(draw, m, cfg) else {
-                    continue;
-                };
-                let cursor = draw.consumed;
-                if cursor < remaining.len() && !pos.valid_start(&remaining[cursor..], cfg) {
-                    continue;
+                if let Some((pos, turn)) = self.playable_successor(draw, m, cfg, remaining) {
+                    emit(pos, turn);
                 }
-                emit(pos, turn);
             }
         }
     }

@@ -1529,11 +1529,7 @@ fn campaign_parallel_pc_preserves_selected_input_and_confirmed_path() {
         let mut s = Seat::new(p.clone(), Weights::default());
         s.progress.pc_workers = workers;
         let a = s.decide(obs.clone(), 0, true).unwrap();
-        let chosen = if a.hold {
-            obs.me.queue[1]
-        } else {
-            obs.me.queue[0]
-        };
+        let chosen = obs.me.queue[usize::from(a.hold)];
         let m = moves::replay(&obs.me.board, chosen, &a.path).unwrap();
         let mut board = obs.me.board;
         board.judge(&m).unwrap();
@@ -1929,7 +1925,9 @@ fn ponder_offline_jstris_publication_lends_only_the_spare_lane() {
     let mut seat = Seat::new(p, Weights::default());
     seat.progress.pc_workers = 2;
     let action = seat.decide(obs.clone(), 0, true).unwrap();
-    let trace = &seat.trace().unwrap()["exploration"]["ponder"];
+    let report = seat.trace().unwrap();
+    assert_eq!(report["interval"]["workers"], 2);
+    let trace = &report["exploration"]["ponder"];
     assert_eq!(trace["status"], "started");
     assert_eq!(trace["workers"], 1);
     let piece = supply.take(action.hold);
@@ -1946,7 +1944,9 @@ fn ponder_offline_jstris_publication_lends_only_the_spare_lane() {
         std::thread::yield_now();
     }
     seat.decide_sharing(obs, 0, 1).unwrap();
-    let trace = &seat.trace().unwrap()["exploration"]["ponder"];
+    let report = seat.trace().unwrap();
+    assert_eq!(report["interval"]["workers"], 1);
+    let trace = &report["exploration"]["ponder"];
     assert_eq!(trace["previous"]["reused"], true, "{trace}");
     assert_eq!(trace["status"], "single_worker");
 }

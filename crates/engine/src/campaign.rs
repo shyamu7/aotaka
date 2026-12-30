@@ -218,7 +218,45 @@ fn short(n: u64) -> u16 {
     n.min(u16::MAX.into()) as u16
 }
 
+fn wide_channel(
+    e: &Edge<'_>,
+    a: Event,
+    wide: FourWide,
+    forming: bool,
+) -> (Option<crate::policy::Window>, Option<u8>, u8) {
+    if !forming {
+        return (None, None, 0);
+    }
+    let window = four_wide(e.after, wide);
+    let channel = a
+        .wide_left
+        .filter(|&x| match x {
+            0 | 6 => wide.allow_side,
+            1..=5 => wide.allow_center,
+            _ => false,
+        })
+        .or_else(|| window.map(|w| w.start as u8));
+    let residue = window
+        .filter(|w| Some(w.start as u8) == channel)
+        .map_or(0, |w| w.residue as u8);
+    (window, channel, residue)
+}
+
 impl Kind {
+    fn converts_to(self, kind: Kind) -> bool {
+        matches!(
+            (self, kind),
+            (
+                Kind::Opening,
+                Kind::Pc | Kind::Spin | Kind::Chain | Kind::FourWide
+            ) | (Kind::FourWide, Kind::Ren)
+                | (Kind::Dig | Kind::Survival, Kind::Counter)
+                | (Kind::Chain, Kind::Surge | Kind::Burst)
+                | (Kind::Stack, Kind::Spin | Kind::Chain)
+                | (Kind::Ren, Kind::Burst)
+        )
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::None => "",
@@ -271,6 +309,41 @@ impl Plan {
         -self.ren_cost
     }
 
+    // A release is specific to S2. Keep the caller's judged release and spin
+    // classification, including the policy's disabled tactics.
+    fn finish_ren(
+        self,
+        a: Event,
+        before: Field,
+        after: Field,
+        clearing: bool,
+        exit: bool,
+        conversion: Option<(&'static str, bool)>,
+    ) -> Option<Finish> {
+        let recovery = (before.buried() - after.buried() + i32::from(before.peak)
+            - i32::from(after.peak)
+            + i32::from(after.clean.min(3))
+            - i32::from(before.clean.min(3)))
+        .clamp(-4, 4);
+        let (kind, units) = if clearing {
+            if a.cancelled > 0 {
+                ("parry", recovery.max(0))
+            } else {
+                let (kind, converted) = conversion?;
+                (kind, if converted { recovery } else { recovery.min(0) })
+            }
+        } else if exit && self.streak >= 2 && (self.sent > 0 || self.cancelled > 0) {
+            ("exit", recovery)
+        } else {
+            return None;
+        };
+        Some(Finish {
+            kind,
+            recovery,
+            units,
+        })
+    }
+
     pub fn advance(
         self,
         o: &Options,
@@ -310,25 +383,7 @@ impl Plan {
         let combo = t.combo.enabled();
         let investing = !urgent && !damaged && e.virtual_rise == 0;
         let forming = investing && t.four_wide.enabled() && combo;
-        let window = if forming {
-            four_wide(e.after, wide)
-        } else {
-            None
-        };
-        let channel = if forming {
-            a.wide_left
-                .filter(|&x| match x {
-                    0 | 6 => wide.allow_side,
-                    1..=5 => wide.allow_center,
-                    _ => false,
-                })
-                .or_else(|| window.map(|w| w.start as u8))
-        } else {
-            None
-        };
-        let residue = window
-            .filter(|w| Some(w.start as u8) == channel)
-            .map_or(0, |w| w.residue as u8);
+        let (window, channel, residue) = wide_channel(e, a, wide, forming);
         let pattern = if t.tspin.enabled() {
             spins::identify(e, rules)
         } else {
@@ -428,17 +483,7 @@ impl Plan {
                 Kind::Pc => pc || pc_route,
                 _ => true,
             };
-        let converted = matches!(
-            (prior, kind),
-            (
-                Kind::Opening,
-                Kind::Pc | Kind::Spin | Kind::Chain | Kind::FourWide
-            ) | (Kind::FourWide, Kind::Ren)
-                | (Kind::Dig | Kind::Survival, Kind::Counter)
-                | (Kind::Chain, Kind::Surge | Kind::Burst)
-                | (Kind::Stack, Kind::Spin | Kind::Chain)
-                | (Kind::Ren, Kind::Burst)
-        );
+        let converted = prior.converts_to(kind);
         let change = if pc {
             Change::Completed
         } else if self.kind == Kind::None {
@@ -555,43 +600,23 @@ impl Plan {
             && !damaged
             && e.virtual_rise == 0
         {
-            // Reward an actual chain that leaves a safe exit. A speculative
-            // fourth line cannot offset a damaged board or a due packet.
-            let recovery = (uncovered + i32::from(before.peak) - i32::from(after.peak)
-                + i32::from(after.clean.min(3))
-                - i32::from(before.clean.min(3)))
-            .clamp(-4, 4);
-            let result = if clearing {
-                if a.cancelled > 0 {
-                    Some(("parry", recovery.max(0)))
-                } else if sent > 0 {
-                    let kind = if released > 0 {
+            let conversion = if sent > 0 {
+                Some((
+                    if released > 0 {
                         "release"
                     } else if e.lines == 4 || spun {
                         "bridge"
                     } else {
                         "convert"
-                    };
-                    Some((kind, recovery))
-                } else if investing && e.lines <= 2 && !spun && a.dug == 0 {
-                    Some(("unconverted", recovery.min(0)))
-                } else {
-                    None
-                }
-            } else if investing
-                && !reset
-                && self.streak >= 2
-                && (self.sent > 0 || self.cancelled > 0)
-            {
-                Some(("exit", recovery))
+                    },
+                    true,
+                ))
+            } else if investing && e.lines <= 2 && !spun && a.dug == 0 {
+                Some(("unconverted", false))
             } else {
                 None
             };
-            result.map(|(kind, units)| Finish {
-                kind,
-                recovery,
-                units,
-            })
+            self.finish_ren(a, before, after, clearing, investing && !reset, conversion)
         } else {
             None
         };

@@ -180,11 +180,12 @@ def check(args):
         exe = args.baselines / source / "tetrisbot" if args.baselines else args.engine
         expected = reference["games"][game]
         if game == "jstris" and not args.baselines:
-            # The frozen TBP handshake predates the rename.
-            expected = {**expected, "decisions": [
-                {**expected["decisions"][0], "name": "Aotaka", "author": "Aotaka contributors"},
-                *expected["decisions"][1:],
-            ]}
+            # The original engines predate the rename and negotiated TBP extensions.
+            # Keep the exact feature order, including the original two capabilities.
+            hello, *moves = expected["decisions"]
+            features = [*hello["features"], "aotaka_request_id", "tm_preview", "tm_route"]
+            current = dict(hello, name="Aotaka", author="Aotaka contributors", features=features)
+            expected = {**expected, "decisions": [current, *moves]}
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
             count = history(game, exe, folder, reference["fixtures"])

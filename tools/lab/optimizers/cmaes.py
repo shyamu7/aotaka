@@ -10,7 +10,7 @@ from dataclasses import asdict
 
 import numpy as np
 
-from .optimizer import Candidate, Feedback, Optimizer, Recommendation
+from .contract import Candidate, Feedback, Optimizer, Recommendation
 
 CMAES_DEFAULTS = {"particles": 24, "spread": 0.3}
 

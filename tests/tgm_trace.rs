@@ -222,6 +222,10 @@ fn true_top_out_and_forged_top_out_are_distinct() {
     s.board.0[1..9].fill((1 << 21) - 1);
     let (r, _) = record(s, 42, 4);
     assert_eq!((r.locks, r.position.phase), (0, Phase::TopOut));
+    assert_eq!(r.decisions, 1);
+    assert_eq!(r.no_action_us, Some(r.p50_us));
+    assert_eq!(r.latencies_us, [r.p50_us]);
+    assert_eq!(r.depths, [0; 7]);
     let (_, bytes) = record(Position::new(Mode::Shirase, Style::Ars, 0), 42, 1);
     let altered = edited(&bytes, 1, |v| {
         v["action"] = Value::Null;

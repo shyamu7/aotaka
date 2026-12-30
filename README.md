@@ -41,6 +41,7 @@ Aotaka 取自[苍鹰的日语古称「蒼鷹」](https://www.pref.niigata.lg.jp/
 | [第十五阶段 · 战术与兵法](docs/stage15/README.md) · [多手计划](docs/stage15/techniques.md) · [连续全消和定式](docs/stage15/resources.md) · [八项目对照](docs/stage15/audit.md) | 开启战术模板，复核旋消、四宽、火力、挖掘、堆叠与跨手切换 |
 | [第十五阶段补充](docs/stage15-plus/README.md) · [八项目逐项复核](docs/stage15-plus/audit.md) · [全消资源和后继](docs/stage15-plus/resources.md) | 使用六手模板，检查并行求解、断连选择、旋消潜力、井型与 S2 收尾 |
 | [第十六阶段 · 评价与决策](docs/stage16/README.md) · [研究台](docs/stage16/lab.md) · [源码对照](docs/stage16/sources.md) · [验收](docs/stage16/checks.md) | 从完整路线中选择首手，复查敌情、攻防取舍、安全否决和后续改选 |
+| [第二十二阶段 · 工程整合与回归](docs/stage22/README.md) | 核对跨手去重、后台取消、外部席探测、实验预算与研究台配置 |
 | [第二十一阶段 · 持续搜索、十手全消和敌情条件评价](docs/stage21/README.md) | 使用三套 continuous 模板、TBP 常驻搜索和离线标注拟合，在固定局面下验证 |
 | [第二十阶段 · 对战补充](docs/stage20/README.md) | 启用驻留搜索图、并行全消、后继期望、战术预测和本机定式资源 |
 | [开源资源清单](third_party/README.md) | 查看 PCF、Cold Clear、可选 KasugAI 图谱、规则样例和外部对手 |

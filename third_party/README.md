@@ -25,7 +25,7 @@
 
 ## 12.8 离线工具
 
-- [Nana 的优化器接口、PSO、SPSA 和 CMA-ES](../tools/lab/optimizers/optimizer.py)保留上游源文件及 [MIT 许可](../tools/lab/optimizers/LICENSE)。[对手拟合和序贯判定](nana/README.md)保留同一提交的必要函数。它们只供本机离线分析。
+- [Nana 的优化器接口、PSO、SPSA 和 CMA-ES](../tools/lab/optimizers/optimizer.py)保留 [MIT 许可](../tools/lab/optimizers/LICENSE)，将[接口](../tools/lab/optimizers/contract.py)与工厂分开并调整算法导入路径。[对手拟合和序贯判定](nana/README.md)保留同一提交的必要函数。它们只供本机离线分析。
 - [S2 回放来源、移植范围与许可](../tools/replay/vendor/README.md)列出直接使用的解析器和模拟器子集。依赖只装在工具目录。
 - [逐项对照](../docs/stage12/12.8/coverage.md)说明 Cold Clear 种群选择、KasugAI 战术检查和标签、clys 长连击统计与本地口径的差异。
 

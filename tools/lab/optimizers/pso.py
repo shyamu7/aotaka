@@ -1,7 +1,7 @@
 import numpy as np
 import statistics
 
-from .optimizer import Candidate, Feedback, Optimizer, Recommendation
+from .contract import Candidate, Feedback, Optimizer, Recommendation
 
 PSO_DEFAULTS = {
     "particles": 24,

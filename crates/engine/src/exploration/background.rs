@@ -98,7 +98,7 @@ fn serve<D: Domain>(shared: Arc<Shared<D>>) {
             session.reset()
         }
         let ponder = req.settings.ponder;
-        let unlimited = req.budget_us == 0 && req.max_expansions == 0;
+        let unlimited = req.unrestricted();
         let publish = |mut partial: Advice| {
             if ponder {
                 partial.report["ponder"] = json!({"status": if unlimited {"thinking"} else {"budget"},

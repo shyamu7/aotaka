@@ -23,7 +23,7 @@ python3 -B benchmarks/regression/check.py --wasm
 
 | 方向 | 固定请求和预期 | 逐手比较 |
 |---|---|---|
-| Jstris | TBP 握手、Hold I、补块、stop 和带分数时钟及垃圾包的 spin-180。仅允许版本字符串不同 | 8 × 2 对 greedy，种子 42 和异或 0xD1B54A32D192ED03 后的供给，按行核对完整 TMR |
+| Jstris | TBP 握手、Hold I、补块、stop 和带分数时钟及垃圾包的 spin-180。当前构建精确检查改名后的身份和新增的 aotaka_request_id、tm_preview、tm_route，独立基线沿用原握手。版本字符串允许不同 | 8 × 2 对 greedy，种子 42 和异或 0xD1B54A32D192ED03 后的供给，按行核对完整 TMR |
 | TETR.IO S2 | v2 动作 18，tactical:allspin，6 × 2，挖两行，净送一行 | 同种子 42 交换 tactical:allspin 与 surge，3.25 PPS，240 帧，核对动作、盘面、结算、汇总与候选诊断 |
 | TGM | [按键输入](requests.jsonl) 取自 examples/tgm-stream.jsonl 前三行，核对 Match、Mismatch、Replanned 及下一帧按键 | 种子 42，6 × 2，SHIRASE 按键模式 12 块及 SHIRANUI 每轮 120 帧的双向 BO3，核对路径、时刻、双方盘面和结算 |
 

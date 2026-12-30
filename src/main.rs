@@ -15,6 +15,7 @@ mod s2_cli;
 mod tgm_cli;
 
 const USAGE: &str = "aotaka · 本地 1v1 实验场
+  aotaka config --batch-matches 文件.toml ... (1..32 个模板，每行一个结果)
   aotaka config --match-config 文件.toml [--set right.tactics.pc=off] [--export match|left|right] [--expect-config 摘要]
   aotaka play --match-config 文件.toml --out 回放 [--seed N] [--pps 左[,右]] [--frames N] [--set 字段=值] [--expect-config 摘要] [--rival 本地绝对路径 --rival-seat left|right]
   aotaka config --bot-config 文件.toml [--host tbp|wasm|duel] [--set tactics.pc=off] [--export bot] [--expect-config 摘要]

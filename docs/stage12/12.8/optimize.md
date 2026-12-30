@@ -29,7 +29,7 @@ python3 -B -m tools.lab.optimize --match-config config/matches/jstris-pc.toml \
 
 | 来源 | 接入 | 差异 |
 |---|---|---|
-| [Nana](https://github.com/Nightcrab/nana/tree/3cb49c6cc680f07282382de2862f1aa656d9afa1/tuner) | 按 [MIT 许可](../../../tools/lab/optimizers/LICENSE)直接复用 [optimizer.py](../../../tools/lab/optimizers/optimizer.py)、[pso.py](../../../tools/lab/optimizers/pso.py)、[spsa.py](../../../tools/lab/optimizers/spsa.py)、[cmaes.py](../../../tools/lab/optimizers/cmaes.py) | 统一调用 `ask`、`tell`、`best` 和 `state`。左席候选面对原右席，每轮使用同一批供给，SPSA 关闭初始随机偏移并重新评估当前推荐 |
+| [Nana](https://github.com/Nightcrab/nana/tree/3cb49c6cc680f07282382de2862f1aa656d9afa1/tuner) | 按 [MIT 许可](../../../tools/lab/optimizers/LICENSE)复用并将[接口](../../../tools/lab/optimizers/contract.py)从工厂拆出，保留 [optimizer.py](../../../tools/lab/optimizers/optimizer.py)、[pso.py](../../../tools/lab/optimizers/pso.py)、[spsa.py](../../../tools/lab/optimizers/spsa.py)、[cmaes.py](../../../tools/lab/optimizers/cmaes.py) | 统一调用 `ask`、`tell`、`best` 和 `state`。左席候选面对原右席，每轮使用同一批供给，SPSA 关闭初始随机偏移并重新评估当前推荐 |
 | [Cold Clear](https://github.com/MinusKelvin/cold-clear/blob/279edd7c3177ff8077f6a930193397814b281f27/optimizer/src/main.rs#L54) | `genetic` 让左席克隆互赛，得分平方加一作为父代采样权重，逐坐标选父母 | 本地独立实现。保留前五，小种群至少留一个新成员名额，每个子代坐标有 10% 概率重新抽样。互赛不使用右席作为对手 |
 | [KasugAI](https://github.com/fiss-vinbows/Tetris-KasugAI/blob/15b8bae28702a2fa03c381ed3cd3e9f948e5378e/crates/arena/src/bin/tune.rs#L531) | 复用 [MIT 许可](../../../third_party/kasugai/LICENSE)下的 TSD 棋盘、Hold 和可见序列。SPSA 正负扰动面对同一对手、同种子和相同换席顺序 | `--guard-tsd` 仅在 Jstris 的实际配置宽深上，通过本地 TBP 检查无对手快照时的首手为完整 T 旋且原攻为 4。未复制 PPT2 的三档宽度。基线失败时中止，候选失败时不参赛，以 −1 惩罚反馈且禁止成为推荐 |
 

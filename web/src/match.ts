@@ -476,7 +476,7 @@ export function editor(root: HTMLElement, game: string, profile: Profile,
     </details>
     ${exploration.length ? `<details class="match-more"><summary>探索算法与跨手缓存</summary>
       <p>默认仅使用束搜索。叶节点选择只影响共享搜索图（DAG）。跨手缓存按边数和估算内存限制，任一上限填 0 即关闭。</p>
-      <p>本地对局同步探索，后台探索仅限原生 Jstris TBP。</p>
+      <p>TETR.IO 两季可用驻留 DAG 并行探索首层。Jstris 的后台探索开关仅适用于原生 TBP。三套规则的本地双席对局均可用空闲线程在落子间扩图，需至少两个线程且不设每手时间和节点上限。</p>
       <div class="match-grid"><span>探索项</span><strong>P1 · 左席</strong><strong>P2 · 右席</strong>${exploration.map(f => row(base, f)).join('')}</div>
     </details>` : ''}
     ${scores.length ? `<details class="match-more"><summary>附加评价权重</summary>

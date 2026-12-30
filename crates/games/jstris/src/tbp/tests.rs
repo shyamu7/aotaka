@@ -1003,10 +1003,34 @@ fn ponder_tbp_reports_only_the_current_generation() {
         std::thread::yield_now();
     }
     let r = s.handle(&json!({"type":"suggest"})).unwrap();
+    s.handle(&json!({"type":"tm_update"}));
+    assert_eq!(s.handle(&json!({"type":"suggest"})).as_ref(), Some(&r));
     let a = &r["move_info"]["exploration"];
     assert_eq!(a["background"], "ready", "{a}");
     assert_eq!(a["ponder"]["limit"], 32);
     assert!(a["ponder"]["expansions"].as_u64().unwrap() > 2);
     s.handle(&json!({"type":"stop"}));
     assert!(!s.configured.as_ref().unwrap().background_ready());
+}
+
+#[test]
+fn rules_reject_other_games_and_allow_mvp_or_jstris() {
+    let mut session = Session::default();
+    for ruleset in ["tetra-league-s1", "tetra-league-s2"] {
+        let msg = json!({"type":"rules","ruleset":ruleset,"randomizer":"seven_bag"});
+        assert_eq!(
+            session.handle(&msg).map(|v| v["type"].clone()),
+            Some(json!("error"))
+        );
+        session.handle(&start());
+        assert!(session.state.is_none());
+    }
+    for msg in [
+        json!({"type":"rules"}),
+        json!({"type":"rules","ruleset":"jstris"}),
+    ] {
+        assert_eq!(session.handle(&msg), Some(json!({"type":"ready"})));
+        session.handle(&start());
+        assert!(session.state.is_some());
+    }
 }

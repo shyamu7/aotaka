@@ -1,7 +1,8 @@
 """Weighted schedules, control integrity, projection and promotion vetoes."""
+import json
 import unittest
 
-from . import optimize, pool, promote
+from . import ENGINE, ROOT, optimize, pool, promote
 
 
 class PoolTests(unittest.TestCase):
@@ -52,6 +53,59 @@ class PoolTests(unittest.TestCase):
         self.assertEqual(receipt(1,7),receipt(22,7))
         self.assertNotEqual(receipt(1,7),receipt(1,8))
         self.assertEqual(receipt(3,2)["rows"],1)
+
+    def test_pool_keeps_effective_search_limits_across_styles(self):
+        template = ROOT / "config/matches/s2-continuous.toml"
+        config = json.loads(pool._run(ENGINE, "config", "--match-config", template))
+        for overrides in ({"exploration.algorithm": "graph", "exploration.expansions": 4096,
+                           "exploration.width": 64}, {"exploration.background": True,
+                           "exploration.algorithm": "dag", "exploration.persistent": True},
+                          {"strategy.pc_samples": 50}, {"strategy.pc_overlap": True},
+                          {"campaign.reserve": 4}, {"search.width": 2}, {"opponent.enabled": False}):
+            with self.subTest(overrides=overrides), self.assertRaisesRegex(ValueError, "池内"):
+                pool._resolve_member(ENGINE, template, config, overrides)
+        allowed = {"tactics.pc": "off", "scoring.floor": 2, "campaign.donation": 1}
+        resolved = pool._resolve_member(ENGINE, template, config, allowed)
+        self.assertEqual(resolved["right"]["tactics"]["pc"], "off")
+
+    def test_score_receipt_separates_conditional_rows_from_evaluation_and_timing(self):
+        def receipt(score, delta, elapsed):
+            row = dict(input="L", score=score, delta=delta, elapsed_us=elapsed)
+            return optimize.score_trace([dict(decision=dict(conditioning=dict(rows=[row])),
+                                              evaluation=dict(score=42, elapsed_us=elapsed))])
+        base = receipt(7, 2, 1)
+        self.assertEqual(base, receipt(7, 2, 3))
+        self.assertIsNone(base["stages"]["adaptive"])
+        self.assertEqual(base["stages"]["conditioning"]["rows"], 1)
+        self.assertEqual(base["stages"]["evaluation"]["rows"], 1)
+        self.assertNotEqual(base["sha256"], receipt(8, 2, 1)["sha256"])
+        self.assertNotEqual(base["sha256"], receipt(7, 3, 1)["sha256"])
+
+    def test_control_with_no_score_evidence_is_inconclusive(self):
+        class Missing:
+            def pair(self, candidate, seed):
+                return [dict(score=.5, limit=False, net=0, opponent="base", action_sha256="same",
+                             scoring=optimize.score_trace([]))] * 2
+        config = dict(capabilities=dict(scoring_defaults=dict(floor=0)), left={})
+        result = pool.experiment(Missing(), [42], config, "floor", 1)
+        control = result["summary"]["control"]
+        self.assertEqual(control["scoring_changed_legs"], 0)
+        self.assertEqual(control["scoring_unavailable_legs"], 2)
+        self.assertFalse(result["control_ok"])
+
+    def test_pool_detects_score_changes_without_an_action_change(self):
+        class Controlled:
+            def pair(self, candidate, seed):
+                row = dict(input="P", score=int(bool(candidate)))
+                trace = optimize.score_trace([dict(decision=dict(conditioning=dict(rows=[row])))])
+                return [dict(score=.5, limit=False, net=0, opponent="base",
+                             action_sha256="unchanged", scoring=trace)] * 2
+        config = dict(game=dict(visibility="both"), capabilities=dict(decision_defaults=dict(conditioning=5)),
+                      left=dict(opponent=dict(enabled=True), decision=dict(adaptive=False)))
+        result = pool.experiment(Controlled(), [42], config, "decision.conditioning", 1)
+        self.assertFalse(result["control_ok"])
+        self.assertEqual(result["summary"]["control"]["scoring_changed_legs"], 2)
+        self.assertEqual(result["summary"]["control"]["changed_legs"], 0)
 
     def test_net_fitness_keeps_raw_margin_and_complements_both_legs(self):
         class Duel:

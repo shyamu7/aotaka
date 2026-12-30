@@ -75,6 +75,43 @@ impl Settings {
             .is_none_or(|p| p[side].binding().meter)
     }
 
+    /// Rebind only the seat being inspected. An external seat's recorded
+    /// policy describes the host, not the strategy that produced its action.
+    pub(super) fn probe_style(&mut self, side: usize, style: Option<&str>) -> Result<(), String> {
+        let external = self.names[side] == "tbp";
+        let Some(name) = style else {
+            return if external {
+                Err("probe needs an explicit local strategy for a tbp seat".into())
+            } else {
+                Ok(())
+            };
+        };
+        let cfg = &mut self.configs[side];
+        if let Some(seats) = &mut self.policies {
+            if !external {
+                return Err("configured probe keeps the recorded seat policy".into());
+            }
+            let host = &seats[side];
+            let mut local = crate::configured::defaults(name, host.rules)?;
+            local.offline = host.offline;
+            local.visibility = host.visibility;
+            local.opponent.enabled = host.binding().opponent;
+            local.search.width = cfg.width;
+            local.search.depth = cfg.depth;
+            local.search.max_expansions = host.search.max_expansions;
+            local.search.budget_us = 0;
+            crate::configured::validate(&local)?;
+            self.modes[side] = crate::configured::bind(&local, cfg)?;
+            seats[side] = local;
+        } else {
+            if self.season == crate::Season::S1 {
+                crate::configured::defaults(name, Rules::TetrioS1)?;
+            }
+            (cfg.policy, self.modes[side], cfg.projection) = strategy(name)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn header(&self) -> Value {
         let [a, b] = self.configs;
         let mut settings = json!({"seed":self.seed,"limit":self.limit,"styles":self.names,

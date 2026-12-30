@@ -62,6 +62,9 @@ pub struct Report {
     pub locks: u32,
     /// A final timed-out decision need not place a piece.
     pub decisions: u32,
+    /// Time spent proving there was no legal lock. Legacy traces omitted this sample.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub no_action_us: Option<u64>,
     /// Decisions per completed depth, index zero is a single ply.
     pub depths: [u32; 7],
     pub quads: u32,
@@ -93,10 +96,44 @@ struct Header {
 #[derive(Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Search {
+    // Distinguish a real zero-microsecond sample from an old all-zero placeholder.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    measured_no_action: bool,
     latency_us: u64,
     nodes: u64,
     depth: usize,
     truncated: bool,
+}
+
+impl Report {
+    fn top_out(
+        &mut self,
+        visible: &[Block],
+        event: Option<Event>,
+        search: &Search,
+    ) -> Result<(), String> {
+        self.position.check_visible(visible)?;
+        if event.is_some() || self.position.has_lock(visible) {
+            return Err("invalid top-out".into());
+        }
+        if search.measured_no_action {
+            self.no_action_us = Some(search.latency_us);
+            self.record_search(search)?;
+        }
+        self.position.phase = Phase::TopOut;
+        Ok(())
+    }
+
+    fn record_search(&mut self, search: &Search) -> Result<(), String> {
+        self.nodes = self
+            .nodes
+            .checked_add(search.nodes)
+            .ok_or("node count overflow")?;
+        self.decisions += 1;
+        self.latencies_us.push(search.latency_us);
+        self.truncated += u32::from(search.truncated);
+        Ok(())
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -157,6 +194,7 @@ impl Game {
                 grade: String::new(),
                 locks: 0,
                 decisions: 0,
+                no_action_us: None,
                 depths: [0; 7],
                 quads: 0,
                 sections: Vec::new(),
@@ -194,28 +232,22 @@ impl Game {
         let r = &mut self.report;
         let s = &r.position;
         let Some(action) = action else {
-            s.check_visible(visible)?;
-            if event.is_some() || s.has_lock(visible) {
-                return Err("invalid top-out".into());
-            }
-            r.position.phase = Phase::TopOut;
+            r.top_out(visible, event, search)?;
             return Ok(None);
         };
+        if search.measured_no_action {
+            return Err("unexpected no-action sample for a lock".into());
+        }
         let (mut next, actual) = s.play(visible, action)?;
         if Some(actual) != event {
             return Err("lock or event mismatch".into());
         }
-        r.nodes = r
-            .nodes
-            .checked_add(search.nodes)
-            .ok_or("node count overflow")?;
+        r.record_search(search)?;
+        let s = &r.position;
         if !(1..=r.depths.len()).contains(&search.depth) {
             return Err("invalid completed depth".into());
         }
         r.depths[search.depth - 1] += 1;
-        r.decisions += 1;
-        r.latencies_us.push(search.latency_us);
-        r.truncated += u32::from(search.truncated);
         r.quads += u32::from(actual.lines == 4);
         r.locks = next.locks - self.start_locks;
         if s.phase == Phase::Playing {
@@ -339,15 +371,12 @@ pub fn run(
         )?;
         let action = decision.plan;
         let event = decision.analysis;
-        let search = if action.is_some() {
-            Search {
-                latency_us: start.elapsed().as_micros() as u64,
-                nodes: decision.diagnostics.nodes as u64,
-                depth: decision.diagnostics.depth,
-                truncated: decision.diagnostics.truncated,
-            }
-        } else {
-            Search::default()
+        let search = Search {
+            measured_no_action: action.is_none(),
+            latency_us: start.elapsed().as_micros() as u64,
+            nodes: decision.diagnostics.nodes as u64,
+            depth: decision.diagnostics.depth,
+            truncated: decision.diagnostics.truncated,
         };
         let rewind_from = game.apply(&visible, action.as_ref(), event, &search)?;
         if let Some(out) = writer.as_deref_mut() {

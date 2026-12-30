@@ -208,6 +208,7 @@ struct Session {
     weights: crate::Weights,
     state: Option<Position>,
     seven_bag: bool,
+    rejected_rules: bool,
     planner: Option<(Style, Planner)>,
     locks: usize,
 }
@@ -584,16 +585,38 @@ impl Session {
         Some(reply)
     }
 
-    fn apply(&mut self, msg: &Value) -> Option<Value> {
-        // A new piece or a changed meter invalidates the previous answer,
-        // even if the next legal play happens to use the same input string.
-        if matches!(
-            msg["type"].as_str(),
-            Some("new_piece" | "tm_preview" | "tm_update" | "stop" | "quit" | "rules")
-        ) && let Some(seat) = self.configured.as_mut()
+    fn refresh_seat(&mut self, event: &str) {
+        let Some(seat) = &mut self.configured else {
+            return;
+        };
+        if matches!(event, "start" | "new_piece" | "tm_preview" | "tm_update")
+            && let (Some((me, opponent)), Some(pos)) = (&self.observation, &self.state)
         {
-            seat.invalidate();
+            seat.prepare(
+                Observation {
+                    me: me.clone(),
+                    opponent: opponent.clone(),
+                    opponent_offset_ms: self.enemy_offset,
+                },
+                pos.garbage,
+                self.observed_meter,
+            );
+            return;
         }
+        seat.invalidate();
+        #[cfg(not(target_arch = "wasm32"))]
+        if seat.policy.exploration.background {
+            // Preserve the confirmed graph during an empty-Hold refill.
+            if matches!(event, "play" | "new_piece" | "tm_preview")
+                && self.state.as_ref().is_some_and(|p| p.queue.len() < 6)
+            {
+                return;
+            }
+            seat.cancel();
+        }
+    }
+
+    fn apply(&mut self, msg: &Value) -> Option<Value> {
         let reply = self.process(msg);
         if matches!(
             msg["type"].as_str(),
@@ -617,35 +640,7 @@ impl Session {
             } else {
                 self.views(msg)
             };
-            #[cfg(not(target_arch = "wasm32"))]
-            if let Some(seat) = self
-                .configured
-                .as_mut()
-                .filter(|seat| seat.policy.exploration.background)
-            {
-                match (msg["type"].as_str(), &self.observation, &self.state) {
-                    (
-                        Some("start" | "new_piece" | "tm_preview" | "tm_update"),
-                        Some((me, opponent)),
-                        Some(pos),
-                    ) => {
-                        seat.prepare(
-                            Observation {
-                                me: me.clone(),
-                                opponent: opponent.clone(),
-                                opponent_offset_ms: self.enemy_offset,
-                            },
-                            pos.garbage,
-                            self.observed_meter,
-                        );
-                    }
-                    // A confirmed lock already advanced the explorer. Preserve
-                    // it through a two-piece refill following empty Hold.
-                    (Some("play" | "new_piece" | "tm_preview"), None, Some(pos))
-                        if pos.queue.len() < 6 => {}
-                    _ => seat.cancel(),
-                }
-            }
+            self.refresh_seat(msg["type"].as_str()?);
             #[cfg(target_arch = "wasm32")]
             {
                 self.active = None;
@@ -662,13 +657,20 @@ impl Session {
         reply
     }
 
+    fn negotiate(&mut self, msg: &Value) -> Value {
+        self.state = None;
+        self.rejected_rules = msg.get("ruleset").is_some_and(|r| r != "jstris");
+        if self.rejected_rules {
+            return json!({"type":"error","reason":"unsupported ruleset, expected jstris"});
+        }
+        self.seven_bag = msg["randomizer"] == "seven_bag";
+        json!({"type":"ready"})
+    }
+
     fn process(&mut self, msg: &Value) -> Option<Value> {
         let reply = match msg["type"].as_str() {
-            Some("rules") => {
-                self.seven_bag = msg["randomizer"] == "seven_bag";
-                json!({"type":"ready"})
-            }
-            Some("start") => {
+            Some("rules") => self.negotiate(msg),
+            Some("start") if !self.rejected_rules => {
                 self.suggested_rotations = moves::Rotations::Quarter;
                 self.cadence = Self::clock(msg, self.base_cadence);
                 self.locks = self.cadence.map_or(0, Cadence::locks);

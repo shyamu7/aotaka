@@ -21,6 +21,8 @@ class ModelLab(Lab):
 
     def invoke(self, args, cwd, stdin=""):
         self.commands.append(args)
+        if args[:2] == ["config", "--batch-matches"]:
+            raise RuntimeError("legacy engine")
         if args[0] == "tbp":
             return '{"type":"info","version":"test"}'
         if args[0] == "frames":
@@ -147,6 +149,17 @@ class MatchTests(unittest.TestCase):
                 self.assertEqual(decision["adaptive"]["mode"], "build")
                 self.assertEqual(f["metrics"], {"攻击": 1})
             self.assertEqual(d["adaptive"]["enemy"], dict(style="fast"))
+
+    def test_campaign_zero_defaults_require_current_engine_capabilities(self):
+        seat = dict(base="native", tactics=dict.fromkeys(matches.TACTICS, "auto"),
+                    strategy=dict(campaign=dict(enabled=True, donation=7)))
+        cfg = dict(schema_version=1, game=dict(rules="jstris"), digest="test", left=seat, right=seat)
+        self.assertNotIn("finisher", matches.snapshot(cfg)["left"]["campaign"])
+        cfg["capabilities"] = dict(campaign_defaults=dict(enabled=False, donation=0, finisher=0))
+        view = matches.snapshot(cfg)
+        self.assertEqual(view["left"]["campaign"], dict(enabled=True, donation=7, finisher=0))
+        self.assertNotIn("campaign", view["left"]["strategy"])
+        self.assertNotIn("finisher", seat["strategy"]["campaign"])
 
     def test_campaign_fields_are_numeric_only_in_their_own_ranges(self):
         self.assertEqual(matches.setting("campaign.stacking", "six_three"), "six_three")

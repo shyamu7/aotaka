@@ -173,7 +173,7 @@ def snapshot(config):
                 settings = bot.get(group, defaults)
             if isinstance(settings, dict):
                 # Restore only fields advertised by this snapshot's own engine.
-                if group in ("exploration", "strategy", "decision") and isinstance(defaults, dict):
+                if group in ("exploration", "strategy", "decision", "campaign") and isinstance(defaults, dict):
                     settings = {**defaults, **settings}
                 if group == "strategy" and "campaign" in settings:
                     settings = {k: v for k, v in settings.items() if k != "campaign"}
@@ -221,22 +221,46 @@ def revision(binary, config):
     return hashlib.sha256((binary + "\n" + config["digest"]).encode()).hexdigest()
 
 
+def _catalog_batch(lab, paths):
+    """One native process per batch. Older engines only support single-template config."""
+    try:
+        output = lab.invoke(["config", "--batch-matches", *map(str, paths)], lab.matches)
+    except (RuntimeError, subprocess.TimeoutExpired):
+        output = ""
+    lines = output.splitlines()
+    if len(lines) == len(paths):
+        yield from zip(paths, lines, strict=True)
+        return
+    for path in paths:
+        try:
+            yield path, lab.invoke(["config", "--match-config", str(path)], lab.matches)
+        except (RuntimeError, subprocess.TimeoutExpired) as exc:
+            yield path, json.dumps({"error": public_error(exc)})
+
+
+def _catalog_entry(path, line, binary):
+    config = json.loads(line)
+    if isinstance(config, dict) and "error" in config:
+        raise MatchError(public_error(config["error"]))
+    view = snapshot(config)
+    game = GAMES[view["game"]["rules"]]
+    label = f'{view["left"]["base"]} 对 {view["right"]["base"]}'
+    return game, dict(id="match." + path.stem, name="双席 · " + path.stem, description=label,
+                      revision=revision(binary, config), match=view)
+
+
 def profiles(lab, binary):
     entries, errors = [], []
     root = lab.matches
-    if root.is_dir() and not root.is_symlink() and not root.parent.is_symlink():
-        for path in sorted(root.glob("*.toml")):
-            profile = "match." + path.stem
-            if not PROFILE.fullmatch(profile) or path.is_symlink() or not path.is_file():
-                continue
+    if not root.is_dir() or root.is_symlink() or root.parent.is_symlink():
+        return entries, errors
+    paths = [p for p in sorted(root.glob("*.toml"))
+             if PROFILE.fullmatch("match." + p.stem) and not p.is_symlink() and p.is_file()]
+    for i in range(0, len(paths), 32):
+        for path, line in _catalog_batch(lab, paths[i:i + 32]):
             try:
-                config = resolve(lab, ["--match-config", str(source(root, profile))])
-                view = snapshot(config)
-                game = GAMES[view["game"]["rules"]]
-                label = f'{view["left"]["base"]} 对 {view["right"]["base"]}'
-                entries.append((game, dict(id=profile, name="双席 · " + path.stem, description=label,
-                                           revision=revision(binary, config), match=view)))
-            except (MatchError, KeyError, TypeError, ValueError, subprocess.TimeoutExpired) as exc:
+                entries.append(_catalog_entry(path, line, binary))
+            except (MatchError, KeyError, TypeError, ValueError) as exc:
                 message = str(exc) if isinstance(exc, MatchError) else "无法读取，请检查引擎版本和配置格式"
                 errors.append(f"{path.name} · {message}")
     return entries, errors
