@@ -1,0 +1,9 @@
+seed,style,policy,phase,grade,frames,singles,doubles,triples,quads,decisions,p50_us,p95_us,p99_us,over_16667
+42,Ars,Target,Complete,S13,10793,247,57,6,1,1058,784,1117,1675,0
+42,Ars,Quad,Complete,S13,9497,7,10,3,77,961,802,1110,1400,0
+42,Ars,MultiClear,Complete,S13,10417,71,96,24,10,1034,822,1187,1678,1
+42,Ars,Adaptive,Complete,S13,9914,26,44,11,53,996,835,1244,1958,0
+42,Srs,Quad,Complete,S13,8790,3,9,8,75,960,1195,1621,4346,1
+42,Srs,MultiClear,Complete,S13,9991,55,119,23,5,1048,1232,1721,2526,0
+42,Srs,Adaptive,Complete,S13,9287,46,37,8,54,997,1242,1807,4704,5
+42,Srs,Target,Complete,S13,10227,252,54,8,0,1061,1234,1589,1952,0

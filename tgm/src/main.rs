@@ -1,7 +1,7 @@
 use std::{env, io};
-use tgm::{Config, Mode, Style, replay};
+use tgm::{Config, Mode, Policy, Style, replay};
 
-const HELP: &str = "tgm run <ti-master|shirase> <ars|srs> <seed> <limit> [--gm-exam [--poochy] | --poochy | --race]\ntgm verify < trace.json";
+const HELP: &str = "tgm run <ti-master|shirase> <ars|srs> <seed> <limit> [--gm-exam [--poochy] | --poochy | --race | --target]\ntgm verify < trace.json";
 
 fn main() -> Result<(), String> {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -51,23 +51,45 @@ fn main() -> Result<(), String> {
 }
 
 fn scenario(mode: Mode, flags: &[String]) -> Result<(bool, Config), String> {
-    let mut cfg = Config::adaptive();
-    let flags = if flags.last().is_some_and(|s| s == "--poochy") {
-        cfg.policy = tgm::Policy::Poochy;
-        &flags[..flags.len() - 1]
-    } else {
-        flags
-    };
-    let exam = match flags {
-        [] => false,
-        [flag] if flag == "--gm-exam" && mode == Mode::TiMaster => true,
-        [flag]
-            if flag == "--race" && mode == Mode::Shirase && cfg.policy == tgm::Policy::Target =>
-        {
-            cfg.policy = tgm::Policy::Race;
-            false
-        }
+    let flags: Vec<_> = flags.iter().map(String::as_str).collect();
+    let (exam, policy) = match (mode, flags.as_slice()) {
+        (Mode::TiMaster, []) => (false, Policy::Target),
+        (Mode::TiMaster, ["--gm-exam"]) => (true, Policy::Target),
+        (Mode::TiMaster, ["--gm-exam", "--poochy"]) => (true, Policy::Poochy),
+        (_, ["--poochy"]) => (false, Policy::Poochy),
+        (Mode::Shirase, []) => (false, Policy::default()),
+        (Mode::Shirase, ["--target"]) => (false, Policy::Target),
+        (Mode::Shirase, ["--race"]) => (false, Policy::Race),
         _ => return Err(HELP.into()),
     };
-    Ok((exam, cfg))
+    Ok((
+        exam,
+        Config {
+            policy,
+            ..Config::adaptive()
+        },
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn defaults_and_explicit_overrides() -> Result<(), String> {
+        assert_eq!(scenario(Mode::Shirase, &[])?.1.policy, Policy::Quad);
+        assert_eq!(scenario(Mode::TiMaster, &[])?.1.policy, Policy::Target);
+        assert_eq!(
+            scenario(Mode::TiMaster, &["--gm-exam".into()])?.1.policy,
+            Policy::Target
+        );
+        for (flag, expected) in [
+            ("--race", Policy::Race),
+            ("--target", Policy::Target),
+            ("--poochy", Policy::Poochy),
+        ] {
+            assert_eq!(scenario(Mode::Shirase, &[flag.into()])?.1.policy, expected);
+        }
+        assert!(scenario(Mode::Shirase, &["--race".into(), "--poochy".into()]).is_err());
+        Ok(())
+    }
 }

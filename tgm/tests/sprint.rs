@@ -29,7 +29,7 @@ fn sprint_replays_distinct_opening_and_preserves_defaults() -> Result<(), String
         };
         suggest(&state, &visible, config)?.ok_or_else(|| String::from("no path"))
     };
-    assert_eq!(Config::adaptive().policy, Policy::Target);
+    assert_eq!(Config::adaptive().policy, Policy::Quad);
     let target = choose(Policy::Target)?;
     let sprint = choose(Policy::Sprint)?;
     assert_ne!(target.action, sprint.action);

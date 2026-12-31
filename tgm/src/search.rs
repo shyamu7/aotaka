@@ -8,7 +8,6 @@ use std::time::Instant;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Policy {
     Safe,
-    #[default]
     Target,
     /// Target plus PoochyBot valley and clear preferences at 20G.
     Poochy,
@@ -19,6 +18,13 @@ pub enum Policy {
     /// Experimental low-stack SHIRASE path cost, with Target or Race rise scoring.
     Sprint,
     SprintRace,
+    /// SHIRASE only. Build a right well and reserve I for four lines.
+    #[default]
+    Quad,
+    /// SHIRASE only. Prefer clearing two or more rows at once.
+    MultiClear,
+    /// SHIRASE only. Choose the objective from the current observation.
+    Adaptive,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,21 +35,30 @@ enum Goal {
     AvoidDoubleWell,
     Sprint,
     SprintRace,
+    Quad,
+    MultiClear,
     TiMaster,
 }
 
+mod shirase;
 impl Goal {
-    fn select(s: &Position, policy: Policy) -> Self {
+    fn select(s: &Position, policy: Policy, visible: &[Block]) -> Self {
         if policy == Policy::Safe {
             return Self::Safe;
         }
-        match s.mode {
-            Mode::Shirase if policy == Policy::Sprint && s.sprint_window() => Self::Sprint,
-            Mode::Shirase if policy == Policy::SprintRace && s.sprint_window() => Self::SprintRace,
-            Mode::Shirase if matches!(policy, Policy::Race | Policy::SprintRace) => Self::Race,
-            Mode::Shirase if policy == Policy::AvoidDoubleWell => Self::AvoidDoubleWell,
-            Mode::Shirase => Self::Shirase,
-            Mode::TiMaster => Self::TiMaster,
+        if s.mode == Mode::TiMaster {
+            return Self::TiMaster;
+        }
+        let playing = s.phase == Phase::Playing;
+        match policy {
+            Policy::Quad if playing => Self::Quad,
+            Policy::MultiClear if playing => Self::MultiClear,
+            Policy::Adaptive if playing => Self::adaptive(s, visible),
+            Policy::Sprint if s.sprint_window() => Self::Sprint,
+            Policy::SprintRace if s.sprint_window() => Self::SprintRace,
+            Policy::Race | Policy::SprintRace => Self::Race,
+            Policy::AvoidDoubleWell => Self::AvoidDoubleWell,
+            _ => Self::Shirase,
         }
     }
 }
@@ -69,7 +84,7 @@ impl Default for Config {
             adaptive: false,
             nodes: 0,
             budget_us: 0,
-            policy: Policy::Target,
+            policy: Policy::default(),
         }
     }
 }
@@ -176,7 +191,7 @@ fn search_with_clock(
     timed_out: impl Fn() -> bool,
 ) -> Result<Option<Suggestion>, String> {
     let cfg = cfg.for_position(state);
-    let goal = Goal::select(state, cfg.policy);
+    let goal = Goal::select(state, cfg.policy, visible);
 
     let mut routes = if cfg.policy == Policy::Poochy && state.controls.is_some() {
         Routes::with_partial_charge()
@@ -446,7 +461,7 @@ fn path_cost(goal: Goal, phase: Phase, event: &Event, entry: u8) -> i32 {
 }
 
 fn reward(s: &Position, after: &Position, e: &Event, goal: Goal, policy: Policy) -> i32 {
-    let mut score = [0, 24, 54, 96, 196][e.lines as usize];
+    let mut score = goal.clear_reward(s, e.lines);
     if goal != Goal::Safe {
         score -= path_cost(goal, s.phase, e, after.entry);
         if s.level % 100 == 99 && after.level > s.level {
@@ -454,7 +469,9 @@ fn reward(s: &Position, after: &Position, e: &Event, goal: Goal, policy: Policy)
         }
         if matches!(s.level, 500..=999) && e.raised {
             score += match goal {
-                Goal::Race | Goal::SprintRace => crate::ti_policy::rise_adjustment(s, after, e),
+                Goal::Race | Goal::SprintRace | Goal::Quad | Goal::MultiClear => {
+                    crate::ti_policy::rise_adjustment(s, after, e)
+                }
                 Goal::AvoidDoubleWell if crate::ti_policy::multiple_shafts(&after.board) => {
                     -70 - 196
                 }
@@ -488,7 +505,7 @@ fn evaluate(s: &Position, goal: Goal) -> i32 {
     if goal != Goal::Safe && s.hold.is_some_and(|b| b.piece == crate::Piece::I) {
         score += 23;
     }
-    if goal == Goal::TiMaster {
+    if goal == Goal::TiMaster || (goal == Goal::Quad && !big && !danger(s)) {
         score += well(&s.board);
         if s.hold.is_some_and(|b| b.piece == crate::Piece::I) {
             score += 94;
@@ -587,7 +604,7 @@ mod tests {
         for style in [Style::Ars, Style::Srs] {
             let state = Position::new(Mode::TiMaster, style, 550);
             assert_eq!(
-                Goal::select(&state, Policy::AvoidDoubleWell),
+                Goal::select(&state, Policy::AvoidDoubleWell, &[]),
                 Goal::TiMaster
             );
         }

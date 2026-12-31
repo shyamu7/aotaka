@@ -18,7 +18,7 @@ target/release/tgm run ti-master srs 42 3000 --gm-exam | target/release/tgm veri
 `run <ti-master|shirase> <ars|srs> <seed> <limit>` 从空场 0 级开始。ars 对应 CLASSIC，srs 对应 WORLD。上限为 1–10000 次选招，提前停下的回放也可以验证，完整通关须看 phase=Complete。标准输出是一份 Ti v1 JSON，可保存至新文件，再用 `tgm verify < trace.json` 复验。verify 按种子生成可见序列，逐手重放动作并比对事件、首次按键变化帧和最终状态，不调用搜索选招。它检查内部一致性，不能认证数据来源。旧版 Aotaka JSONL 仍由原程序读取。
 
 - MASTER 普通局不预设资格。仅 `--gm-exam` 设置已登记、资格 MM、目标 GM 的模拟考试。结果不能证明实机认证。
-- SHIRASE 默认沿用上涨扣分。`--race` 启用实验策略，按上涨后的井深、底行完整性和全场高度调整。几何上的通井仍需检验 I 能否到达。没有据此宣称提速。
+- SHIRASE 默认使用 [Quad 四消优先](SHIRASE-POLICIES.md)，维护右井并优先留 I。用 `--target` 恢复原 Target 策略。`--race` 启用实验策略，按上涨后的井深、底行完整性和全场高度调整。几何上的通井仍需检验 I 能否到达。没有据此宣称提速。
 - CLI 使用自适应搜索、当前块和三个可见预览、默认按键约束，未设置实际墙钟上限。种子和隐藏发块器仅在模拟及回放层可见。
 
 ## 运行时与边界
@@ -33,7 +33,7 @@ target/release/tgm run ti-master srs 42 3000 --gm-exam | target/release/tgm veri
 
 路线枚举在首次展开及随后每 8 个父状态前检查预算。中断时丢弃该批，首层可回退到已结算并经重放核对的候选，无候选时报告预算错误。深层保留上一完整层。掩码构建、单次展开、排序与复验仍会耗时，不能保证硬实时。
 
-SHIRASE 550 级的合成回归中，右井上涨后两种旋转均能在干净井四消。隔一列有高 7 格的凸起（上涨前）时，6 帧入场延迟中将 lead 从 4 调至 5，两者均未枚举到 I 入井路径。几何评分不能保证可达，有限枚举未命中也不能证明无解。默认策略和权重未变。
+SHIRASE 550 级的合成回归中，右井上涨后两种旋转均能在干净井四消。隔一列有高 7 格的凸起（上涨前）时，6 帧入场延迟中将 lead 从 4 调至 5，两者均未枚举到 I 入井路径。几何评分不能保证可达，有限枚举未命中也不能证明无解。
 
 `search` 的束层去重比较完整 Position、预览偏移和累计收益。底层路线枚举仍有状态上限和落点剪枝，不能保证保留所有同落点不同耗时的路径。逐帧模型暂按保守的旋转输入、入场松键重蓄、先旋转后横移处理。A/C 独立边沿、上涨时点、首帧重力和 Windows 真实延迟仍需校准。
 
@@ -87,7 +87,7 @@ target/release/examples/delivery --chain trace.json
 
 开发规则时先看 [MASTER 与 SHIRASE 数值及实机核对清单](../docs/tgm3/ti-rule-checks.md)。
 
-`--poochy` 在 Target 上启用部分蓄力搜索和 20G 地形评分，可与 MASTER 的 `--gm-exam` 合用，不能与 `--race` 合用。默认策略保持不变。运行示例见下，输出路径请选用新文件。
+`--poochy` 在 Target 上启用部分蓄力搜索和 20G 地形评分，可与 MASTER 的 `--gm-exam` 合用，不能与 `--race` 合用。运行示例见下，输出路径请选用新文件。
 
 ```sh
 target/release/tgm run ti-master ars 42 3000 --gm-exam --poochy | target/release/tgm verify
@@ -103,7 +103,7 @@ cargo run --offline --release --locked --example charge_audit < target/poochy-sr
 
 ### 种子 42 离线复验
 
-同一自适应配置，选招上限 3000，无墙钟限制。每格为默认 Target 与 Poochy 的主游戏帧数，均完成卷轴并通过 verify。MASTER 使用模拟 GM 考试。每组仅一个种子，未测实机延迟或长期成功率。
+同一自适应配置，选招上限 3000，无墙钟限制。每格为当时的默认 Target 与 Poochy 的主游戏帧数，均完成卷轴并通过 verify。MASTER 使用模拟 GM 考试。每组仅一个种子，未测实机延迟或长期成功率。
 
 | 模式 | CLASSIC | WORLD | 两策略评级 |
 | --- | --- | --- | --- |
