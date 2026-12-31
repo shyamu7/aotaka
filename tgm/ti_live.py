@@ -18,6 +18,7 @@ from ti_navigation import (
     SHIRASE,
     Menu,
     enter_local_buttons,
+    play_mode,
     select_mode,
     wait_for_return,
 )
@@ -164,7 +165,7 @@ class State:
     @property
     def valid(self):
         # Rule matching belongs to the driver selected for this run.
-        return self.mode in (MASTER, SHIRASE) and self.frame > 0
+        return play_mode(self.mode) in (MASTER, SHIRASE) and self.frame > 0
 
     @property
     def pose(self):
@@ -395,7 +396,11 @@ class Driver:
         self.think = 0
 
     def valid(self, state):
-        return state.mode == self.mode and state.world != self.classic and state.valid
+        return (
+            play_mode(state.mode) == self.mode
+            and state.world != self.classic
+            and state.valid
+        )
 
     def send(self, keys):
         if keys != self.last:

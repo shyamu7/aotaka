@@ -17,7 +17,14 @@ import win32gui
 import win32process
 
 from ti_live import Driver, Reader
-from ti_navigation import MASTER, SHIRASE, enter_local_buttons, select_mode
+from ti_navigation import (
+    MASTER,
+    MASTER_EXAM,
+    SHIRASE,
+    enter_local_buttons,
+    play_mode,
+    select_mode,
+)
 
 HERE = Path(__file__).resolve().parent
 FROZEN = getattr(sys, "frozen", False)
@@ -40,7 +47,28 @@ def inspect_scene(base, root, read):
     # 32-bit object pointers, verified against the executable before reading.
     if not root:
         return UNKNOWN
-    scene = read(root, 64)
+    header = read(root, 8)
+    if word(header) != base + 0x18DF68:
+        return inspect_page(base, read(root, 64), read)
+
+    # Some launches expose a scene manager instead of the active page.
+    manager = word(header, 4)
+    if not manager:
+        return UNKNOWN
+    link = read(manager, 12)
+    page = word(link, 8)
+    if word(link) != base + 0x18CE48 or not page:
+        return UNKNOWN
+    scene = read(page, 64)
+    if word(scene, 4) != manager:
+        return UNKNOWN
+    result = inspect_page(base, scene, read)
+    if read(manager, 12) != link or read(root, 8) != header:
+        return UNKNOWN
+    return result
+
+
+def inspect_page(base, scene, read):
     kind = word(scene) - base
     if kind == 0x18E428:
         return TI, 0
@@ -108,7 +136,11 @@ class Game(Reader):
             ):
                 return "Ti · 访客姓名页（等待自动跳过）"
             if m.frame and m.mode:
-                mode = {MASTER: "MASTER", SHIRASE: "SHIRASE"}.get(m.mode, "其他模式")
+                mode = {
+                    MASTER: "MASTER",
+                    MASTER_EXAM: "MASTER 升段考试",
+                    SHIRASE: "SHIRASE",
+                }.get(m.mode, "其他模式")
                 return (
                     ("WORLD · " if m.world else "CLASSIC · ")
                     + mode
@@ -280,7 +312,7 @@ class Options:
         return "CLASSIC" if self.classic else "WORLD"
 
     def matches(self, menu):
-        return menu.mode == self.mode and menu.world == (not self.classic)
+        return play_mode(menu.mode) == self.mode and menu.world == (not self.classic)
 
     def validate(self):
         if self.mode not in (MASTER, SHIRASE):

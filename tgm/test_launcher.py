@@ -27,6 +27,42 @@ class Scenes(unittest.TestCase):
     def scene(self):
         return core.inspect_scene(self.base, 1, lambda p, n: self.memory[p][:n])
 
+    def wrapped(self):
+        self.obj(5, 0x18DF68)[4] = 6
+        self.obj(6, 0x18CE48)[8] = 1
+        self.root[4] = 6
+        return lambda: core.inspect_scene(self.base, 5, lambda p, n: self.memory[p][:n])
+
+    def test_wrapped_pages(self):
+        scene = self.wrapped()
+        self.root[44] = 4
+        self.assertEqual(scene(), (core.TITLE, 0))
+        self.root[44], self.root[60], self.main[24] = 0, 2, 11
+        self.assertEqual(scene(), (core.MAIN, 0))
+        self.main[16], self.main[24] = 3, 20
+        self.sub[21], self.sub[28] = 2, 5
+        self.assertEqual(scene(), (core.START, 2))
+        self.sub[22] = 1
+        self.assertEqual(scene(), core.UNKNOWN)
+        self.obj(1, 0x18E428)[4] = 6
+        self.assertEqual(scene(), (core.TI, 0))
+
+    def test_wrapped_invalid_or_changing_page(self):
+        scene = self.wrapped()
+        self.root[44] = 4
+        for obj, offset in [(5, 4), (6, 8), (1, 4), (6, 0)]:
+            saved = self.memory[obj][offset]
+            self.memory[obj][offset] = 0
+            self.assertEqual(scene(), core.UNKNOWN)
+            self.memory[obj][offset] = saved
+
+        def read(p, n):
+            if p == 4:
+                self.memory[6][8] = 0
+            return self.memory[p][:n]
+
+        self.assertEqual(core.inspect_scene(self.base, 5, read), core.UNKNOWN)
+
     def test_name_entry_is_observe_only(self):
         game = Mock()
         game.scene.return_value = (core.TI, 0)
@@ -35,6 +71,18 @@ class Scenes(unittest.TestCase):
         self.assertIn("自动跳过", core.Game.status(game))
         game.is_loaded_ttt.return_value = True
         self.assertNotIn("自动跳过", core.Game.status(game))
+
+    def test_exam_status_and_takeover(self):
+        game = Mock()
+        game.scene.return_value = (core.TI, 0)
+        exam = Menu(18, 5, True, 0, 0, 4, 2450, 4363)
+        game.observe_menu.return_value = exam
+        self.assertIn("MASTER 升段考试", core.Game.status(game))
+        self.assertTrue(core.Options().matches(exam))
+        self.assertFalse(core.Options(classic=True).matches(exam))
+        self.assertFalse(core.Options(mode=SHIRASE).matches(exam))
+        with self.assertRaises(ValueError):
+            core.Options(mode=5, guest=True).validate()
 
     def test_title_and_unknown(self):
         self.assertEqual(self.scene(), core.UNKNOWN)

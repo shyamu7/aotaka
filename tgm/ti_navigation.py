@@ -5,6 +5,12 @@ from dataclasses import dataclass
 
 MASTER = 3
 SHIRASE = 2
+MASTER_EXAM = 5
+
+
+def play_mode(raw_mode):
+    """Map active Ti states to their selected mode, leaving menu IDs untouched."""
+    return MASTER if raw_mode == MASTER_EXAM else raw_mode
 
 
 @dataclass(frozen=True)

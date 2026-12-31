@@ -47,6 +47,28 @@ class LiveTest(unittest.TestCase):
             Driver(Mock(), Mock(), Mock(), None).valid(replace(s, world=False))
         )
 
+    def test_master_exam_spawn_and_takeover(self):
+        exam = replace(
+            decode(5, bytes(228), 1, bytes(50), bytes(2000)),
+            phase=4,
+            world=True,
+            piece="T",
+            preview="OLS",
+        )
+        reader = Mock()
+        reader.sample.return_value = exam
+        driver = Driver(reader, Mock(), Mock(), None)
+        self.assertEqual(driver.find_game(1).mode, 5)
+        reader.sample.return_value = replace(exam, level=4, frame=2450)
+        self.assertEqual(driver.find_game(1, takeover=True).mode, 5)
+        for other in (
+            Driver(reader, Mock(), Mock(), None, SHIRASE),
+            Driver(reader, Mock(), Mock(), None, classic=True),
+        ):
+            with self.assertRaisesRegex(RuntimeError, "unexpected Ti mode"):
+                other.find_game(1, takeover=True)
+        self.assertFalse(driver.valid(replace(exam, mode=6)))
+
     def test_spawn_guard(self):
         s = decode(3, bytes(228), 1, bytes(50), bytes(2000))
         s = replace(s, phase=4, world=True, piece="I", preview="TZJ")
@@ -444,6 +466,26 @@ class LiveTest(unittest.TestCase):
         self.assertIsNone(driver.plan(replace(spawn, frame=19554), 6, 999))
         self.assertTrue(driver.expired)
         self.assertEqual(decide.call_count, 3)
+
+    def test_exam_roll_keeps_master_rules(self):
+        exam = replace(
+            decode(5, bytes(228), 15586, bytes(50), bytes(2000)),
+            phase=15,
+            world=True,
+            level=999,
+            piece="I",
+            preview="JZO",
+        )
+        for mode in (5, 3):
+            reader, decide = Mock(), Mock(return_value='{"piece":"I"}')
+            spawn = replace(exam, mode=mode, phase=4, frame=16300)
+            reader.sample.return_value = spawn
+            driver = Driver(reader, Mock(return_value="ok"), decide, io.StringIO())
+            state, plan, _ = driver.next_piece(exam, replace(exam, level=998))
+            self.assertEqual((state, plan), (spawn, {"piece": "I"}))
+            req = json.loads(decide.call_args.args[0])
+            self.assertEqual((req["level"], req["roll"]), (999, 0))
+            self.assertFalse(req.get("shirase"))
 
     def test_roll_rejects_wrong_mode_or_ended_game(self):
         transition = replace(
