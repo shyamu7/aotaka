@@ -1,0 +1,16 @@
+schema_version = 1
+kind = "match"
+
+[game]
+rules = "jstris"
+context = "standard"
+visibility = "own"
+
+[limits]
+workers = 1
+
+[left]
+bot = "../styles/adaptive-max.toml"
+
+[right]
+bot = "../styles/adaptive-max.toml"

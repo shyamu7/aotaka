@@ -35,6 +35,13 @@ pub extern "C" fn tbp_capacity() -> usize {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn tbp_dispatch(size: usize) -> i32 {
+    dispatch(size, Session::handle)
+}
+
+fn dispatch(
+    size: usize,
+    handle: impl FnOnce(&mut Session, &serde_json::Value) -> Option<serde_json::Value>,
+) -> i32 {
     if size > SIZE {
         return -1;
     }
@@ -45,7 +52,7 @@ pub extern "C" fn tbp_dispatch(size: usize) -> i32 {
             let Ok(msg) = serde_json::from_slice(&buf[..size]) else {
                 return -1;
             };
-            let Some(reply) = BOT.with_borrow_mut(|session| session.handle(&msg)) else {
+            let Some(reply) = BOT.with_borrow_mut(|session| handle(session, &msg)) else {
                 return 0;
             };
             reply
@@ -86,4 +93,117 @@ pub extern "C" fn tbp_ponder() -> bool {
         }
         true
     })
+}
+
+// Bind once before the first start. Frozen Workers never embed this second
+// profile and TBP suggestions cannot override a bound seat's policy.
+#[unsafe(no_mangle)]
+pub extern "C" fn tbp_adaptive(lane: usize, count: usize) -> bool {
+    use aotaka_engine::policy::{Policy, Visibility};
+    let Some(raw) = option_env!("AOTAKA_ADAPTIVE_POLICY") else {
+        return false;
+    };
+    if lane >= count || count > 6 {
+        return false;
+    }
+    BOT.with_borrow_mut(|session| {
+        if session.started || session.configured.is_some() {
+            return false;
+        }
+        let Ok(mut policy) = serde_json::from_str::<Policy>(raw) else {
+            return false;
+        };
+        policy.visibility = Visibility::Both;
+        policy.opponent.enabled = true;
+        if count > 1 {
+            policy.search.width = 48;
+        }
+        let Ok(mut seat) = crate::configured::Seat::protocol(policy, session.weights) else {
+            return false;
+        };
+        seat.partition(lane, count);
+        session.configured = Some(seat);
+        true
+    })
+}
+
+// Only built-in adaptive replicas can request a wider pass. Do not let
+// a TBP field change a frozen profile, or inherit a narrower proposal.
+#[unsafe(no_mangle)]
+pub extern "C" fn tbp_widen(width: usize) -> bool {
+    if !matches!(width, 48 | 128 | 256) {
+        return false;
+    }
+    BOT.with_borrow_mut(|session| {
+        let Some(seat) = session.configured.as_mut().filter(|s| s.is_replica()) else {
+            return false;
+        };
+        if seat.policy.search.width != width {
+            seat.invalidate();
+            seat.policy.search.width = width;
+        }
+        true
+    })
+}
+
+// Judge both nominees against the coordinator's own snapshot. Never play
+// either move here: a later TBP play is the only commitment.
+#[unsafe(no_mangle)]
+pub extern "C" fn tbp_review(size: usize) -> i32 {
+    dispatch(size, |session, msg| {
+        use super::GameAdapter;
+        let pos = session.state.as_ref()?;
+        let me = session.observe(msg).ok()?.me;
+        let pending = me.due() + me.delayed.iter().map(|&(n, _)| u32::from(n)).sum::<u32>();
+        let [plan, spin] = msg["nominees"].as_array()?.as_slice() else {
+            return None;
+        };
+        Some(serde_json::json!({
+            "plan": judge(pos, plan, me.due(), pending),
+            "spin": judge(pos, spin, me.due(), pending)
+        }))
+    })
+}
+
+fn judge(
+    pos: &super::Position,
+    mv: &serde_json::Value,
+    due: u32,
+    pending: u32,
+) -> Option<serde_json::Value> {
+    use super::{Board, legal_move, moves};
+    let (swap, landing) = legal_move(
+        mv,
+        &pos.board,
+        &pos.queue,
+        pos.held,
+        moves::Rotations::Quarter,
+    )?;
+    let mut board = pos.board;
+    let rows = board.lock_rows(&landing.cells);
+    let lines = rows.count_ones();
+    let pc = board == Board::default();
+    let mut chain = pos.chain;
+    let raw = u32::from(chain.score(lines as u8, landing.spin, pc).total());
+    let rise = if lines == 0 { due } else { 0 };
+    let next = *pos.queue.get(1 + usize::from(swap && pos.held.is_none()))?;
+    if rise > 20 || board.0.iter().any(|c| c >> (40 - rise) != 0) {
+        return None;
+    }
+    // Insertions are below spawn. Their hidden holes cannot be used.
+    let shifted = Board(board.0.map(|c| c << rise));
+    if !moves::can_spawn(&shifted, next) {
+        return None;
+    }
+    let center = shifted.0[3..7]
+        .iter()
+        .map(|c| 64 - c.leading_zeros())
+        .max()?;
+    let cancelled = raw.min(pending);
+    Some(serde_json::json!({
+        "lines":lines,"pc":pc,"center":center,"rise":rise,
+        "dug":(rows & pos.garbage).count_ones(),"cancelled":cancelled,"sent":raw-cancelled,
+        "danger":center + pending.saturating_sub(cancelled + rise),
+        "action":format!("{}{}", if swap { 'S' } else { 'P' }, landing.path)
+    }))
 }

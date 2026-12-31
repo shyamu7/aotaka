@@ -63,6 +63,8 @@ pub use review::{
 };
 mod audit;
 pub use audit::{app_windows, audit, forecast_errors};
+mod defense;
+pub use defense::defense_window;
 mod diagnose;
 pub use diagnose::diagnose;
 

@@ -30,6 +30,8 @@ pub struct Options {
     pub donation: i32,
     #[serde(skip_serializing_if = "zero")]
     pub finisher: i32,
+    #[serde(skip_serializing_if = "zero")]
+    pub headroom: i32,
 }
 fn zero(v: &i32) -> bool {
     *v == 0
@@ -55,6 +57,7 @@ impl Default for Options {
             stacking: Stacking::Auto,
             donation: 0,
             finisher: 0,
+            headroom: 0,
         }
     }
 }
@@ -74,6 +77,7 @@ impl Options {
         let mut value = json!(self);
         value["donation"] = json!(self.donation);
         value["finisher"] = json!(self.finisher);
+        value["headroom"] = json!(self.headroom);
         value
     }
     pub fn is_default(&self) -> bool {
@@ -91,6 +95,7 @@ impl Options {
             self.ren_cut,
             self.donation,
             self.finisher,
+            self.headroom,
             self.ren_weak,
             self.power,
             self.defense,

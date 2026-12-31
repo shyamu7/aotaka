@@ -215,3 +215,24 @@ pub(super) fn select(
         (*ranked[0], None)
     }
 }
+
+pub(super) fn leader(
+    ctx: &Turn<'_>,
+    rows: &[Branch],
+    baseline: Branch,
+    proposed_root: Option<usize>,
+) -> Branch {
+    // Match the local input and its best complete continuation.
+    // Preserve safety and every tactical proof, then let the ordinary
+    // decision policy inspect the proposed leader as usual.
+    proposed_root
+        .filter(|&i| i != baseline.first)
+        .and_then(|i| {
+            rows.iter()
+                .filter(|b| b.first == i)
+                .min_by_key(|b| b.rank(ctx))
+        })
+        .filter(|b| b.safety == baseline.safety && b.proof == baseline.proof)
+        .copied()
+        .unwrap_or(baseline)
+}

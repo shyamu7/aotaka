@@ -1,0 +1,13 @@
+schema_version = 1
+kind = "bot"
+extends = "resident.toml"
+for_rules = "jstris"
+
+# Browser coordinator. The replicas widen disjoint groups of first moves.
+[search]
+width = 12
+depth = 6
+
+[strategy]
+pc_overlap = false
+pc_expectimax = false

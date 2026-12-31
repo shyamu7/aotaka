@@ -2,26 +2,42 @@
 use aotaka::arena;
 use std::io::Write;
 use std::{env, fs};
-fn main() -> Result<(), String> {
-    let mut args = env::args().skip(1);
-    let mode = args.next().ok_or("需要实验名称")?;
-    if mode == "position" {
-        let usage = "position 席位(1或2) 手数 输入.tmr [建议.json]";
+fn inspect_position(mode: &str, mut args: impl Iterator<Item = String>) -> Result<(), String> {
+    if mode == "defense" {
+        let usage = "defense 席位 起始手 结束手 输入.tmr";
         let seat = args.next().ok_or(usage)?.parse().map_err(|_| usage)?;
-        let turn = args.next().ok_or(usage)?.parse().map_err(|_| usage)?;
-        let read = |path: String| fs::read_to_string(path).map_err(|e| e.to_string());
-        let log = read(args.next().ok_or(usage)?)?;
-        let reply = args
-            .next()
-            .map(read)
-            .transpose()?
-            .map(|s| serde_json::from_str(&s).map_err(|e| e.to_string()))
-            .transpose()?;
+        let start = args.next().ok_or(usage)?.parse().map_err(|_| usage)?;
+        let end = args.next().ok_or(usage)?.parse().map_err(|_| usage)?;
+        let log = fs::read_to_string(args.next().ok_or(usage)?).map_err(|e| e.to_string())?;
         if args.next().is_some() {
             return Err(usage.into());
         }
-        println!("{}", arena::tbp_position(&log, seat, turn, reply.as_ref())?);
+        println!("{}", arena::defense_window(&log, seat, start, end)?);
         return Ok(());
+    }
+    let usage = "position 席位(1或2) 手数 输入.tmr [建议.json]";
+    let seat = args.next().ok_or(usage)?.parse().map_err(|_| usage)?;
+    let turn = args.next().ok_or(usage)?.parse().map_err(|_| usage)?;
+    let read = |path: String| fs::read_to_string(path).map_err(|e| e.to_string());
+    let log = read(args.next().ok_or(usage)?)?;
+    let reply = args
+        .next()
+        .map(read)
+        .transpose()?
+        .map(|s| serde_json::from_str(&s).map_err(|e| e.to_string()))
+        .transpose()?;
+    if args.next().is_some() {
+        return Err(usage.into());
+    }
+    println!("{}", arena::tbp_position(&log, seat, turn, reply.as_ref())?);
+    Ok(())
+}
+
+fn main() -> Result<(), String> {
+    let mut args = env::args().skip(1);
+    let mode = args.next().ok_or("需要实验名称")?;
+    if matches!(mode.as_str(), "position" | "defense") {
+        return inspect_position(&mode, args);
     }
     if mode == "change" {
         let fields = args.collect::<Vec<_>>();

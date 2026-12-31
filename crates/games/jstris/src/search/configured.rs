@@ -1391,33 +1391,22 @@ pub(crate) fn choose(
                     }
                 }
             }
-            if policy.strategy.campaign.enabled {
-                campaign::assess(
-                    &ctx,
-                    &mut rows,
-                    &queue,
-                    ply,
-                    layer.remaining == 0,
-                    &mut work,
-                );
+            campaign::evaluate(
+                &ctx,
+                &mut rows,
+                &queue,
+                ply,
+                layer.remaining == 0,
+                &mut work,
+            );
+            if rows.is_empty() {
+                return Step::Stop;
             }
             let evidence = rows.iter().fold(0, |mask, b| mask | b.proof);
             let attempted_here = rows.iter().fold(0, |mask, b| mask | b.guide());
             let ordinary = *rows.iter().min_by_key(|b| b.ordinary()).unwrap();
             let baseline = *rows.iter().min_by_key(|b| b.rank(&ctx)).unwrap();
-            // Match the local input and its best complete continuation.
-            // Preserve safety and every tactical proof, then let the ordinary
-            // decision policy inspect the proposed leader as usual.
-            let leader = proposed_root
-                .filter(|&i| i != baseline.first)
-                .and_then(|i| {
-                    rows.iter()
-                        .filter(|b| b.first == i)
-                        .min_by_key(|b| b.rank(&ctx))
-                })
-                .filter(|b| b.safety == baseline.safety && b.proof == baseline.proof)
-                .copied()
-                .unwrap_or(baseline);
+            let leader = decision::leader(&ctx, &rows, baseline, proposed_root);
             let (selected, mut trace) = if let Some((_, read)) = &decision {
                 decision::select(
                     &ctx,

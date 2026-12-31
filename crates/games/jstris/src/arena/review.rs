@@ -22,7 +22,7 @@ pub(super) fn synchronized(log: &str) -> Result<(u64, Clock, std::str::Lines<'_>
     Ok(record)
 }
 
-fn recorded_actions(line: &str) -> [&str; 2] {
+pub(super) fn recorded_actions(line: &str) -> [&str; 2] {
     let mut fields = line.split_whitespace().skip(1);
     // Already parsed and checked by verify().
     [fields.next().unwrap(), fields.next().unwrap()]

@@ -20,6 +20,7 @@ out = target / ('browser-attack' if attack else 'browser')
 env = os.environ.copy()
 env.pop("AOTAKA_WASM_WEIGHTS", None)
 env.pop("AOTAKA_WASM_POLICY", None)
+env.pop("AOTAKA_ADAPTIVE_POLICY", None)
 snapshot = None
 if args.set and not args.bot_config:
     parser.error("--set requires --bot-config")
@@ -34,6 +35,12 @@ if args.bot_config:
     env["AOTAKA_WASM_POLICY"] = json.dumps(snapshot["policy"], separators=(",", ":"))
     weights = snapshot["assets"]["policy"]["weights"]
     env["AOTAKA_WASM_WEIGHTS"] = json.dumps(weights, separators=(",", ":"))
+if not snapshot and not attack:
+    profile = root / "config/styles/adaptive-max.toml"
+    resolve = ["cargo", "run", "--locked", "--release", "--", "config",
+               "--host", "wasm", "--bot-config", str(profile)]
+    policy = json.loads(subprocess.check_output(resolve, cwd=root, text=True, env=env))["policy"]
+    env["AOTAKA_ADAPTIVE_POLICY"] = json.dumps(policy, separators=(",", ":"))
 if args.weights:
     out = target / "browser-tuned"
     raw = args.weights.read_text()
@@ -55,6 +62,7 @@ subprocess.run(command, cwd=root, check=True, env=env)
 raw = (build / "wasm32-unknown-unknown/release/aotaka_jstris.wasm").read_bytes()
 source = (root / 'browser/worker.js').read_text().replace('__AOTAKA_WASM__',base64.b64encode(raw).decode())
 source = source.replace('__CONFIGURED__', json.dumps(snapshot is not None))
+source = source.replace('__ADAPTIVE__', (root / 'browser/adaptive.js').read_text())
 source = source.replace('__SPIN_POOL__', (root / 'browser/parallel.js').read_text())
 (out / 'aotaka.js').write_text(source)
 print('Worker:',out / 'aotaka.js',len(raw),'wasm bytes')

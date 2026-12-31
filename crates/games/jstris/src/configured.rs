@@ -166,6 +166,7 @@ pub fn serve(policy: Policy, weights: Weights, period: Cadence) -> Result<(), St
 #[derive(Clone, Default)]
 pub(crate) struct Progress {
     pub pc_workers: usize,
+    pub partition: Option<(usize, usize)>,
     pub campaign: Option<search::configured::Continuation>,
     pub tracker: aotaka_engine::decision::Tracker,
     pub after_pc: bool,
@@ -218,6 +219,20 @@ impl Seat {
         Ok(Self::new(policy, weights))
     }
 
+    pub(crate) fn partitioned(&self) -> bool {
+        self.progress.partition.is_some()
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn is_replica(&self) -> bool {
+        self.progress.partition.is_some_and(|(_, count)| count > 1)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn partition(&mut self, lane: usize, count: usize) {
+        self.progress.partition = Some((lane, count));
+    }
+
     pub fn restart(&mut self, board: Option<&Board>, fresh: bool, lock_index: Option<usize>) {
         let empty = board.is_some_and(|b| b == &Board::default());
         let opening = empty && lock_index.map_or(fresh, |n| n == 0);
@@ -225,6 +240,7 @@ impl Seat {
         self.interval = Default::default();
         self.progress = Progress {
             pc_workers: self.progress.pc_workers,
+            partition: self.progress.partition,
             opening,
             continuation,
             carry_start: lock_index.filter(|n| continuation && n % 7 == 6),
