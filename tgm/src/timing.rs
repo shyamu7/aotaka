@@ -45,6 +45,7 @@ impl Speed {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Physics {
     pub controls: Option<super::Controls>,
+    pub centered_big: bool,
     pub mode: Mode,
     pub style: Style,
     pub level: u16,
@@ -58,6 +59,7 @@ impl Physics {
         let speed = Speed::shirase(level);
         Self {
             controls: None,
+            centered_big: false,
             mode: Mode::Shirase,
             style,
             level,

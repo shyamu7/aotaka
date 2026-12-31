@@ -157,7 +157,11 @@ impl<'a> Motion<'a> {
         let lower = block.piece != Piece::I && rules.style == Style::Srs;
         let y = top - i8::from(lower);
         let start = Pose {
-            x: if big { 1 } else { 4 },
+            x: match (big, rules.centered_big) {
+                (true, true) => 2,
+                (true, _) => 1,
+                _ => 4,
+            },
             y,
             r: block.turn % 4,
         };

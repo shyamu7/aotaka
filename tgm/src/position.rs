@@ -56,6 +56,9 @@ pub struct Position {
     pub style: Style,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub controls: Option<super::Controls>,
+    /// Steam WORLD and CLASSIC BIG, observed pivot x=5. Older offline traces spawn one cell left.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub centered_big: bool,
     pub board: Board,
     pub hold: Option<Block>,
     pub charge: Charge,
@@ -83,6 +86,7 @@ impl Position {
             mode,
             style,
             controls: None,
+            centered_big: false,
             level,
             phase,
             board: Board::default(),
@@ -114,6 +118,7 @@ impl Position {
         }
         Physics {
             controls: self.controls,
+            centered_big: self.centered_big,
             mode: self.mode,
             style: self.style,
             level: self.level,

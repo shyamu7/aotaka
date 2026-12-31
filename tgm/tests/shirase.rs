@@ -198,3 +198,36 @@ fn survival_a3_rise_thresholds_and_bone_transition() {
     assert!(setup(1300).bone_blocks());
     assert!(!Position::new(Mode::TiMaster, Style::Srs, 999).bone_blocks());
 }
+
+#[test]
+fn centered_big_is_opt_in_and_only_affects_big_roll() {
+    let mut s = Position::new(Mode::Shirase, Style::Srs, 1300);
+    let legacy = serde_json::to_value(&s).unwrap();
+    assert!(legacy.get("centered_big").is_none());
+    assert_eq!(serde_json::from_value::<Position>(legacy).unwrap(), s);
+    let lock = |p: &Position| {
+        p.play(&[Piece::O.into()], &action(0, Drop::Up))
+            .unwrap()
+            .1
+            .lock
+            .cells
+    };
+    assert_eq!(lock(&s), [(2, 0), (2, 2), (4, 0), (4, 2)]);
+    s.centered_big = true;
+    assert_eq!(lock(&s), [(4, 0), (4, 2), (6, 0), (6, 2)]);
+    let mut main = Position::new(Mode::Shirase, Style::Srs, 1200);
+    let original = lock(&main);
+    main.centered_big = true;
+    assert_eq!(lock(&main), original);
+    let mut classic = setup(1300);
+    let ars_lock = |p: &Position| {
+        p.play(&[Piece::O.into()], &action(0, Drop::Down))
+            .unwrap()
+            .1
+            .lock
+            .cells
+    };
+    assert_eq!(ars_lock(&classic), [(2, 0), (2, 2), (4, 0), (4, 2)]);
+    classic.centered_big = true;
+    assert_eq!(ars_lock(&classic), [(4, 0), (4, 2), (6, 0), (6, 2)]);
+}

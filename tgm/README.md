@@ -2,6 +2,8 @@
 
 独立 Rust 工作区，目标为 Steam EXTRA 的 MASTER 和 SHIRASE。只需要本目录和 Rust 1.88+。源自父仓库 4ac2aee 中的 TGM 模型，保留 Ti 所需的几何、随机流、动作模拟和评级。直接依赖为 serde、serde_json。Aotaka 原命令和旧回放格式保持独立。
 
+Windows 实机操作见 [Aotaka Launcher](LAUNCHER.md)。启动器提供常驻虚拟手柄、纯内存菜单导航和 WORLD / CLASSIC 对局接管，离线引擎可独立运行。
+
 ## 构建与复验
 
 在本目录运行。依赖已缓存时可给 Cargo 加 `--offline`。
