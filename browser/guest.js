@@ -33,19 +33,19 @@
     style.setAttribute('aria-label','搜索策略');
     // The guest host does not supply a reliable relative lock phase.
     // Strategies that depend on an exact opposing clock remain lab-only.
-    const observed = new Set(['tactics','coach','app','power','chain','spin','spin_max','spin-180','tdpc',
+    const observed = new Set(['tactics','coach','app','power','chain','spin','spin_max','adaptive_max','spin-180','tdpc',
         'spin-clean','spin-ren','spin-flow','spin-check','pc-watch']);
     for (const [v,t] of [
         ['','默认'],['bag','7-bag'],['pc','全消搜索'],['tempo','全消与连击'],
         ['tactics','动态攻防'],['app','高 APP · 实验'],['power','反击 · 实验'],
-        ['chain','连续旋消 · 实验'],['spin','旋消与爆发'],['spin_max','T 槽攻防 · 并行满档'],['spin-180','旋消与 180° · 实验'],['tdpc','旋消与定式'],
+        ['chain','连续旋消 · 实验'],['spin','旋消与爆发'],['spin_max','T 槽攻防 · 并行满档'],['adaptive_max','综合实战 · 并行满档（实验）'],['spin-180','旋消与 180° · 实验'],['tdpc','旋消与定式'],
         ['spin-clean','减少低压单消 · 实验'],['spin-ren','兑现连击 · 实验'],
         ['spin-flow','断连评估 · 实验'],['spin-check','单消复查 · 实验'],
         ['pc-watch','对手全消观察 · 实验'],
         ['coach','深度攻防 · 实验'],['nnue','NNUE'],['tree','MCTS'],
         ['nova','综合'],['ponder','综合＋后台思考']
     ])
-        if (v !== 'spin_max' || !__ATTACK__) style.add(new Option(t,v));
+        if (!v.endsWith('_max') || !__ATTACK__) style.add(new Option(t,v));
     const digest = __CONFIG_DIGEST__;
     if (digest) {
         style.replaceChildren(new Option('配置 · ' + digest, 'configured', true, true));
@@ -82,12 +82,12 @@
                 const rivalPps = rivalSpeed.value === '' ? pps : rivalSpeed.valueAsNumber;
                 if (![pps,rivalPps].every(n=>Number.isFinite(n) && n>=1/180 && n<=1000)) return;
                 const intervalNs = Math.round((1000 / pps) * 1e6);
-                const max = style.value === 'spin_max';
-                const options = {intervalNs, period:Math.round(intervalNs / 1e6), max,
-                    style:max ? 'spin' : style.value, ponder:style.value==='ponder'};
+                const max = style.value.endsWith('_max');
+                const options = {guest:true, intervalNs, period:Math.round(intervalNs / 1e6), max,
+                    style:style.value === 'spin_max' ? 'spin' : style.value, ponder:style.value==='ponder'};
                 if (max && intervalNs >= 333e6) {
                     // A replica only receives public game updates, never coordinator settings.
-                    const replica = 'globalThis.tmOptions = {lane:true};\n';
+                    const replica = 'globalThis.tmOptions = '+JSON.stringify({lane:true,style:options.style})+';\n';
                     options.replica = URL.createObjectURL(new Blob([replica,source],{type:'text/javascript'}));
                 }
                 if (observed.has(style.value)) {

@@ -251,7 +251,7 @@ for (const [pps,mode,rival] of [
     [2,'tactics'],[2,'coach'],[2,'app'],[5,'power'],[2,'chain'],[.85,'spin'],
     [3.17,'spin-180'],[1.65,'spin-ren'],[2.75,'spin-clean'],[3.025,'spin-flow'],
     [4.9,'spin-check'],[12,'pc-watch'],[3.25,'spin-180',2.75],[1.75,'spin',2.125],
-    [2,'spin_max'],[3,'spin_max',2.75],[5,'spin_max'],[2,'tdpc'],
+    [2,'spin_max'],[3,'spin_max',2.75],[5,'spin_max'],[3,'adaptive_max'],[5,'adaptive_max'],[2,'tdpc'],
     [1/180,'tactics',1000],[1000,'spin-180',1/180]
 ]) {
     let panel, setup, bots, started = 0;
@@ -328,7 +328,11 @@ for (const [pps,mode,rival] of [
     assert.equal(settings.tmOptions.intervalNs,Math.round((1000/pps)*1e6));
     assert.equal(settings.tmOptions.ponder,mode==='ponder');
     assert.equal(settings.tmOptions.style,mode==='spin_max'?'spin':mode);
-    assert.equal(settings.tmOptions.max,mode==='spin_max');
+    assert.equal(settings.tmOptions.max,mode.endsWith('_max'));
+    if (mode==='adaptive_max') {
+        assert.equal(settings.tmOptions.guest,true);
+        assert.equal(settings.tmOptions.replica,pps > 3 ? undefined : 'blob:local');
+    }
     if (mode==='spin_max') {
         assert.equal(settings.tmOptions.replica,pps > 3 ? undefined : 'blob:local');
         const maxWorker = {...worker,tmOptions:settings.tmOptions};
@@ -370,6 +374,17 @@ console.log('Tactics reports observed inputs and short-preview fallback');
 {
     const context = {};
     vm.runInNewContext(fs.readFileSync('browser/observe.js','utf8'), context);
+    const split = {workers:6,lane_width:128,spin_workers:3,spin_width:512};
+    assert.equal(context.parallelLabel(split),'综合 3 × 128 · 旋消 3 × 512');
+    assert.equal(context.parallelLabel({...split,workers:3,lane_width:0}),'旋消 3 × 512');
+    assert.equal(context.parallelLabel({workers:6,lane_width:256}),'并行 6 × 256');
+    const adaptiveInfo = {adaptive:true,decision:{adaptive:{mode:'build'}},plan:'four_wide',
+        campaign:{first:{kind:'four_wide',cancelled:0,sent:0},sent:8}};
+    assert.equal(context.strategyName(adaptiveInfo,false),'综合实战 · 搭建 · 四宽路线 · 首手预计抵消 0 行、送出 0 行');
+    adaptiveInfo.campaign.first = {kind:'counter',cancelled:3,sent:1};
+    assert.match(context.strategyName(adaptiveInfo,false),/反击路线 · 首手预计抵消 3 行、送出 1 行/);
+    delete adaptiveInfo.campaign;
+    assert.equal(context.strategyName(adaptiveInfo,false),'综合实战 · 搭建 · 四宽路线');
     let received, listener, allowed = true;
     const status = {};
     const seat = {

@@ -22,6 +22,38 @@ fn outcome(p: &Player, action: &str) -> Result<Value, String> {
     )
 }
 
+// Offline upper bound only. Stop at three further locks, retaining actual
+// same-tick packets but never assuming any later opponent attacks.
+fn reach(p: &Player, choices: &[(String, Lock)], depth: u8) -> Result<u8, String> {
+    let mut best = 0;
+    for (action, _) in choices {
+        if depth == 1 {
+            return Ok(1);
+        }
+        let mut next = p.clone();
+        next.lock(p.next, action)?;
+        let options = diagnose::surviving_locks(&next, next.rotations)?;
+        best = best.max(1 + reach(&next, &options, depth - 1)?);
+        if best == depth {
+            break;
+        }
+    }
+    Ok(best)
+}
+
+fn followup(p: &Player, label: &mut Value) -> Result<u8, String> {
+    let survivors = if p.dead {
+        vec![]
+    } else {
+        diagnose::surviving_locks(p, p.rotations)?
+    };
+    let horizon = reach(p, &survivors, 3)?;
+    label["next_survivors"] = json!(survivors.len());
+    label["next_clears"] = json!(survivors.iter().filter(|(_, lock)| lock.lines > 0).count());
+    label["survival_cap3"] = json!(horizon);
+    Ok(if p.dead { 0 } else { horizon + 1 })
+}
+
 fn grade(p: &Player, recorded: &str, reply: &Value) -> Result<Value, String> {
     if reply["type"] != "suggestion" {
         return Err("需要 TBP suggestion".into());
@@ -47,6 +79,38 @@ fn grade(p: &Player, recorded: &str, reply: &Value) -> Result<Value, String> {
     Ok(result)
 }
 
+fn audit(pair: &[Player; 2], i: usize, actions: [&str; 2], reply: &Value) -> Result<Value, String> {
+    let me = &pair[i];
+    let evaluate = |action: &str, label: &mut Value| {
+        let mut branch = pair.clone();
+        let mut inputs = actions;
+        inputs[i] = action;
+        advance(&mut branch, me.next, inputs)?;
+        followup(&branch[i], label)
+    };
+    let mut labels = grade(me, actions[i], reply)?;
+    let mut best = evaluate(actions[i], &mut labels["recorded"])?;
+    if let Some(action) = labels["accepted"]["action"].as_str().map(str::to_owned) {
+        evaluate(&action, &mut labels["accepted"])?;
+    }
+    // Only enumerate alternative first moves if the recorded line falls short.
+    if best < 4 {
+        for (action, _) in diagnose::surviving_locks(me, me.rotations)? {
+            let mut candidate = json!({});
+            let span = evaluate(&action, &mut candidate)?;
+            if span > best {
+                best = span;
+                labels["escape"] = json!(action);
+            }
+            if best == 4 {
+                break;
+            }
+        }
+    }
+    labels["best_survival_cap4"] = json!(best);
+    Ok(labels)
+}
+
 /// Without a reply this returns only a standard TBP start. With a reply
 /// this returns post-hoc labels. The referee never starts another process.
 pub fn tbp_position(
@@ -67,7 +131,7 @@ pub fn tbp_position(
         let me = &pair[i];
         if me.next == now && me.locks + 1 == turn {
             return match reply {
-                Some(r) => grade(me, actions[i], r),
+                Some(r) => audit(&pair, i, actions, r),
                 None => question(me),
             };
         }
@@ -117,6 +181,11 @@ mod tests {
                 before["board"].as_str().unwrap()
             );
         }
+        let empty = json!({"type":"suggestion","moves":[]});
+        let audit = tbp_position(&log, 2, 5, Some(&empty)).unwrap();
+        assert!(audit["accepted"].is_null());
+        assert_eq!(audit["recorded"]["survival_cap3"], 3);
+        assert_eq!(audit["best_survival_cap4"], 4);
         assert!(tbp_position(&log, 1, 0, None).is_err());
         assert!(tbp_position(&log, 0, 1, None).is_err());
         assert!(tbp_position(&log, 2, 9999, None).is_err());
@@ -139,6 +208,11 @@ mod tests {
         p.rotations = moves::Rotations::Jstris180;
         let result = grade(&p, "PH", &reply).unwrap();
         assert_eq!(result["recorded"]["dead"], true);
+        p.lock(p.next, "PH").unwrap();
+        let mut label = json!({});
+        followup(&p, &mut label).unwrap();
+        assert_eq!(label["next_survivors"], 0);
+        assert_eq!(label["survival_cap3"], 0);
         let chosen = &result["accepted"];
         assert_eq!(chosen["rank"], 2);
         assert_eq!(chosen["same_location_as_first"], true);

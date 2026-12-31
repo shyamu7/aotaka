@@ -1,0 +1,16 @@
+id	hypothesis	change	before	after	delta	work	errors	regression	decision	reason
+A-empty	减少串行等待	提前派发	42 ms	32 ms	-23.8%	5 pairs x 6 lanes x width 48	0	相同首手	keep	差值超过极差
+A-garbage	减少串行等待	提前派发	49 ms	38 ms	-22.4%	5 pairs x 6 lanes x width 48	0	相同首手	keep	差值超过极差
+B-empty	扩大搜索覆盖	动态加宽	48	256	+433.3%	5 pairs x 6 lanes	0	最大242ms	keep	中位宽度提升且在时限内
+B-garbage	扩大搜索覆盖	动态加宽	48	256	+433.3%	5 pairs x 6 lanes	0	最大232ms	keep	中位宽度提升且在时限内
+C-spins	旋消计价	4→40	2033	2144	+5.61/100 median	5 pairs 31031	0	3/5 positive	reject	方向不稳定
+D-efficiency	低压保留 T	0→80	2445	2384	-1.71/100 median	5 pairs 31031	0	0W 3L	reject	净送出与存活退化
+E-rush	按对手危险度送出	0→80	2308	2472	+6.02/100 median	5 pairs 31031	0	4/5 positive	verify	进入独立复验
+E-check	按对手危险度送出	0→80	2556	2569	+0.93/100 median	5 pairs 31041	0	3/5 positive	reject	复验未达门槛
+F-counter	提高已知来袭抵消价值	0→100	1	1	0	22 visible snapshots, lock 216 width 256	0	22 unchanged placements	reject	未选出更高抵消路线
+G-headroom	提前保留出生空间	0→40	1474 rise	1456 rise	-18 rows	5 pairs 31051	0	1W 0L 9D	verify	净送出中位数 +0.83/100
+G-check	独立复验	0→40	1306 rise	1298 rise	-8 rows	5 pairs 31061	0	1W 2L 7D	disabled	未达到胜负要求
+H-access	保护挖掘通道	0→40	2.600 rise/window	2.928 rise/window	+0.328	5 pairs 31071	0	0W 2L 8D	reject	窗口涨行和送出退化
+I-depth	保留可继续消行路线	先比较完整深度	1	4	+3 locks	31065 P2 lock 262, 6 lanes	0	两手执行通过	keep	原比较器错误排除深层分区
+J-expert	缩小净送出差距	同预算分组与首手评审	44.44	23.74	-20.70 lines/100 locks	31021 paired, 31092 validation, 6 lanes	0 illegal, 5 late	31021 P1 survived 48 fewer locks	experimental	2 draws 2 losses, no win evidence
+K-pressure	高危降高能延长生存	同收益比较中央高度	2	1	-1 future lock	31092 P1 lock 95, 6 lanes, 3 repeats	0 illegal	第93手存活落点减少	reject	同刻结算后生存上限反降，保留原策略

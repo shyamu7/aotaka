@@ -240,6 +240,13 @@ impl Policy {
             },
         }
     }
+    fn validate_strategy(&self) -> Result<(), String> {
+        if self.strategy.campaign.headroom != 0 && self.rules != Rules::Jstris {
+            return Err("campaign.headroom 仅适用于 Jstris".into());
+        }
+        self.strategy.validate()
+    }
+
     pub fn validate(&self) -> Result<(), String> {
         self.exploration.validate()?;
         if self.exploration.background
@@ -249,7 +256,7 @@ impl Policy {
             return Err("exploration.background 需要原生 Jstris TBP 或两季离线驻留 DAG".into());
         }
         self.scoring.validate()?;
-        self.strategy.validate()?;
+        self.validate_strategy()?;
         self.decision.validate(self.rules)?;
         let forced = Tactic::ALL
             .into_iter()
@@ -400,6 +407,21 @@ mod tests {
         assert!(four_wide(&side, cfg).is_none());
         cfg.allow_side = true;
         assert_eq!(four_wide(&side, cfg).unwrap().start, 0);
+    }
+
+    #[test]
+    fn headroom_is_an_optional_jstris_campaign_weight() {
+        let mut p = Policy::new(Rules::Jstris);
+        let campaign = &mut p.strategy.campaign;
+        assert!(serde_json::json!(campaign).get("headroom").is_none());
+        assert_eq!(campaign.expanded()["headroom"], 0);
+        campaign.enabled = true;
+        campaign.headroom = 101;
+        assert!(p.validate().is_err());
+        p.strategy.campaign.headroom = 40;
+        assert!(p.validate().is_ok());
+        p.rules = Rules::TetrioS2;
+        assert!(p.validate().unwrap_err().contains("headroom"));
     }
 
     #[test]

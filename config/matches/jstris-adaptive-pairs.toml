@@ -1,0 +1,22 @@
+schema_version = 1
+kind = "match"
+
+[game]
+rules = "jstris"
+context = "standard"
+visibility = "both"
+
+[limits]
+workers = 1
+
+[left]
+bot = "../styles/adaptive-max.toml"
+
+[left.override.opponent]
+enabled = true
+
+[right]
+bot = "../styles/adaptive-max.toml"
+
+[right.override.opponent]
+enabled = true

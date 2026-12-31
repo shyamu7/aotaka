@@ -441,6 +441,9 @@ impl Session {
             .encode_choice(current, &input.command(), 0, 0)
             .ok_or("动作无法转换为 TBP")?;
         reply["move_info"] = trace.clone();
+        if seat.partitioned() {
+            reply["move_info"]["bag_known"] = json!(pos.bag.draws().next().is_some());
+        }
         Ok(reply)
     }
 

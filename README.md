@@ -239,6 +239,8 @@ TBP 子进程互通由 `./dev verify` 验证。以下命令需要本机的 Cold 
 
 ## Jstris 访客观战
 
+[综合实战 · 并行满档（实验）](docs/adaptive-max/README.md)在标准访客观战菜单中提供 `adaptive_max`，组合多手计划、公开敌情与分区搜索，保留原有默认策略。
+
 在 Chrome 内可临时加载独立 WASM Worker。构建需要 Rust 的 wasm32-unknown-unknown 目标和 Python 3。
 
 ```sh

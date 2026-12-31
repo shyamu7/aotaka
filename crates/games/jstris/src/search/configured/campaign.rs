@@ -107,6 +107,37 @@ pub(super) struct Stats {
     followed: u8,
     probe: Option<Forecast>,
 }
+impl Turn<'_> {
+    fn campaign_tactics(&self, parent: &Branch, ply: usize) -> aotaka_engine::policy::Tactics {
+        let mut active = self.policy.tactics;
+        if !self.pc_at(parent, ply) {
+            active.pc = Mode::Off;
+        }
+        if !self.wide_at(ply) {
+            active.four_wide = Mode::Off;
+        }
+        if !self.open {
+            active.opening = Mode::Off;
+        }
+        active
+    }
+}
+
+// Charge only exposure on the simulated path. Pending garbage may still
+// be cancelled, and an unknown hole is never assumed to be accessible.
+fn exposure(weight: i32, board: &Board, rise: u8, lines: u32) -> i32 {
+    if weight == 0 || rise == 0 {
+        return 0;
+    }
+    let center = board.0[3..7]
+        .iter()
+        .map(|c| 64 - c.leading_zeros())
+        .max()
+        .unwrap_or_default();
+    let excess = (center + u32::from(rise)).saturating_sub(13).min(8) as i32;
+    weight * excess * (1 + i32::from(lines == 0))
+}
+
 impl Branch {
     fn current(&self) -> Plan {
         self.leg.map(|l| l.plan).unwrap_or_default()
@@ -132,16 +163,7 @@ impl Branch {
             .unwrap_or_default();
         let leg = self.leg.as_mut().expect("expanded branch");
         let dug = parent.garbage.count_ones() - self.garbage.count_ones();
-        let mut active = t.policy.tactics;
-        if !t.pc_at(parent, ply) {
-            active.pc = Mode::Off;
-        }
-        if !t.wide_at(ply) {
-            active.four_wide = Mode::Off;
-        }
-        if !t.open {
-            active.opening = Mode::Off;
-        }
+        let active = t.campaign_tactics(parent, ply);
         let edge = TacticalEdge {
             before: &parent.state.board,
             after: &self.state.board,
@@ -203,6 +225,7 @@ impl Branch {
                 self.stats.reopened += spin::reopened(edge.before, edge.after) as u8;
             }
         }
+        leg.plan.gain -= exposure(options.headroom, &self.state.board, self.rise, lock.lines);
         let gain = leg.plan.gain * (100 - t.weights.discount * ply as i32) / 100;
         self.reward += gain;
         self.value += gain + leg.plan.terrain;
@@ -283,7 +306,27 @@ pub(super) fn alternatives(
 
 /// Compare sibling actions in the same visible state. A legal clear
 /// belonging to a different parent cannot establish a voluntary REN cut.
-pub(super) fn assess(
+// Keep all siblings for REN break checks and opening and PC proposals.
+// Only expansion of the selected first moves is private to a replica.
+pub(super) fn evaluate(
+    t: &Turn<'_>,
+    rows: &mut Vec<Branch>,
+    q: &[Piece],
+    ply: usize,
+    terminal: bool,
+    work: &mut WorkBudget,
+) {
+    if t.policy.strategy.campaign.enabled {
+        assess(t, rows, q, ply, terminal, work);
+    }
+    if ply == 0
+        && let Some((lane, count)) = t.progress.partition
+    {
+        rows.retain(|b| b.first % count == lane);
+    }
+}
+
+fn assess(
     t: &Turn<'_>,
     rows: &mut [Branch],
     q: &[Piece],
@@ -513,4 +556,22 @@ pub(super) fn report(
         "full_spins":b.stats.spins,"reopened":b.stats.reopened,
         "next":b.stats.probe.map(Forecast::report),
         "ren_coverage":b.stats.probe.filter(|_| t.policy.tactics.combo.enabled() && b.state.chain.streak > 0).map(Forecast::report)})
+}
+
+#[cfg(test)]
+mod headroom_tests {
+    use super::*;
+
+    #[test]
+    fn only_realized_rise_reduces_center_clearance() {
+        let mut board = Board::default();
+        board.0[0] = (1 << 20) - 1;
+        board.0[4] = (1 << 12) - 1;
+        assert_eq!(exposure(40, &board, 1, 0), 0);
+        assert_eq!(exposure(40, &board, 4, 0), 240);
+        assert_eq!(exposure(40, &board, 4, 1), 120);
+        assert_eq!(exposure(0, &board, 4, 0), 0);
+        board.0[5] = (1 << 19) - 1;
+        assert_eq!(exposure(40, &board, 0, 0), 0);
+    }
 }
