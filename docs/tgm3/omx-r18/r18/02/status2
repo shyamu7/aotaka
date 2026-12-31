@@ -1,0 +1,16 @@
+small exam-ars-731058 fail
+r17-delivery exam-ars-731058 fail
+small exam-srs-731058 ok
+r17-delivery exam-srs-731058 ok
+small normal-ars-731058 fail
+r17-delivery normal-ars-731058 fail
+small normal-srs-731058 ok
+r17-delivery normal-srs-731058 ok
+small race-ars-731058 ok
+r17-delivery race-ars-731058 ok
+small race-srs-731058 ok
+r17-delivery race-srs-731058 ok
+small shirase-ars-731058 ok
+r17-delivery shirase-ars-731058 ok
+small shirase-srs-731058 fail
+r17-delivery shirase-srs-731058 fail

@@ -1,0 +1,38 @@
+{
+  "passed": true,
+  "mode": "files",
+  "base_ref": "HEAD",
+  "checked_files": [
+    "tgm/src/runtime.rs",
+    "tgm/src/runtime/session.rs",
+    "tgm/examples/delivery.rs"
+  ],
+  "error_count": 0,
+  "warning_count": 2,
+  "stats": {
+    "profile": "standard",
+    "waived": 0,
+    "waivers": [],
+    "preset": "default"
+  },
+  "violations": [
+    {
+      "rule": "rust-panic",
+      "severity": "warning",
+      "file": "tgm/src/runtime.rs",
+      "line": 280,
+      "symbol": "",
+      "message": "发现 panic!",
+      "suggestion": "确认异常路径或调试输出是否应保留。"
+    },
+    {
+      "rule": "rust-panic",
+      "severity": "warning",
+      "file": "tgm/src/runtime.rs",
+      "line": 485,
+      "symbol": "",
+      "message": "发现 panic!",
+      "suggestion": "确认异常路径或调试输出是否应保留。"
+    }
+  ]
+}

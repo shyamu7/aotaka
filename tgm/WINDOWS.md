@@ -2,6 +2,8 @@
 
 从仓库根目录进入 `tgm`。这是 Steam TGM4 EXTRA 中 TGM3 Ti 的独立离线引擎。它不依赖 Aotaka 主工作区，不需要 Mac 上的 OMX 会话。引擎目前不读取 Steam 状态，也不发送系统按键。以下流程用于 Windows 接手开发，实际验收环境为 macOS、Rust 1.88.0。
 
+已有仓库可直接按下文构建。需要历史对照时，解压[迁移包](../docs/tgm3/TGM3-R20-Windows.zip)，将 TGM_R15 指向解压后的 TGM3-R20/fixtures。另见[完整交接](../docs/tgm3/WINDOWS-HANDOFF.md)和[分轮研究记录](../docs/tgm3/README.md)。
+
 ## 构建和冒烟测试
 
 安装 [Rust 1.88 或更新版本及 MSVC 构建工具](https://rust-lang.org/tools/install/)。以下使用 PowerShell 和 Cargo 默认输出目录。首次构建需要下载锁文件中的依赖。

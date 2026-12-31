@@ -1,0 +1,62 @@
+[
+  {
+    "group": "exam-Ars",
+    "n": 8,
+    "success": 8,
+    "grades": [
+      "GM"
+    ],
+    "meanFrames": 14356.375,
+    "elapsedEst": 1.5188247499999998
+  },
+  {
+    "group": "exam-Srs",
+    "n": 8,
+    "success": 8,
+    "grades": [
+      "GM"
+    ],
+    "meanFrames": 13984.125,
+    "elapsedEst": 1.250228125
+  },
+  {
+    "group": "normal-Ars",
+    "n": 8,
+    "success": 8,
+    "grades": [
+      "MM"
+    ],
+    "meanFrames": 14356.375,
+    "elapsedEst": 1.217750375
+  },
+  {
+    "group": "normal-Srs",
+    "n": 8,
+    "success": 8,
+    "grades": [
+      "MM"
+    ],
+    "meanFrames": 13984.125,
+    "elapsedEst": 1.1841650000000001
+  },
+  {
+    "group": "shirase-Ars",
+    "n": 8,
+    "success": 8,
+    "grades": [
+      "S13"
+    ],
+    "meanFrames": 10801.125,
+    "elapsedEst": 0.8182079999999999
+  },
+  {
+    "group": "shirase-Srs",
+    "n": 8,
+    "success": 8,
+    "grades": [
+      "S13"
+    ],
+    "meanFrames": 10292.75,
+    "elapsedEst": 1.2596973750000002
+  }
+]

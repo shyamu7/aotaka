@@ -1,0 +1,9 @@
+trace,eligible,early,both
+../../r15/00/base/exam-ars-731058.json,362,51,1
+../../r15/00/base/exam-srs-731058.json,398,25,0
+../../r15/00/base/normal-ars-731058.json,362,51,1
+../../r15/00/base/normal-srs-731058.json,398,25,0
+../../r15/00/base/race-ars-731058.json,309,153,1
+../../r15/00/base/race-srs-731058.json,311,108,5
+../../r15/00/base/shirase-ars-731058.json,187,87,1
+../../r15/00/base/shirase-srs-731058.json,312,112,1

@@ -1,0 +1,18 @@
+prefix=482 identical=false delta_frames=-25
+Shirase Ars Target Complete S13 frames=10916 roll=3238 locks=1063
+Shirase Ars AvoidDoubleWell Complete S13 frames=10891 roll=3238 locks=1065
+prefix=1057 identical=true delta_frames=0
+Shirase Ars Target Complete S13 frames=10756 roll=3238 locks=1056
+Shirase Ars AvoidDoubleWell Complete S13 frames=10756 roll=3238 locks=1056
+prefix=1057 identical=true delta_frames=0
+Shirase Ars Target Complete S13 frames=10782 roll=3238 locks=1056
+Shirase Ars AvoidDoubleWell Complete S13 frames=10782 roll=3238 locks=1056
+prefix=1058 identical=true delta_frames=0
+Shirase Srs Target Complete S13 frames=10246 roll=3238 locks=1057
+Shirase Srs AvoidDoubleWell Complete S13 frames=10246 roll=3238 locks=1057
+prefix=1058 identical=true delta_frames=0
+Shirase Srs Target Complete S13 frames=10242 roll=3238 locks=1057
+Shirase Srs AvoidDoubleWell Complete S13 frames=10242 roll=3238 locks=1057
+prefix=1064 identical=true delta_frames=0
+Shirase Srs Target Complete S13 frames=10276 roll=3238 locks=1064
+Shirase Srs AvoidDoubleWell Complete S13 frames=10276 roll=3238 locks=1064

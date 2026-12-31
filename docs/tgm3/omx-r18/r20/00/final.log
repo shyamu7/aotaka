@@ -1,0 +1,307 @@
++zsh:1> cargo fmt --check
++zsh:1> cargo clippy --offline --locked --all-targets -- -D warnings
+    Checking tgm v0.1.0 (tgm-r18-integration/tgm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.94s
++zsh:1> cargo build --offline --locked --release --bins --examples
+   Compiling tgm v0.1.0 (tgm-r18-integration/tgm)
+    Finished `release` profile [optimized] target(s) in 4.31s
++zsh:1> cargo test --offline --locked --release -- --include-ignored --nocapture '--test-threads=1'
+   Compiling tgm v0.1.0 (tgm-r18-integration/tgm)
+    Finished `release` profile [optimized] target(s) in 3.52s
+     Running unittests src/lib.rs (omx-r18/r18/00/target/release/deps/tgm-de8a237660573f50)
+
+running 36 tests
+test controls::tests::delivery_must_precede_release_or_binding_swap ... ok
+test controls::tests::delivery_rejects_overflow_even_at_the_last_possible_frame ... ok
+test controls::tests::delivery_validates_even_when_already_late ... ok
+test controls::tests::first_change_includes_release_and_binding_swap ... ok
+test controls::tests::lock_keys_constrain_the_next_active_edge ... ok
+test controls::tests::rejects_dirty_samples_even_after_a_change ... ok
+test controls::tests::rejects_missing_repeated_reversed_or_wrapped_frames ... ok
+test controls::tests::unchanged_delivery_includes_only_through_the_last_sample ... ok
+test controls::tests::unchanged_sets_have_no_deadline ... ok
+test motion::routes::tests::compare_ti_routes ... verified 76706 timed paths, controls=true, delayed=20929, charged=4987
+verified 78782 timed paths, controls=false, delayed=0, charged=0
+ok
+test motion::routes::tests::interrupted_walk_discards_locks_and_can_reuse_storage ... ok
+test replay::tests::fresh_requires_evidence_for_end_and_checks_prediction ... ok
+test replay::tests::pairing_requires_matching_scenario_budget_and_verified_turns ... ok
+test replay::tests::pre_spawn_expiry_rejects_even_a_legal_motion ... ok
+test replay::tests::round_trip_and_reject_corruption ... ok
+test replay::tests::timing_audit_uses_recorded_policy_and_exam ... ok
+test runtime::deadline_tests::no_settlement_cannot_become_a_plan ... ok
+test runtime::deadline_tests::soft_cutoff_keeps_a_replayed_layer_but_never_extends_the_window ... ok
+test runtime::tests::binding_identity_matters_but_sample_order_does_not ... ok
+test runtime::tests::confirmed_tail_covers_only_the_first_neutral_sample ... ok
+test runtime::tests::expired_window_never_releases_a_plan ... ok
+test runtime::tests::release_checks_both_clocks_and_only_returns_future_frames ... ok
+test runtime::tests::release_requires_the_original_boundary_and_all_visible_slots ... ok
+test search::tests::clock_interrupt_in_next_batch_keeps_settled_root_or_complete_layer ... ok
+test search::tests::double_well_candidate_preserves_i_before_the_rise ... ok
+test search::tests::double_well_policy_keeps_master_goal ... ok
+test search::tests::interrupted_second_layer_keeps_complete_first_layer ... ok
+test search::tests::ti_beam_preserves_timing_and_progress ... ok
+test search::tests::ti_root_node_limit_returns_replayable_candidate ... ok
+test search::tests::ti_timeout_distinguishes_empty_and_partial_root ... ok
+test ti_policy::tests::credits_only_a_complete_open_well ... ok
+test ti_policy::tests::danger_and_clipped_top_out_override_a_clean_well ... ok
+test ti_policy::tests::ignores_non_rises_and_other_modes ... ok
+test ti_policy::tests::raised_well_behind_a_ridge_loses_irs_at_one_entry_frame ... ok
+test ti_policy::tests::raised_well_landings_depend_on_the_adjacent_stack ... ok
+test ti_policy::tests::two_shafts_require_three_cells_below_each_shoulder ... ok
+
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running unittests src/main.rs (omx-r18/r18/00/target/release/deps/tgm-c68d528eb39bd33f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/delivery_session.rs (omx-r18/r18/00/target/release/deps/delivery_session-d00b0290e03c4fbd)
+
+running 5 tests
+test big_first_rotation_needs_a_new_edge ... ok
+test big_transition_checks_prediction_even_without_release ... ok
+test expired_or_advanced_frame_cannot_be_reused ... ok
+test only_correct_batch_and_visible_suffix_can_skip_release ... ok
+test wrong_game_piece_keys_history_queue_or_missing_refresh_consumes_attempt ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/partial_das.rs (omx-r18/r18/00/target/release/deps/partial_das-8f773d148eaa3b5a)
+
+running 4 tests
+test inclusive_das_and_one_frame_delay ... ok
+test legacy_entry_and_excluded_animation_round_trip ... ok
+test neutral_release_required_before_reversal ... ok
+test old_clear_window_new_das ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/replan.rs (omx-r18/r18/00/target/release/deps/replan-f443fd0aa9deaf24)
+
+running 5 tests
+test actual_neutral_sample_preserves_lock_and_failed_receipt_requires_drain ... ok
+test expiry_is_diagnostic_only_and_never_survives_a_rejected_sample ... ok
+test probe_edges ... PROBE,shirase-srs-91762031,923,true,exact,920
+PROBE,shirase-srs-91762031,923,false,stop,916
+PROBE,shirase-srs-91762031,923,false,stop,935
+PROBE,shirase-srs-91762031,923,true,exact,925
+PROBE,shirase-srs-91762031,923,true,exact,916
+PROBE,shirase-srs-91762031,923,false,stop,1092
+PROBE,shirase-srs-91762031,923,false,stop,934
+PROBE,shirase-srs-91762031,923,true,exact,925
+PROBE,shirase-srs-91762031,923,true,exact,912
+PROBE,shirase-srs-91762031,923,false,stop,999
+PROBE,shirase-srs-91762031,923,false,stop,1738
+PROBE,shirase-srs-91762031,923,true,exact,961
+PROBE,shirase-srs-91762031,923,true,exact,949
+PROBE,shirase-srs-91762031,923,false,stop,962
+PROBE,shirase-srs-91762031,923,false,stop,907
+PROBE,shirase-srs-91762031,923,true,exact,914
+PROBE,shirase-srs-91762031,923,true,exact,919
+PROBE,shirase-srs-91762031,923,false,stop,902
+PROBE,shirase-srs-91762031,923,false,stop,904
+PROBE,shirase-srs-91762031,923,true,exact,901
+PROBE,exam-srs-91762032,643,true,cells,1136
+PROBE,exam-srs-91762032,643,false,stop,1091
+PROBE,exam-srs-91762032,643,false,stop,1096
+PROBE,exam-srs-91762032,643,true,cells,1135
+PROBE,exam-srs-91762032,643,true,cells,1133
+PROBE,exam-srs-91762032,643,false,stop,1267
+PROBE,exam-srs-91762032,643,false,stop,1158
+PROBE,exam-srs-91762032,643,true,cells,1181
+PROBE,exam-srs-91762032,643,true,cells,1140
+PROBE,exam-srs-91762032,643,false,stop,1080
+PROBE,exam-srs-91762032,643,false,stop,1081
+PROBE,exam-srs-91762032,643,true,cells,1136
+PROBE,exam-srs-91762032,643,true,cells,1129
+PROBE,exam-srs-91762032,643,false,stop,1083
+PROBE,exam-srs-91762032,643,false,stop,1082
+PROBE,exam-srs-91762032,643,true,cells,1162
+PROBE,exam-srs-91762032,643,true,cells,1157
+PROBE,exam-srs-91762032,643,false,stop,1085
+PROBE,exam-srs-91762032,643,false,stop,1274
+PROBE,exam-srs-91762032,643,true,cells,1192
+PROBE,normal-srs-91762032,643,true,cells,1553
+PROBE,normal-srs-91762032,643,false,stop,1196
+PROBE,normal-srs-91762032,643,false,stop,1148
+PROBE,normal-srs-91762032,643,true,cells,1197
+PROBE,normal-srs-91762032,643,true,cells,1204
+PROBE,normal-srs-91762032,643,false,stop,1136
+PROBE,normal-srs-91762032,643,false,stop,1133
+PROBE,normal-srs-91762032,643,true,cells,1192
+PROBE,normal-srs-91762032,643,true,cells,1167
+PROBE,normal-srs-91762032,643,false,stop,1134
+PROBE,normal-srs-91762032,643,false,stop,1121
+PROBE,normal-srs-91762032,643,true,cells,1172
+PROBE,normal-srs-91762032,643,true,cells,1196
+PROBE,normal-srs-91762032,643,false,stop,1668
+PROBE,normal-srs-91762032,643,false,stop,1328
+PROBE,normal-srs-91762032,643,true,cells,1192
+PROBE,normal-srs-91762032,643,true,cells,1144
+PROBE,normal-srs-91762032,643,false,stop,1085
+PROBE,normal-srs-91762032,643,false,stop,1080
+PROBE,normal-srs-91762032,643,true,cells,1134
+PROBE,shirase-ars-91762032,922,true,exact,878
+PROBE,shirase-ars-91762032,922,false,stop,743
+PROBE,shirase-ars-91762032,922,false,stop,734
+PROBE,shirase-ars-91762032,922,true,exact,729
+PROBE,shirase-ars-91762032,922,true,exact,856
+PROBE,shirase-ars-91762032,922,false,stop,758
+PROBE,shirase-ars-91762032,922,false,stop,733
+PROBE,shirase-ars-91762032,922,true,exact,736
+PROBE,shirase-ars-91762032,922,true,exact,729
+PROBE,shirase-ars-91762032,922,false,stop,716
+PROBE,shirase-ars-91762032,922,false,stop,718
+PROBE,shirase-ars-91762032,922,true,exact,712
+PROBE,shirase-ars-91762032,922,true,exact,718
+PROBE,shirase-ars-91762032,922,false,stop,711
+PROBE,shirase-ars-91762032,922,false,stop,715
+PROBE,shirase-ars-91762032,922,true,exact,713
+PROBE,shirase-ars-91762032,922,true,exact,713
+PROBE,shirase-ars-91762032,922,false,stop,716
+PROBE,shirase-ars-91762032,922,false,stop,710
+PROBE,shirase-ars-91762032,922,true,exact,712
+PROBE,shirase-srs-91762032,922,true,exact,970
+PROBE,shirase-srs-91762032,922,false,stop,940
+PROBE,shirase-srs-91762032,922,false,stop,1061
+PROBE,shirase-srs-91762032,922,true,exact,1068
+PROBE,shirase-srs-91762032,922,true,exact,978
+PROBE,shirase-srs-91762032,922,false,stop,942
+PROBE,shirase-srs-91762032,922,false,stop,938
+PROBE,shirase-srs-91762032,922,true,exact,940
+PROBE,shirase-srs-91762032,922,true,exact,945
+PROBE,shirase-srs-91762032,922,false,stop,938
+PROBE,shirase-srs-91762032,922,false,stop,936
+PROBE,shirase-srs-91762032,922,true,exact,942
+PROBE,shirase-srs-91762032,922,true,exact,942
+PROBE,shirase-srs-91762032,922,false,stop,934
+PROBE,shirase-srs-91762032,922,false,stop,945
+PROBE,shirase-srs-91762032,922,true,exact,948
+PROBE,shirase-srs-91762032,922,true,exact,939
+PROBE,shirase-srs-91762032,922,false,stop,938
+PROBE,shirase-srs-91762032,922,false,stop,934
+PROBE,shirase-srs-91762032,922,true,exact,988
+ok
+test reroute_does_not_bypass_observation_or_deadline ... ok
+test without_pacing_searches_after_real_neutral_step ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.46s
+
+     Running tests/shirase.rs (omx-r18/r18/00/target/release/deps/shirase-cd9628092b274d27)
+
+running 8 tests
+test big_roll_is_timed_separately_and_uses_actual_two_by_two_cells ... ok
+test big_roll_spends_lock_slack_to_survive_but_main_clock_stays_fast ... ok
+test bottom_copy_topout_still_has_a_valid_21_row_field ... ok
+test empty_hold_advances_twice_and_a_swap_once ... ok
+test section_stop_line_bonus_and_torikan_use_the_real_lock_frame ... ok
+test shirase_grade_does_not_invent_s_zero_or_require_roll_survival ... ok
+test the_rise_counter_carries_between_sections_and_copies_the_bottom_row ... ok
+test ti_clips_above_buffer_before_a_clear_can_pull_minos_back ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sprint.rs (omx-r18/r18/00/target/release/deps/sprint-b994a8d5a659fe03)
+
+running 2 tests
+test sprint_replays_distinct_opening_and_preserves_defaults ... ok
+test sprint_requires_clean_low_shirase_stack ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ti.rs (omx-r18/r18/00/target/release/deps/ti-d7d006013e5938d9)
+
+running 13 tests
+test cool_is_earned_at_70_but_only_applied_on_section_completion ... ok
+test internal_points_round_before_level_multiplier_and_discard_excess ... ok
+test invisible_is_gated_and_the_last_six_grades_do_not_bypass_the_exam ... ok
+test level_multiplier_uses_the_line_clear_but_not_next_piece_progress ... ok
+test master_keeps_a_clean_well_and_an_i_in_reserve_when_only_one_line_is_ready ... ok
+test natural_x70_is_timed_at_next_spawn_but_a_clear_reaches_it_immediately ... ok
+test no_roll_credit_before_the_roll_or_gm_from_an_inconsistent_fading_snapshot ... ok
+test only_promotion_attempts_bypass_the_seven_minute_gate ... ok
+test ordinary_roll_points_cannot_produce_a_gm_exam_record ... ok
+test pacing_uses_replayable_waits_without_crossing_the_cool_deadline ... ok
+test regret_and_cool_can_coexist_and_regret_does_not_repeat_the_same_penalty ... ok
+test reject_impossible_grade_state_before_it_can_generate_a_tenth_cool_or_a_fake_exam ... ok
+test the_fifteen_minute_timer_enforces_shirase_speed_at_the_next_decision ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tgm
+
+running 1 test
+test src/runtime.rs - runtime::Pending::release (line 81) - compile fail ... error[E0382]: use of moved value: `p`
+  --> src/runtime.rs:86:13
+   |
+6  | fn retry(p: Pending, obs: Observation<'_>) {
+   |          - move occurs because `p` has type `tgm::runtime::Pending`, which does not implement the `Copy` trait
+7  |     let _ = p.release(obs, 50, 1);
+   |               ------------------- `p` moved due to this method call
+8  |     let _ = p.release(obs, 51, 0); // first attempt consumed p
+   |             ^ value used here after move
+   |
+note: `tgm::runtime::Pending::release` takes ownership of the receiver `self`, which moves `p`
+  --> tgm-r18-integration/tgm/src/runtime.rs:89:9
+   |
+89 |         self,
+   |         ^^^^
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
++zsh:1> cargo test --offline --locked --release --examples
+   Compiling tgm v0.1.0 (tgm-r18-integration/tgm)
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running unittests examples/delivery.rs (omx-r18/r18/00/target/release/examples/delivery-bece88f1c8839e03)
+
+running 1 test
+test tests::only_an_immediate_neutral_tail_matches_a_receipt ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/pair.rs (omx-r18/r18/00/target/release/examples/pair-3f7040a4bbfc0db6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/partial_das.rs (omx-r18/r18/00/target/release/examples/partial_das-ac66d66144394da1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/policy_pair.rs (omx-r18/r18/00/target/release/examples/policy_pair-ee738998ec683578)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/sprint_pair.rs (omx-r18/r18/00/target/release/examples/sprint_pair-c8ba42690148419b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests examples/window.rs (omx-r18/r18/00/target/release/examples/window-d7b256269ecb4d00)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
++zsh:1> cargo test --offline --locked --release --doc
+    Finished `release` profile [optimized] target(s) in 0.01s
+   Doc-tests tgm
+
+running 1 test
+test src/runtime.rs - runtime::Pending::release (line 81) - compile fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s

@@ -1,0 +1,71 @@
+timed old 8
+6742 1098 2069 2919 38033.6
+skip 3
+local 14
+queued 6726
+6
+timed replan 32
+31133 1040 1852 2793 22877.6
+equal 3
+cells 2
+direct 31107
+expired 12
+none 8
+31
+hold replan 24
+24270 1071 2114 2956 83848
+equal 1
+cells 6
+direct 24247
+expired 9
+none 7
+24
+hold sprint 24
+24184 1063 1997 2887 9756
+equal 1
+cells 6
+direct 24161
+expired 8
+none 8
+24
+../../r20/00/repeat old 8
+7394 1072 2100 2921 17196
+skip 3
+local 14
+queued 7379
+7
+../../r20/00/cross replan 24
+23628 1036 2025 2814 28545.3
+equal 1
+cells 6
+direct 23605
+expired 7
+none 7
+22
+../../r20/00/cross sprint 24
+23390 1043 2095 2913 132382
+equal 1
+cells 6
+direct 23367
+expired 7
+none 8
+23
+../../r20/00/post old 8
+7695 1058 1875 2775 3275
+skip 4
+local 15
+queued 7680
+8
+../../r20/00/post replan 8
+7722 1048 1851 2758 3170
+equal 3
+cells 2
+direct 7712
+expired 4
+none 1
+8
+../../r20/00/post sprint 1
+1047 810 1083 1147 1248
+direct 1046
+expired 1
+1

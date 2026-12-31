@@ -1,0 +1,47 @@
+normal-ars-91762032 OK
+normal-srs-91762032 STOP 643,13960,none,1168
+Error: "unjustified terminal state"
+exam-ars-91762032 OK
+exam-srs-91762032 STOP 643,13960,none,1163
+Error: "unjustified terminal state"
+shirase-ars-91762032 STOP 922,10756,none,790
+Error: "unjustified terminal state"
+shirase-srs-91762032 STOP 922,10242,none,1017
+Error: "unjustified terminal state"
+race-ars-91762032 OK
+race-srs-91762032 STOP 1058,13436,none,408
+Error: "unjustified terminal state"
+normal-ars-91762031 OK
+normal-srs-91762031 OK
+exam-ars-91762031 OK
+exam-srs-91762031 OK
+shirase-ars-91762031 STOP 1063,14141,none,32
+Error: "unjustified terminal state"
+shirase-srs-91762031 STOP 923,10246,none,1155
+Error: "unjustified terminal state"
+race-ars-91762031 STOP 1060,14060,none,186
+Error: "unjustified terminal state"
+race-srs-91762031 OK
+normal-ars-91762033 STOP 940,17552,none,9
+Error: "unjustified terminal state"
+normal-srs-91762033 OK
+exam-ars-91762033 STOP 940,17552,none,8
+Error: "unjustified terminal state"
+exam-srs-91762033 OK
+shirase-ars-91762033 STOP 1056,14004,none,137
+Error: "unjustified terminal state"
+shirase-srs-91762033 OK
+race-ars-91762033 OK
+race-srs-91762033 OK
+normal-ars-731058 STOP 940,17596,none,28
+Error: "unjustified terminal state"
+normal-srs-731058 OK
+exam-ars-731058 STOP 940,17596,none,28
+Error: "unjustified terminal state"
+exam-srs-731058 OK
+shirase-ars-731058 OK
+shirase-srs-731058 OK
+race-ars-731058 STOP 1053,13967,none,35
+Error: "unjustified terminal state"
+race-srs-731058 STOP 1053,13436,none,274
+Error: "unjustified terminal state"

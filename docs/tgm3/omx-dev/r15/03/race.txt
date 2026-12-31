@@ -1,0 +1,32 @@
+race-ars-731050.json verified Shirase Ars locks=1057 level=1300 phase=Complete grade=S13 45
+race-ars-731051.json verified Shirase Ars locks=1061 level=1300 phase=Complete grade=S13 -61
+race-ars-731052.json verified Shirase Ars locks=1060 level=1300 phase=Complete grade=S13 -33
+race-ars-731058.json verified Shirase Ars locks=1053 level=1300 phase=Complete grade=S13 -3
+Ars pairs vs Race 4 -13 -18.0
+race-ars-731007.json verified Shirase Ars locks=1058 level=1300 phase=Complete grade=S13 -42
+race-ars-731010.json verified Shirase Ars locks=1057 level=1300 phase=Complete grade=S13 126
+race-ars-731013.json verified Shirase Ars locks=1064 level=1300 phase=Complete grade=S13 55
+race-ars-731015.json verified Shirase Ars locks=1059 level=1300 phase=Complete grade=S13 11
+race-ars-731022.json verified Shirase Ars locks=1065 level=1300 phase=Complete grade=S13 -101
+race-ars-731026.json verified Shirase Ars locks=1045 level=1300 phase=Complete grade=S13 113
+race-ars-731046.json verified Shirase Ars locks=1063 level=1300 phase=Complete grade=S13 20
+race-ars-731084.json verified Shirase Ars locks=1053 level=1300 phase=Complete grade=S13 25
+race-ars-731087.json verified Shirase Ars locks=1061 level=1300 phase=Complete grade=S13 -63
+race-ars-731097.json verified Shirase Ars locks=1056 level=1300 phase=Complete grade=S13 62
+Ars selected vs Race 10 20.6 22.5
+race-srs-731050.json verified Shirase Srs locks=1059 level=1300 phase=Complete grade=S13 16
+race-srs-731051.json verified Shirase Srs locks=1067 level=1300 phase=Complete grade=S13 8
+race-srs-731052.json verified Shirase Srs locks=1064 level=1300 phase=Complete grade=S13 25
+race-srs-731058.json verified Shirase Srs locks=1053 level=1300 phase=Complete grade=S13 70
+Srs pairs vs Race 4 29.75 20.5
+race-srs-731017.json verified Shirase Srs locks=1063 level=1300 phase=Complete grade=S13 -8
+race-srs-731022.json verified Shirase Srs locks=1058 level=1300 phase=Complete grade=S13 -6
+race-srs-731025.json verified Shirase Srs locks=1060 level=1300 phase=Complete grade=S13 -21
+race-srs-731026.json verified Shirase Srs locks=1058 level=1300 phase=Complete grade=S13 98
+race-srs-731038.json verified Shirase Srs locks=1055 level=1300 phase=Complete grade=S13 54
+race-srs-731073.json verified Shirase Srs locks=1065 level=1300 phase=Complete grade=S13 -75
+race-srs-731078.json verified Shirase Srs locks=1062 level=1300 phase=Complete grade=S13 -45
+race-srs-731081.json verified Shirase Srs locks=1055 level=1300 phase=Complete grade=S13 51
+race-srs-731082.json verified Shirase Srs locks=1054 level=1300 phase=Complete grade=S13 58
+race-srs-731089.json verified Shirase Srs locks=1064 level=1300 phase=Complete grade=S13 11
+Srs selected vs Race 10 11.7 2.5

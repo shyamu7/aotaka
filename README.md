@@ -4,7 +4,7 @@ Aotaka 是用 Rust 编写的俄罗斯方块引擎，支持 Jstris、TETR.IO S1 /
 
 Aotaka 取自[苍鹰的日语古称「蒼鷹」](https://www.pref.niigata.lg.jp/sec/kankyotaisaku/1356908743397.html)。旧版实验记录保留项目当时的名称（Tetrisbot 或 Goshawk）和文件路径。
 
-[TGM3 Ti 独立引擎](tgm/README.md) 位于 `tgm/`，支持 MASTER 和 SHIRASE 的 CLASSIC、WORLD 两套操作。它有自己的 Cargo 工作区、命令和回放格式。Windows 开发从[迁移与复验指南](tgm/WINDOWS.md)开始。
+[TGM3 Ti 独立引擎](tgm/README.md) 位于 `tgm/`，支持 MASTER 和 SHIRASE 的 CLASSIC、WORLD 两套操作。它有自己的 Cargo 工作区、命令和回放格式。Windows 开发从[迁移与复验指南](tgm/WINDOWS.md)开始。[研究与实验记录](docs/tgm3/README.md)包括 R1–R20 的结论、原始测量和含 80 份回放的迁移包。
 
 ## 快速开始
 

@@ -1,0 +1,96 @@
+normal-ars-384715921
+prefix=946 identical=true delta_frames=0
+TiMaster Ars Target Complete MM frames=14356 roll=3238 locks=946
+TiMaster Ars Sprint Complete MM frames=14356 roll=3238 locks=946
+normal-srs-384715921
+prefix=977 identical=true delta_frames=0
+TiMaster Srs Target Complete MM frames=14171 roll=3238 locks=977
+TiMaster Srs Sprint Complete MM frames=14171 roll=3238 locks=977
+exam-ars-384715921
+prefix=946 identical=true delta_frames=0
+TiMaster Ars Target Complete GM frames=14356 roll=3238 locks=946
+TiMaster Ars Sprint Complete GM frames=14356 roll=3238 locks=946
+exam-srs-384715921
+prefix=977 identical=true delta_frames=0
+TiMaster Srs Target Complete GM frames=14171 roll=3238 locks=977
+TiMaster Srs Sprint Complete GM frames=14171 roll=3238 locks=977
+shirase-ars-384715921
+prefix=0 identical=false delta_frames=-269
+Shirase Ars Target Complete S13 frames=10812 roll=3238 locks=1057
+Shirase Ars Sprint Complete S13 frames=10543 roll=3238 locks=1054
+shirase-srs-384715921
+prefix=0 identical=false delta_frames=-191
+Shirase Srs Target Complete S13 frames=10329 roll=3238 locks=1071
+Shirase Srs Sprint Complete S13 frames=10138 roll=3238 locks=1060
+race-ars-384715921
+prefix=0 identical=false delta_frames=-231
+Shirase Ars Race Complete S13 frames=10785 roll=3238 locks=1058
+Shirase Ars SprintRace Complete S13 frames=10554 roll=3238 locks=1056
+race-srs-384715921
+prefix=0 identical=false delta_frames=-296
+Shirase Srs Race Complete S13 frames=10374 roll=3238 locks=1071
+Shirase Srs SprintRace Complete S13 frames=10078 roll=3238 locks=1057
+normal-ars-384715922
+prefix=944 identical=true delta_frames=0
+TiMaster Ars Target Complete MM frames=14445 roll=3238 locks=944
+TiMaster Ars Sprint Complete MM frames=14445 roll=3238 locks=944
+normal-srs-384715922
+prefix=976 identical=true delta_frames=0
+TiMaster Srs Target Complete MM frames=14291 roll=3238 locks=976
+TiMaster Srs Sprint Complete MM frames=14291 roll=3238 locks=976
+exam-ars-384715922
+prefix=944 identical=true delta_frames=0
+TiMaster Ars Target Complete GM frames=14445 roll=3238 locks=944
+TiMaster Ars Sprint Complete GM frames=14445 roll=3238 locks=944
+exam-srs-384715922
+prefix=976 identical=true delta_frames=0
+TiMaster Srs Target Complete GM frames=14291 roll=3238 locks=976
+TiMaster Srs Sprint Complete GM frames=14291 roll=3238 locks=976
+shirase-ars-384715922
+prefix=0 identical=false delta_frames=-232
+Shirase Ars Target Complete S13 frames=10798 roll=3238 locks=1062
+Shirase Ars Sprint Complete S13 frames=10566 roll=3238 locks=1051
+shirase-srs-384715922
+prefix=0 identical=false delta_frames=-252
+Shirase Srs Target Complete S13 frames=10320 roll=3238 locks=1062
+Shirase Srs Sprint Complete S13 frames=10068 roll=3238 locks=1056
+race-ars-384715922
+prefix=0 identical=false delta_frames=-162
+Shirase Ars Race Complete S13 frames=10735 roll=3238 locks=1054
+Shirase Ars SprintRace Complete S13 frames=10573 roll=3238 locks=1051
+race-srs-384715922
+prefix=0 identical=false delta_frames=-169
+Shirase Srs Race Complete S13 frames=10227 roll=3238 locks=1057
+Shirase Srs SprintRace Complete S13 frames=10058 roll=3238 locks=1056
+normal-ars-384715923
+prefix=942 identical=true delta_frames=0
+TiMaster Ars Target Complete MM frames=14526 roll=3238 locks=942
+TiMaster Ars Sprint Complete MM frames=14526 roll=3238 locks=942
+normal-srs-384715923
+prefix=971 identical=true delta_frames=0
+TiMaster Srs Target Complete MM frames=13848 roll=3238 locks=971
+TiMaster Srs Sprint Complete MM frames=13848 roll=3238 locks=971
+exam-ars-384715923
+prefix=942 identical=true delta_frames=0
+TiMaster Ars Target Complete GM frames=14526 roll=3238 locks=942
+TiMaster Ars Sprint Complete GM frames=14526 roll=3238 locks=942
+exam-srs-384715923
+prefix=971 identical=true delta_frames=0
+TiMaster Srs Target Complete GM frames=13848 roll=3238 locks=971
+TiMaster Srs Sprint Complete GM frames=13848 roll=3238 locks=971
+shirase-ars-384715923
+prefix=3 identical=false delta_frames=-298
+Shirase Ars Target Complete S13 frames=10821 roll=3238 locks=1061
+Shirase Ars Sprint Complete S13 frames=10523 roll=3238 locks=1051
+shirase-srs-384715923
+prefix=2 identical=false delta_frames=-201
+Shirase Srs Target Complete S13 frames=10239 roll=3238 locks=1063
+Shirase Srs Sprint Complete S13 frames=10038 roll=3238 locks=1054
+race-ars-384715923
+prefix=3 identical=false delta_frames=-309
+Shirase Ars Race Complete S13 frames=10754 roll=3238 locks=1059
+Shirase Ars SprintRace Complete S13 frames=10445 roll=3238 locks=1047
+race-srs-384715923
+prefix=2 identical=false delta_frames=-131
+Shirase Srs Race Complete S13 frames=10250 roll=3238 locks=1067
+Shirase Srs SprintRace Complete S13 frames=10119 roll=3238 locks=1063

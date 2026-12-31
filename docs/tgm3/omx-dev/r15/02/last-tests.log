@@ -1,0 +1,99 @@
+Compiling tgm v0.1.0 (tgm-dev-recovery/tgm)
+    Finished `release` profile [optimized] target(s) in 5.27s
+     Running unittests src/lib.rs (target/release/deps/tgm-de8a237660573f50)
+
+running 27 tests
+test controls::tests::delivery_must_precede_release_or_binding_swap ... ok
+test controls::tests::delivery_validates_even_when_already_late ... ok
+test controls::tests::delivery_rejects_overflow_even_at_the_last_possible_frame ... ok
+test controls::tests::first_change_includes_release_and_binding_swap ... ok
+test controls::tests::rejects_dirty_samples_even_after_a_change ... ok
+test controls::tests::rejects_missing_repeated_reversed_or_wrapped_frames ... ok
+test controls::tests::unchanged_sets_have_no_deadline ... ok
+test controls::tests::unchanged_delivery_includes_only_through_the_last_sample ... ok
+test motion::routes::tests::interrupted_walk_discards_locks_and_can_reuse_storage ... ok
+test runtime::tests::release_checks_both_clocks_and_only_returns_future_frames ... ok
+test runtime::tests::confirmed_tail_covers_only_the_first_neutral_sample ... ok
+test runtime::tests::binding_identity_matters_but_sample_order_does_not ... ok
+test runtime::tests::expired_window_never_releases_a_plan ... ok
+test search::tests::interrupted_second_layer_keeps_complete_first_layer ... ok
+test search::tests::clock_interrupt_in_next_batch_keeps_settled_root_or_complete_layer ... ok
+test search::tests::ti_beam_preserves_timing_and_progress ... ok
+test search::tests::ti_root_node_limit_returns_replayable_candidate ... ok
+test runtime::tests::release_requires_the_original_boundary_and_all_visible_slots ... ok
+test ti_policy::tests::credits_only_a_complete_open_well ... ok
+test search::tests::ti_timeout_distinguishes_empty_and_partial_root ... ok
+test ti_policy::tests::danger_and_clipped_top_out_override_a_clean_well ... ok
+test ti_policy::tests::ignores_non_rises_and_other_modes ... ok
+test replay::tests::round_trip_and_reject_corruption ... ok
+test ti_policy::tests::raised_well_behind_a_ridge_loses_irs_at_one_entry_frame ... ok
+test ti_policy::tests::raised_well_landings_depend_on_the_adjacent_stack ... ok
+test replay::tests::timing_audit_uses_recorded_policy_and_exam ... ok
+test motion::routes::tests::compare_ti_routes ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running unittests src/main.rs (target/release/deps/tgm-c68d528eb39bd33f)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/delivery_session.rs (target/release/deps/delivery_session-d00b0290e03c4fbd)
+
+running 4 tests
+test expired_or_advanced_frame_cannot_be_reused ... ok
+test big_transition_checks_prediction_even_without_release ... ok
+test only_correct_batch_and_visible_suffix_can_skip_release ... ok
+test wrong_game_piece_keys_history_queue_or_missing_refresh_consumes_attempt ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/shirase.rs (target/release/deps/shirase-cd9628092b274d27)
+
+running 8 tests
+test bottom_copy_topout_still_has_a_valid_21_row_field ... ok
+test section_stop_line_bonus_and_torikan_use_the_real_lock_frame ... ok
+test big_roll_is_timed_separately_and_uses_actual_two_by_two_cells ... ok
+test empty_hold_advances_twice_and_a_swap_once ... ok
+test the_rise_counter_carries_between_sections_and_copies_the_bottom_row ... ok
+test shirase_grade_does_not_invent_s_zero_or_require_roll_survival ... ok
+test big_roll_spends_lock_slack_to_survive_but_main_clock_stays_fast ... ok
+test ti_clips_above_buffer_before_a_clear_can_pull_minos_back ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ti.rs (target/release/deps/ti-d7d006013e5938d9)
+
+running 13 tests
+test level_multiplier_uses_the_line_clear_but_not_next_piece_progress ... ok
+test invisible_is_gated_and_the_last_six_grades_do_not_bypass_the_exam ... ok
+test internal_points_round_before_level_multiplier_and_discard_excess ... ok
+test cool_is_earned_at_70_but_only_applied_on_section_completion ... ok
+test no_roll_credit_before_the_roll_or_gm_from_an_inconsistent_fading_snapshot ... ok
+test natural_x70_is_timed_at_next_spawn_but_a_clear_reaches_it_immediately ... ok
+test only_promotion_attempts_bypass_the_seven_minute_gate ... ok
+test ordinary_roll_points_cannot_produce_a_gm_exam_record ... ok
+test master_keeps_a_clean_well_and_an_i_in_reserve_when_only_one_line_is_ready ... ok
+test pacing_uses_replayable_waits_without_crossing_the_cool_deadline ... ok
+test regret_and_cool_can_coexist_and_regret_does_not_repeat_the_same_penalty ... ok
+test reject_impossible_grade_state_before_it_can_generate_a_tenth_cool_or_a_fake_exam ... ok
+test the_fifteen_minute_timer_enforces_shirase_speed_at_the_next_decision ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tgm
+
+running 1 test
+test src/runtime.rs - runtime::Pending::release (line 63) - compile fail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Compiling tgm v0.1.0 (tgm-dev-recovery/tgm)
+    Finished `release` profile [optimized] target(s) in 0.17s
+     Running unittests examples/delivery.rs (target/release/examples/delivery-bece88f1c8839e03)
+
+running 1 test
+test tests::only_an_immediate_neutral_tail_matches_a_receipt ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

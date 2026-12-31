@@ -1,0 +1,177 @@
+{
+  "passed": true,
+  "mode": "diff",
+  "base_ref": "HEAD",
+  "checked_files": [
+    "tgm/examples/delivery.rs",
+    "tgm/examples/pair.rs",
+    "tgm/examples/partial_das.rs",
+    "tgm/examples/policy_pair.rs",
+    "tgm/examples/sprint_pair.rs",
+    "tgm/examples/window.rs",
+    "tgm/src/controls.rs",
+    "tgm/src/lib.rs",
+    "tgm/src/main.rs",
+    "tgm/src/model.rs",
+    "tgm/src/motion.rs",
+    "tgm/src/motion/rotation.rs",
+    "tgm/src/motion/routes.rs",
+    "tgm/src/position.rs",
+    "tgm/src/replay.rs",
+    "tgm/src/runtime.rs",
+    "tgm/src/runtime/deadline_tests.rs",
+    "tgm/src/runtime/session.rs",
+    "tgm/src/runtime/session/replan.rs",
+    "tgm/src/search.rs",
+    "tgm/src/srs.rs",
+    "tgm/src/supply.rs",
+    "tgm/src/ti.rs",
+    "tgm/src/ti_policy.rs",
+    "tgm/src/timing.rs"
+  ],
+  "error_count": 0,
+  "warning_count": 15,
+  "stats": {
+    "profile": "standard",
+    "waived": 0,
+    "waivers": [],
+    "preset": "default"
+  },
+  "violations": [
+    {
+      "rule": "diff-too-large",
+      "severity": "warning",
+      "file": "<diff>",
+      "line": 1,
+      "symbol": "",
+      "message": "本次改动有效新增/修改约 5859 行（建议上限 500 行）",
+      "suggestion": "单次改动过大易导致 Review 走马观花和回归定位困难，建议按子任务拆分为多个小提交。"
+    },
+    {
+      "rule": "cognitive-complexity-warn",
+      "severity": "warning",
+      "file": "tgm/src/motion/rotation.rs",
+      "line": 91,
+      "symbol": "Motion<'_>.classic_i_kick",
+      "message": "函数 `Motion<'_>.classic_i_kick()` 的认知复杂度为 19（预警 15 / 红线 25）",
+      "suggestion": "减少深层嵌套与条件跳转，把独立子流程抽成“看名字就懂”的函数，让主路径保持扁平顺畅。"
+    },
+    {
+      "rule": "cognitive-complexity-warn",
+      "severity": "warning",
+      "file": "tgm/src/motion/routes.rs",
+      "line": 323,
+      "symbol": "Motion<'_>.expand_route",
+      "message": "函数 `Motion<'_>.expand_route()` 的认知复杂度为 21（预警 15 / 红线 25）",
+      "suggestion": "减少深层嵌套与条件跳转，把独立子流程抽成“看名字就懂”的函数，让主路径保持扁平顺畅。"
+    },
+    {
+      "rule": "cognitive-complexity-warn",
+      "severity": "warning",
+      "file": "tgm/src/motion/routes.rs",
+      "line": 430,
+      "symbol": "tests.compare_routes",
+      "message": "函数 `tests.compare_routes()` 的认知复杂度为 23（预警 15 / 红线 25）",
+      "suggestion": "减少深层嵌套与条件跳转，把独立子流程抽成“看名字就懂”的函数，让主路径保持扁平顺畅。"
+    },
+    {
+      "rule": "rust-expect",
+      "severity": "warning",
+      "file": "tgm/src/position.rs",
+      "line": 309,
+      "symbol": "",
+      "message": "发现 expect",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    },
+    {
+      "rule": "cognitive-complexity-warn",
+      "severity": "warning",
+      "file": "tgm/src/position.rs",
+      "line": 367,
+      "symbol": "Position.shirase",
+      "message": "函数 `Position.shirase()` 的认知复杂度为 23（预警 15 / 红线 25）",
+      "suggestion": "减少深层嵌套与条件跳转，把独立子流程抽成“看名字就懂”的函数，让主路径保持扁平顺畅。"
+    },
+    {
+      "rule": "rust-panic",
+      "severity": "warning",
+      "file": "tgm/src/runtime.rs",
+      "line": 323,
+      "symbol": "",
+      "message": "发现 panic!",
+      "suggestion": "确认异常路径或调试输出是否应保留。"
+    },
+    {
+      "rule": "rust-panic",
+      "severity": "warning",
+      "file": "tgm/src/runtime.rs",
+      "line": 529,
+      "symbol": "",
+      "message": "发现 panic!",
+      "suggestion": "确认异常路径或调试输出是否应保留。"
+    },
+    {
+      "rule": "cognitive-complexity-warn",
+      "severity": "warning",
+      "file": "tgm/src/search.rs",
+      "line": 309,
+      "symbol": "expand_node",
+      "message": "函数 `expand_node()` 的认知复杂度为 21（预警 15 / 红线 25）",
+      "suggestion": "减少深层嵌套与条件跳转，把独立子流程抽成“看名字就懂”的函数，让主路径保持扁平顺畅。"
+    },
+    {
+      "rule": "rust-unwrap",
+      "severity": "warning",
+      "file": "tgm/src/search.rs",
+      "line": 411,
+      "symbol": "",
+      "message": "发现 unwrap",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    },
+    {
+      "rule": "rust-unwrap",
+      "severity": "warning",
+      "file": "tgm/src/search.rs",
+      "line": 492,
+      "symbol": "",
+      "message": "发现 unwrap",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    },
+    {
+      "rule": "rust-unwrap",
+      "severity": "warning",
+      "file": "tgm/src/search.rs",
+      "line": 499,
+      "symbol": "",
+      "message": "发现 unwrap",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    },
+    {
+      "rule": "rust-unwrap",
+      "severity": "warning",
+      "file": "tgm/src/search.rs",
+      "line": 522,
+      "symbol": "",
+      "message": "发现 unwrap",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    },
+    {
+      "rule": "rust-unwrap",
+      "severity": "warning",
+      "file": "tgm/src/supply.rs",
+      "line": 63,
+      "symbol": "",
+      "message": "发现 unwrap",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    },
+    {
+      "rule": "rust-expect",
+      "severity": "warning",
+      "file": "tgm/src/supply.rs",
+      "line": 80,
+      "symbol": "",
+      "message": "发现 expect",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    }
+  ]
+}

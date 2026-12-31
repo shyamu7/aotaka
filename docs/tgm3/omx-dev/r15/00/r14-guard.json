@@ -1,0 +1,114 @@
+{
+  "passed": true,
+  "mode": "files",
+  "base_ref": "HEAD",
+  "checked_files": [
+    "tgm/src/motion/routes.rs",
+    "tgm/src/controls.rs",
+    "tgm/src/replay.rs",
+    "tgm/src/runtime.rs",
+    "tgm/src/search.rs",
+    "tgm/src/ti_policy.rs",
+    "tgm/examples/delivery.rs"
+  ],
+  "error_count": 0,
+  "warning_count": 10,
+  "stats": {
+    "profile": "standard",
+    "waived": 0,
+    "waivers": [],
+    "preset": "default"
+  },
+  "violations": [
+    {
+      "rule": "cognitive-complexity-warn",
+      "severity": "warning",
+      "file": "tgm/src/motion/routes.rs",
+      "line": 231,
+      "symbol": "Motion<'_>.seed_routes",
+      "message": "函数 `Motion<'_>.seed_routes()` 的认知复杂度为 16（预警 15 / 红线 25）",
+      "suggestion": "减少深层嵌套与条件跳转，把独立子流程抽成“看名字就懂”的函数，让主路径保持扁平顺畅。"
+    },
+    {
+      "rule": "cognitive-complexity-warn",
+      "severity": "warning",
+      "file": "tgm/src/motion/routes.rs",
+      "line": 271,
+      "symbol": "Motion<'_>.expand_route",
+      "message": "函数 `Motion<'_>.expand_route()` 的认知复杂度为 21（预警 15 / 红线 25）",
+      "suggestion": "减少深层嵌套与条件跳转，把独立子流程抽成“看名字就懂”的函数，让主路径保持扁平顺畅。"
+    },
+    {
+      "rule": "cognitive-complexity-warn",
+      "severity": "warning",
+      "file": "tgm/src/motion/routes.rs",
+      "line": 378,
+      "symbol": "tests.compare_routes",
+      "message": "函数 `tests.compare_routes()` 的认知复杂度为 23（预警 15 / 红线 25）",
+      "suggestion": "减少深层嵌套与条件跳转，把独立子流程抽成“看名字就懂”的函数，让主路径保持扁平顺畅。"
+    },
+    {
+      "rule": "rust-panic",
+      "severity": "warning",
+      "file": "tgm/src/runtime.rs",
+      "line": 256,
+      "symbol": "",
+      "message": "发现 panic!",
+      "suggestion": "确认异常路径或调试输出是否应保留。"
+    },
+    {
+      "rule": "rust-panic",
+      "severity": "warning",
+      "file": "tgm/src/runtime.rs",
+      "line": 461,
+      "symbol": "",
+      "message": "发现 panic!",
+      "suggestion": "确认异常路径或调试输出是否应保留。"
+    },
+    {
+      "rule": "cognitive-complexity-warn",
+      "severity": "warning",
+      "file": "tgm/src/search.rs",
+      "line": 281,
+      "symbol": "expand_node",
+      "message": "函数 `expand_node()` 的认知复杂度为 21（预警 15 / 红线 25）",
+      "suggestion": "减少深层嵌套与条件跳转，把独立子流程抽成“看名字就懂”的函数，让主路径保持扁平顺畅。"
+    },
+    {
+      "rule": "rust-unwrap",
+      "severity": "warning",
+      "file": "tgm/src/search.rs",
+      "line": 383,
+      "symbol": "",
+      "message": "发现 unwrap",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    },
+    {
+      "rule": "rust-unwrap",
+      "severity": "warning",
+      "file": "tgm/src/search.rs",
+      "line": 453,
+      "symbol": "",
+      "message": "发现 unwrap",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    },
+    {
+      "rule": "rust-unwrap",
+      "severity": "warning",
+      "file": "tgm/src/search.rs",
+      "line": 460,
+      "symbol": "",
+      "message": "发现 unwrap",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    },
+    {
+      "rule": "rust-unwrap",
+      "severity": "warning",
+      "file": "tgm/src/search.rs",
+      "line": 483,
+      "symbol": "",
+      "message": "发现 unwrap",
+      "suggestion": "确认失败是否符合预期，考虑传播错误或显式处理。"
+    }
+  ]
+}

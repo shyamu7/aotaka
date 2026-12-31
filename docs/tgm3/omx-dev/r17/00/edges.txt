@@ -1,0 +1,10 @@
+shirase-srs-91762031.json 923
+[{"x":0,"turn":-1,"drop":"Up"},{"x":1,"turn":-1,"drop":"None"}]
+exam-srs-91762032.json 643
+[{"x":0,"turn":-1,"drop":"Up"},{"x":1,"turn":-1,"drop":"None"}]
+normal-srs-91762032.json 643
+[{"x":0,"turn":-1,"drop":"Up"},{"x":1,"turn":-1,"drop":"None"}]
+shirase-ars-91762032.json 922
+[{"x":0,"turn":1,"drop":"Down"},{"x":0,"turn":1,"drop":"None"}]
+shirase-srs-91762032.json 922
+[{"x":0,"turn":-1,"drop":"Up"},{"x":0,"turn":-1,"drop":"None"}]

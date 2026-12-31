@@ -1,0 +1,50 @@
+repeat 300 {'same': 294, 'late': 6} [2324.2, 8049.3, 16777.5, 21623.6] tail [1.3, 5.8, 6.9, 44.1] trunc 0 ready-over 0
+('exam-ars', '4909') 100 {'same': 98, 'late': 2} [3214.3, 8406.5, 16683.8, 17557.9] tail [2.0, 5.8, 6.9, 6.9] trunc 0 ready-over 0
+('exam-ars', '16268') 100 {'same': 96, 'late': 4} [1304.7, 11546.9, 16808.5, 21623.6] tail [2.0, 6.2, 44.1, 44.1] trunc 0 ready-over 0
+('normal-srs', '16268') 100 {'same': 100} [1530.5, 3392.2, 4220.2, 4626.5] tail [0.8, 3.6, 4.9, 6.8] trunc 0 ready-over 0
+Counter({'real': 1.68, 'user': 0.83, 'sys': 0.44})
+late both 0 late counterpart []
+base 15390 {'same': 15230, 'late': 160} [1228.1, 4091.5, 16684.5, 86892.5] tail [1.0, 5.3, 8.2, 730.0] trunc 0 ready-over 0
+('exam-ars', '') 1880 {'same': 1873, 'late': 7} [1094.7, 4476.2, 10149.8, 26751.8] tail [1.3, 5.9, 9.0, 128.5] trunc 0 ready-over 0
+('exam-srs', '') 1936 {'same': 1922, 'late': 14} [1475.5, 4475.0, 15188.6, 47873.1] tail [1.2, 5.5, 8.2, 73.4] trunc 0 ready-over 0
+('normal-ars', '') 1880 {'same': 1880} [916.3, 2896.3, 3526.3, 5393.9] tail [0.9, 2.4, 4.9, 57.2] trunc 0 ready-over 0
+('normal-srs', '') 1936 {'same': 1913, 'late': 23} [1519.3, 5692.5, 16789.1, 34483.5] tail [1.1, 5.9, 9.4, 77.2] trunc 0 ready-over 0
+('race-ars', '') 2106 {'same': 2106} [905.5, 1938.2, 2948.9, 4982.1] tail [0.9, 4.2, 6.3, 69.4] trunc 0 ready-over 0
+('race-srs', '') 2106 {'same': 2104, 'late': 2} [1437.4, 3057.5, 4556.1, 44373.4] tail [1.0, 4.6, 6.9, 31.7] trunc 0 ready-over 0
+('shirase-ars', '') 1426 {'same': 1426} [951.2, 2202.4, 3244.3, 4658.6] tail [0.9, 4.2, 6.4, 31.7] trunc 0 ready-over 0
+('shirase-srs', '') 2120 {'same': 2006, 'late': 114} [1541.0, 16834.2, 38009.9, 86892.5] tail [1.4, 6.2, 11.3, 730.0] trunc 0 ready-over 0
+Counter({'real': 35.25, 'user': 21.919999999999998, 'sys': 3.9699999999999998})
+late both 1 late counterpart [1539.2, 3168.8, 5192.1, 5663.6]
+candidate 15390 {'same': 15142, 'late': 198, 'changed': 48, 'empty': 2} [1265.2, 5731.2, 19092.6, 253829.4] tail [1.1, 5.8, 9.5, 9015.9] trunc 113 ready-over 0
+('exam-ars', '') 1880 {'same': 1814, 'late': 54, 'changed': 11, 'empty': 1} [1066.9, 14356.8, 31354.5, 100106.2] tail [1.2, 6.8, 12.4, 2304.5] trunc 36 ready-over 0
+('exam-srs', '') 1936 {'same': 1913, 'late': 22, 'changed': 1} [1487.1, 5291.6, 17749.5, 101581.9] tail [1.1, 5.8, 10.3, 593.2] trunc 6 ready-over 0
+('normal-ars', '') 1880 {'same': 1880} [965.0, 2869.1, 3257.9, 3717.3] tail [1.0, 2.5, 4.8, 65.2] trunc 0 ready-over 0
+('normal-srs', '') 1936 {'same': 1928, 'changed': 2, 'late': 6} [1465.0, 3966.0, 10110.0, 56430.8] tail [1.0, 5.2, 9.0, 9015.9] trunc 5 ready-over 0
+('race-ars', '') 2106 {'same': 2104, 'changed': 1, 'late': 1} [969.3, 3181.5, 6625.8, 17625.4] tail [1.0, 5.5, 7.9, 277.8] trunc 2 ready-over 0
+('race-srs', '') 2106 {'same': 2097, 'changed': 3, 'late': 6} [1503.7, 4895.1, 11323.8, 40719.0] tail [1.0, 5.7, 8.8, 315.5] trunc 5 ready-over 0
+('shirase-ars', '') 1426 {'same': 1426} [932.7, 1854.0, 3129.9, 5323.2] tail [0.9, 2.9, 6.0, 60.0] trunc 0 ready-over 0
+('shirase-srs', '') 2120 {'late': 109, 'same': 1980, 'changed': 30, 'empty': 1} [1865.9, 16864.4, 42160.2, 253829.4] tail [2.0, 6.9, 18.0, 427.0] trunc 59 ready-over 0
+Counter({'real': 42.3, 'user': 22.44, 'sys': 3.9499999999999993})
+late both 0 late counterpart [1521.6, 5602.7, 13428.2, 15732.3]
+second 7695 {'same': 7693, 'late': 2} [1118.3, 2175.1, 3082.2, 32071.7] tail [0.9, 2.7, 5.5, 117.6] trunc 1 ready-over 0
+('exam-ars', '') 940 {'same': 938, 'late': 2} [947.9, 3029.8, 6007.3, 32071.7] tail [1.0, 3.3, 7.1, 65.8] trunc 1 ready-over 0
+('exam-srs', '') 968 {'same': 968} [1321.8, 1949.2, 2276.1, 5004.1] tail [0.9, 2.4, 4.1, 19.5] trunc 0 ready-over 0
+('normal-ars', '') 940 {'same': 940} [953.2, 2965.2, 3675.5, 4835.3] tail [1.0, 3.0, 5.5, 34.0] trunc 0 ready-over 0
+('normal-srs', '') 968 {'same': 968} [1341.0, 2195.4, 2622.4, 3598.4] tail [0.9, 2.7, 4.2, 31.5] trunc 0 ready-over 0
+('race-ars', '') 1053 {'same': 1053} [861.2, 1467.5, 2293.1, 3658.3] tail [0.9, 2.9, 7.2, 117.6] trunc 0 ready-over 0
+('race-srs', '') 1053 {'same': 1053} [1277.5, 1744.2, 2061.8, 2513.0] tail [0.9, 2.2, 3.9, 29.2] trunc 0 ready-over 0
+('shirase-ars', '') 713 {'same': 713} [888.7, 1530.8, 2037.4, 2666.9] tail [0.9, 2.1, 6.4, 18.7] trunc 0 ready-over 0
+('shirase-srs', '') 1060 {'same': 1060} [1311.1, 1705.4, 2049.6, 3950.8] tail [0.9, 2.2, 4.1, 28.2] trunc 0 ready-over 0
+Counter({'real': 12.03, 'user': 9.620000000000001, 'sys': 1.79})
+late both 0 late counterpart []
+control 7695 {'same': 7688, 'late': 7} [1116.5, 2365.8, 3518.6, 46692.9] tail [0.9, 2.9, 6.2, 519.3] trunc 0 ready-over 0
+('exam-ars', '') 940 {'same': 940} [942.9, 2852.8, 3168.6, 3708.5] tail [0.9, 2.5, 5.1, 19.4] trunc 0 ready-over 0
+('exam-srs', '') 968 {'same': 961, 'late': 7} [1485.4, 4179.6, 14292.8, 46692.9] tail [1.2, 5.4, 9.3, 519.3] trunc 0 ready-over 0
+('normal-ars', '') 940 {'same': 940} [925.8, 2969.9, 3518.6, 4493.5] tail [0.9, 2.6, 5.3, 40.0] trunc 0 ready-over 0
+('normal-srs', '') 968 {'same': 968} [1372.3, 2130.2, 2752.6, 4002.5] tail [1.0, 3.1, 6.2, 37.2] trunc 0 ready-over 0
+('race-ars', '') 1053 {'same': 1053} [827.9, 1191.2, 1445.9, 3026.5] tail [0.9, 2.3, 6.0, 33.1] trunc 0 ready-over 0
+('race-srs', '') 1053 {'same': 1053} [1305.6, 1996.2, 2381.7, 3684.9] tail [1.0, 2.8, 5.2, 58.3] trunc 0 ready-over 0
+('shirase-ars', '') 713 {'same': 713} [884.8, 1318.6, 1953.6, 2430.2] tail [0.9, 2.0, 3.9, 5.6] trunc 0 ready-over 0
+('shirase-srs', '') 1060 {'same': 1060} [1280.0, 1649.8, 1844.5, 2175.2] tail [0.9, 2.0, 3.6, 44.5] trunc 0 ready-over 0
+Counter({'real': 12.209999999999999, 'user': 9.71, 'sys': 1.73})
+late both 0 late counterpart []

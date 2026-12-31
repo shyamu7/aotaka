@@ -1,0 +1,37 @@
+normal-ars-91762032 OK
+normal-srs-91762032 STOP 642,13951,false,857
+Error: "refused at 13960 after 1116us"
+exam-ars-91762032 OK
+exam-srs-91762032 STOP 642,13951,false,886
+Error: "refused at 13960 after 1159us"
+shirase-ars-91762032 STOP 921,10746,false,1112
+Error: "refused at 10756 after 1437us"
+shirase-srs-91762032 STOP 921,10231,false,867
+Error: "refused at 10242 after 1020us"
+race-ars-91762032 OK
+race-srs-91762032 OK
+normal-ars-91762031 OK
+normal-srs-91762031 OK
+exam-ars-91762031 OK
+exam-srs-91762031 OK
+shirase-ars-91762031 OK
+shirase-srs-91762031 STOP 922,10235,false,842
+Error: "refused at 10246 after 1045us"
+race-ars-91762031 OK
+race-srs-91762031 OK
+normal-ars-91762033 OK
+normal-srs-91762033 OK
+exam-ars-91762033 OK
+exam-srs-91762033 OK
+shirase-ars-91762033 OK
+shirase-srs-91762033 OK
+race-ars-91762033 OK
+race-srs-91762033 OK
+normal-ars-731058 OK
+normal-srs-731058 OK
+exam-ars-731058 OK
+exam-srs-731058 OK
+shirase-ars-731058 OK
+shirase-srs-731058 OK
+race-ars-731058 OK
+race-srs-731058 OK

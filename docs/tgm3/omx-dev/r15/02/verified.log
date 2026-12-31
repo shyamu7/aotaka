@@ -1,0 +1,16 @@
+exam-ars-731001.json
+verified TiMaster Ars locks=950 level=999 phase=Complete grade=GM
+exam-srs-731001.json
+verified TiMaster Srs locks=968 level=999 phase=Complete grade=GM
+normal-ars-731001.json
+verified TiMaster Ars locks=950 level=999 phase=Complete grade=MM
+normal-srs-731001.json
+verified TiMaster Srs locks=968 level=999 phase=Complete grade=MM
+race-ars-731001.json
+verified Shirase Ars locks=1056 level=1300 phase=Complete grade=S13
+race-srs-731001.json
+verified Shirase Srs locks=1056 level=1300 phase=Complete grade=S13
+shirase-ars-731001.json
+verified Shirase Ars locks=1060 level=1300 phase=Complete grade=S13
+shirase-srs-731001.json
+verified Shirase Srs locks=1074 level=1300 phase=Complete grade=S13

@@ -1,0 +1,28 @@
+n p50 p95 p99 max (floor((n-1)*p))
+r14 seconds
+24 1.13 1.26 1.26 1.28
+tgm seconds
+24 1.20 1.45 1.46 1.53
+logical us
+9809 1036 1799 2813 4182
+skip 4
+local 19
+queued 9790
+timed us
+7695 1081 2180 2994 5936
+skip 4
+local 15
+queued 7680
+exam-ars 3 3 GM 14367.7
+exam-srs 3 3 GM 13990.7
+normal-ars 3 3 MM 14367.7
+normal-srs 3 3 MM 13990.7
+race-ars 3 3 S13 10812
+race-srs 3 3 S13 10236
+shirase-ars 3 3 S13 10818
+shirase-srs 3 3 S13 10254.7
+eligible early both 2639 612 10
+Target us
+6 916162 1310613 1310613 1630410
+AvoidDoubleWell us
+6 849140 1335422 1335422 1352880

@@ -1,0 +1,16 @@
+r17-delivery exam-ars-731058 ok
+chain exam-ars-731058 ok
+r17-delivery exam-srs-731058 ok
+chain exam-srs-731058 ok
+r17-delivery normal-ars-731058 ok
+chain normal-ars-731058 fail
+r17-delivery normal-srs-731058 fail
+chain normal-srs-731058 ok
+r17-delivery race-ars-731058 ok
+chain race-ars-731058 ok
+r17-delivery race-srs-731058 fail
+chain race-srs-731058 ok
+r17-delivery shirase-ars-731058 fail
+chain shirase-ars-731058 fail
+r17-delivery shirase-srs-731058 ok
+chain shirase-srs-731058 fail

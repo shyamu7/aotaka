@@ -1,0 +1,22 @@
+new {'READY': [16134, 1290, 3524, 5958, 16585], 'EDGE': [5, 1125, 2492, 2492, 2492], 'Complete': 13, 'LATE': [19, 17913, 75069, 75069, 75069], 'Playing': 17, 'EXPIRE': [5, 185, 338, 338, 338], 'Invisible': 2}
+strict {'READY': [735, 1183, 4174, 9518, 16256], 'LATE': [32, 26574, 83485, 143184, 143184], 'Playing': 32}
+v2 {'READY': [3525, 988, 3163, 5946, 16476], 'EDGE': [1, 798, 798, 798, 798], 'EXPIRE': [1, 80, 80, 80, 80], 'Complete': 3, 'LATE': [29, 34219, 130020, 158606, 158606], 'Playing': 29}
+final {'READY': [12132, 1029, 2394, 3345, 13756], 'EDGE': [4, 1052, 1231, 1231, 1231], 'EXPIRE': [4, 23, 355, 355, 355], 'Complete': 11, 'LATE': [21, 33709, 117173, 210430, 210430], 'Playing': 21}
+control {'READY': [13271, 1032, 2263, 3114, 12465], 'LATE': [19, 24012, 72994, 72994, 72994], 'Playing': 19, 'Complete': 9, 'STOP': [4, 987, 1547, 1547, 1547], 'Big': 2, 'Invisible': 2, 'EXPIRE': [3, 184, 338, 338, 338]}
+repeat {'READY': [8752, 1145, 2093, 3404, 9330], 'EDGE': [1, 957, 957, 957, 957], 'EXPIRE': [5, 27, 291, 291, 291], 'Complete': 8, 'TopOut': 1}
+recontrol {'READY': [6919, 1068, 2174, 2909, 9596], 'TopOut': 1, 'EXPIRE': [4, 26, 270, 270, 270], 'Complete': 6, 'LATE': [1, 18562, 18562, 18562, 18562], 'Playing': 1}
+probe {'exact': [30, 958, 1086, 1134, 1134], 'stop': [50, 1036, 1210, 1335, 1335], 'cells': [20, 1196, 1438, 1479, 1479]}
+mirror {'exact': [30, 1048, 4635, 7556, 7556], 'stop': [48, 1446, 10078, 12822, 12822], 'late': [5, 21417, 50078, 50078, 50078], 'cells': [17, 1513, 11747, 11747, 11747]}
+shirase-srs-91762031.json 923 diff turns 1 lock frames 15 15 final equal True new roll 3238
+exam-srs-91762032.json 643 diff turns 331 lock frames 2 3 final equal False new roll 3238
+normal-srs-91762032.json 643 diff turns 331 lock frames 2 3 final equal False new roll 3238
+shirase-ars-91762032.json 922 diff turns 1 lock frames 15 15 final equal True new roll 3238
+shirase-srs-91762032.json 922 diff turns 1 lock frames 15 15 final equal True new roll 3238
+exam-ars-731058.json equal R17 True
+exam-srs-731058.json equal R17 True
+normal-ars-731058.json equal R17 True
+normal-srs-731058.json equal R17 True
+race-ars-731058.json equal R17 True
+race-srs-731058.json equal R17 True
+shirase-ars-731058.json equal R17 True
+shirase-srs-731058.json equal R17 True

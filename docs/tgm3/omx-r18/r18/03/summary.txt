@@ -1,0 +1,36 @@
+731022/Ars/race -169
+731022/Ars/target -54
+731022/Srs/race -325
+731022/Srs/target -164
+731026/Ars/race -221
+731026/Ars/target -263
+731026/Srs/race -161
+731026/Srs/target -203
+731058/Ars/race -310
+731058/Ars/target TopOut Complete
+731058/Srs/race -233
+731058/Srs/target -215
+91762031/Ars/race -469
+91762031/Ars/target -511
+91762031/Srs/race -92
+91762031/Srs/target -152
+91762032/Ars/race -259
+91762032/Ars/target -179
+91762032/Srs/race -230
+91762032/Srs/target -252
+91762033/Ars/race -327
+91762033/Ars/target -359
+91762033/Srs/race -319
+91762033/Srs/target -251
+Ars/race/Race 6/6 5508/6343 841.167 2302.33 6559.33 18
+Ars/race/SprintRace 6/6 5394/6288 860.333 1787.33 2911.33 4
+Ars/target/Sprint 6/6 5411/6304 912.167 2020.33 3231.83 0
+Ars/target/Target 5/6 5232/6001 944.5 5789.5 17266.3 86
+Srs/race/Race 6/6 5504/6342 1316.5 2510.33 4354.83 7
+Srs/race/SprintRace 6/6 5483/6313 1364.5 4036.33 13266.3 54
+Srs/target/Sprint 6/6 5497/6335 1389 6064.17 14866 89
+Srs/target/Target 6/6 5529/6362 1602.83 8564.5 24007 135
+delta Ars/race 6/6 -292.5
+delta Ars/target 5/5 -273.2
+delta Srs/race 6/6 -226.667
+delta Srs/target 6/6 -206.167

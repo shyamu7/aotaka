@@ -1,0 +1,11 @@
+traces/shirase-ars-731058.json verified Shirase Ars locks=713 level=999 phase=TopOut grade=S9 {'internal': 0, 'points': 0, 'decay': 0, 'combo': 0, 'cools': 0, 'split': None, 'previous': None, 'after_regret': None, 'roll_points': 0, 'enrolled': False, 'qualified': 0, 'exam': None}
+('exam', 'ars') 100 100 14413.67
+('exam', 'srs') 100 100 14034.92
+('normal', 'ars') 100 100 14413.67
+('normal', 'srs') 100 100 14034.92
+('race', 'ars') 100 100 10794.37
+('race', 'srs') 100 100 10237.12
+('shirase', 'ars') 100 99 10809.434343434343
+('shirase', 'srs') 100 100 10249.57
+ars 99 56 -14.505050505050505 -12
+srs 100 55 -12.45 -5.0

@@ -1,0 +1,24 @@
+Ars 731058 first 645 delta rescued
+pairs Ars completed [3, 4] delta [0, 0, 0] mean 0 us [[835390, 1182721, 1182721, 1182721], [873260, 953495, 953495, 953495]]
+pairs Srs completed [4, 4] delta [0, 0, 0, 0] mean 0 us [[1280670, 1691041, 1691041, 1691041], [1266521, 1728919, 1728919, 1728919]]
+Ars 731010 first 522 delta 114
+Ars 731015 first 565 delta -12
+Ars 731026 first 583 delta 55
+Ars 731046 first 679 delta -75
+Ars 731084 first 536 delta 29
+Ars 731097 first 639 delta 31
+selected Ars completed [10, 10] delta [0, 114, 0, -12, 0, 55, -75, 29, 0, 31] mean 14.2 us [[837428, 3040787, 3040787, 3040787], [875786, 4322409, 4322409, 4322409]]
+Srs 731017 first 554 delta 61
+Srs 731022 first 503 delta -7
+Srs 731025 first 692 delta 3
+Srs 731038 first 657 delta 51
+Srs 731073 first 601 delta -46
+Srs 731078 first 569 delta 2
+Srs 731081 first 685 delta 43
+Srs 731082 first 572 delta 71
+Srs 731089 first 486 delta 148
+selected Srs completed [10, 10] delta [61, -7, 3, 0, 51, -46, 2, 43, 71, 148] mean 32.6 us [[1292173, 4256963, 4256963, 4256963], [1337863, 3245373, 3245373, 3245373]]
+('Ars', 'AvoidDoubleWell.json') 4230 [813, 1311, 2042, 4424]
+('Ars', 'Target.json') 3889 [801, 1181, 1728, 3428]
+('Srs', 'AvoidDoubleWell.json') 3863 [1210, 1643, 2390, 11252]
+('Srs', 'Target.json') 4246 [1201, 1686, 2209, 3716]
