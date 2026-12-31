@@ -103,11 +103,13 @@ class Scenes(unittest.TestCase):
         self.assertEqual(pad.call_count, 3)
         self.assertTrue(all(c.args[0][0] == "D" for c in pad.call_args_list))
 
-    def test_mismatch_releases_and_never_starts_bot(self):
+    @patch("launcher_core.ENGINE")
+    def test_mismatch_releases_and_never_starts_bot(self, engine):
+        engine.is_file.return_value = True
         game, pad = Mock(), Mock(return_value="ok")
         game.scene.return_value = (core.TI, 0)
         game.menu.return_value = Menu(11, SHIRASE, True, 0, 0, 4, 12, 20)
-        with self.assertRaises(RuntimeError):
+        with self.assertRaisesRegex(RuntimeError, "匹配所选规则和模式"):
             core.launch(game, pad, core.Options(guest=True, takeover=True), print)
         pad.unbind.assert_called_once()
 
