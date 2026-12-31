@@ -123,6 +123,11 @@ impl Position {
         }
     }
 
+    /// Cambridge Survival A3 getSkin. Monochrome cells still collide normally.
+    pub fn bone_blocks(&self) -> bool {
+        self.mode == Mode::Shirase && self.level >= 1000
+    }
+
     pub fn grade(&self) -> String {
         if self.mode == Mode::TiMaster {
             return TiGrade::name(self.ti.awarded(self.phase == Phase::Complete));

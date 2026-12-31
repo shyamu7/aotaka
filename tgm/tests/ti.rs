@@ -220,3 +220,47 @@ fn no_roll_credit_before_the_roll_or_gm_from_an_inconsistent_fading_snapshot() {
     s.ti.internal = 26;
     assert!(s.validate().is_ok());
 }
+
+// Marathon A3, Cambridge cdf73d9. Local split equality is deliberately
+// inclusive. The Lua implementation uses strict comparison at the cutoff.
+#[test]
+fn cambridge_section_thresholds_and_boundary_difference() {
+    for (section, seconds) in [52, 52, 49, 45, 45, 42, 42, 38, 38].into_iter().enumerate() {
+        for elapsed in [seconds * 60 - 1, seconds * 60, seconds * 60 + 1] {
+            let mut s = setup(section as u16 * 100 + 69);
+            s.frames = elapsed - 1;
+            let local = clear(s, 1).ti.split.is_some();
+            let cambridge = elapsed < seconds * 60;
+            assert_eq!(local != cambridge, elapsed == seconds * 60);
+        }
+    }
+    for (section, seconds) in [90, 75, 75, 68, 60, 60, 50, 50, 50, 50]
+        .into_iter()
+        .enumerate()
+    {
+        for extra in [0, 1] {
+            let mut s = setup((section as u16 * 100 + 99).min(998));
+            s.frames = seconds * 60 + extra - 1;
+            assert_eq!(clear(s, 1).regrets, extra as u8);
+        }
+    }
+}
+
+#[test]
+fn cambridge_roll_points_per_clear_and_survival() {
+    for (phase, points, bonus) in [
+        (Phase::Fading, [4, 8, 12, 26], 50),
+        (Phase::Invisible, [10, 20, 30, 100], 160),
+    ] {
+        for (i, score) in points.into_iter().enumerate() {
+            let mut s = setup(999);
+            s.phase = phase;
+            s.ti.internal = if phase == Phase::Invisible { 31 } else { 0 };
+            s.ti.cools = if phase == Phase::Invisible { 9 } else { 0 };
+            s.roll = 3237;
+            let end = clear(s, i as u8 + 1);
+            assert_eq!(end.phase, Phase::Complete);
+            assert_eq!(end.ti.roll_points, score + bonus);
+        }
+    }
+}

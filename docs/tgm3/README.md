@@ -12,6 +12,7 @@ Windows 接手开发可先读[完整交接](WINDOWS-HANDOFF.md)。已克隆仓�
 
 | 问题 | 可追溯的资料 |
 |---|---|
+| MASTER 评级、SHIRASE 上涨与实机判定 | [数值、实现差异及逐帧核对清单](ti-rule-checks.md) |
 | 各段速度、预充、入场与消行 | [早期规则调研](research/rules.md)、[18 档时间表](omx-study/s1/00.md)、[跨段与反例](omx-study/s3/01.md) |
 | 其他 Bot 怎样搜索及发键 | [源码与许可索引](omx-study/SOURCES.md)、[DeathBot、ir5、PoochyBot](omx-study/s1/02.md)、[实际消费与超时](omx-study/s2/02.md) |
 | 评价、堆叠及纠错 | [Cold Clear 评价](omx-study/s1/03.md)、[请求与重置](omx-study/s2/03.md)、[地形迁移边界](omx-study/s3/03.md) |

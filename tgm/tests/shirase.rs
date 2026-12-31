@@ -178,3 +178,23 @@ fn big_roll_spends_lock_slack_to_survive_but_main_clock_stays_fast() {
         (true, Phase::Complete, 0)
     );
 }
+
+#[test]
+fn survival_a3_rise_thresholds_and_bone_transition() {
+    for (level, limit) in [(500, 20), (600, 18), (700, 10), (800, 9), (900, 8)] {
+        for offset in [1, 2] {
+            let mut s = setup(level);
+            s.rise = limit - offset;
+            s.board.0[0] = 1;
+            let (after, event) = s.play(&[Piece::O.into()], &action(0, Drop::Down)).unwrap();
+            assert_eq!(event.raised, offset == 1);
+            assert_eq!(after.board.0[0], if event.raised { 3 } else { 1 });
+        }
+    }
+    let s = well(999, 1);
+    assert!(!s.bone_blocks());
+    let (after, event) = s.play(&[Piece::I.into()], &action(1, Drop::Down)).unwrap();
+    assert!(after.bone_blocks() && !event.raised);
+    assert!(setup(1300).bone_blocks());
+    assert!(!Position::new(Mode::TiMaster, Style::Srs, 999).bone_blocks());
+}

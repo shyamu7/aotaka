@@ -10,6 +10,8 @@ pub enum Policy {
     Safe,
     #[default]
     Target,
+    /// Target plus PoochyBot valley and clear preferences at 20G.
+    Poochy,
     /// Experimental SHIRASE well-aware rising-row score.
     Race,
     /// Experimental SHIRASE penalty for multiple deep shafts after a rise.
@@ -176,7 +178,11 @@ fn search_with_clock(
     let cfg = cfg.for_position(state);
     let goal = Goal::select(state, cfg.policy);
 
-    let mut routes = Routes::default();
+    let mut routes = if cfg.policy == Policy::Poochy && state.controls.is_some() {
+        Routes::with_partial_charge()
+    } else {
+        Routes::default()
+    };
     let mut actions = Vec::with_capacity(64);
     let mut beam = vec![Node {
         state: state.clone(),
@@ -200,7 +206,7 @@ fn search_with_clock(
         for node in &beam {
             if !expand_node(
                 node,
-                (visible, goal),
+                (visible, goal, cfg.policy),
                 continuation.filter(|_| depth == 1),
                 (depth == 1).then_some(&mut actions),
                 (&mut routes, &mut next),
@@ -308,7 +314,7 @@ fn select_beam(beam: &mut Vec<Node>, next: &mut Vec<Node>, width: usize) {
 // False indicates interruption. Completed children remain available for fallback.
 fn expand_node(
     node: &Node,
-    (visible, goal): (&[Block], Goal),
+    (visible, goal, policy): (&[Block], Goal, Policy),
     resumed: Option<(&Action, super::motion::Continuing)>,
     mut roots: Option<&mut Vec<(Action, Event)>>,
     (routes, next): (&mut Routes, &mut Vec<Node>),
@@ -365,7 +371,7 @@ fn expand_node(
                     actions.len() - 1
                 },
             );
-            let gain = node.gain + reward(s, &after, &ev, goal);
+            let gain = node.gain + reward(s, &after, &ev, goal, policy);
             let score = gain + evaluate(&after, goal);
             next.push(Node {
                 state: after,
@@ -439,7 +445,7 @@ fn path_cost(goal: Goal, phase: Phase, event: &Event, entry: u8) -> i32 {
     active * 3
 }
 
-fn reward(s: &Position, after: &Position, e: &Event, goal: Goal) -> i32 {
+fn reward(s: &Position, after: &Position, e: &Event, goal: Goal, policy: Policy) -> i32 {
     let mut score = [0, 24, 54, 96, 196][e.lines as usize];
     if goal != Goal::Safe {
         score -= path_cost(goal, s.phase, e, after.entry);
@@ -461,6 +467,9 @@ fn reward(s: &Position, after: &Position, e: &Event, goal: Goal) -> i32 {
         if after.ti.cools > s.ti.cools {
             score += 500;
         }
+    }
+    if policy == Policy::Poochy {
+        score += crate::poochy::adjustment(s, after, e);
     }
     score
 }

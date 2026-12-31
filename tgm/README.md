@@ -82,3 +82,30 @@ target/release/examples/delivery --chain trace.json
 - 每手 16667 µs 从调用 deliver 前到返回，包含两次模拟采样路径，不含外部传输、日志、模拟推进和复验。没有批次时，expired 仅记录本次规划已确认过期且不消耗方块的提案，禁止执行。none 必须由裁判独立确认出生前到期或顶出，否则停发报错。离线 verify 不证明真实按键已采纳。
 
 外部五例回归 `probe_edges` 需把 TGM_R15 指向含 tgm-91762031、tgm-91762032 的 R15/00 目录。运行 `cargo test --release --locked --offline --test replan -- --include-ignored --nocapture`。每处先断言原拒发及同格恢复，再独立报告 10 对 16667 µs 探针。逻辑测试通过不代表探针全部准时。
+
+## 上游策略与输入对照
+
+开发规则时先看 [MASTER 与 SHIRASE 数值及实机核对清单](../docs/tgm3/ti-rule-checks.md)。
+
+`--poochy` 在 Target 上启用部分蓄力搜索和 20G 地形评分，可与 MASTER 的 `--gm-exam` 合用，不能与 `--race` 合用。默认策略保持不变。运行示例见下，输出路径请选用新文件。
+
+```sh
+target/release/tgm run ti-master ars 42 3000 --gm-exam --poochy | target/release/tgm verify
+target/release/tgm run shirase srs 42 3000 --poochy > target/poochy-srs-42.json
+cargo run --offline --release --locked --example charge_audit < target/poochy-srs-42.json
+```
+
+- [PoochyBot](https://github.com/nullpomino/nullpomino/blob/4de098dd0b48d991247313d8dba30b9721e6f9d9/nullpomino-core/src/main/java/net/tetrisconcept/poochy/nullpomino/ai/PoochyBot.java#L1704) 的 calcValleys 已移植到 [poochy.rs](src/poochy.rs)。按 I、J、L 需求估算地形代价，保留右井，限制指数惩罚。thinkMain 的三档消行权重按四消 200 分缩放，取整后叠加在原奖励上。只在普通游戏的 20G 阶段应用。入场搜索在所有有采样约束的阶段允许未蓄满 DAS 的横移，沿用逐帧 IRS、IHS 和路径复验。
+- [Tracking](src/runtime/tracking.rs) 是可选的逐块反馈接口。锁定时调用 start，入场后用 update 提供从该边界开始的完整实际按键历史、当前帧方块和截止时间。历史及姿态吻合时沿用计划，实际按键偏差能解释姿态时从已消耗的帧继续搜索。先取消旧队列，再使用 pending 的未来帧。无法解释的姿态、已确认历史变化、超时或锁定都须停发。换局或下一块必须重新建立跟踪。调用方负责采样、队列撤销及发出前复核。离线 run 没有外部输入反馈，不会模拟漏键。
+- [Cambridge Marathon A3](https://github.com/cambridge-stacker/cambridge/blob/cdf73d99ad0022282e18c7cfe58c937e97b2a29f/tetris/modes/marathon_a3.lua) 的 COOL、REGRET、普通与隐形卷轴加分和 [Survival A3](https://github.com/cambridge-stacker/cambridge/blob/cdf73d99ad0022282e18c7cfe58c937e97b2a29f/tetris/modes/survival_a3.lua) 的上涨阈值用作回归对照。COOL 绝对上限处 Cambridge 用严格小于，本地保留含等号判定。bone_blocks() 从 SHIRASE 1000 级起提供骨块显示标记，不改变碰撞。1300 级继续使用已有大方块模型。
+- [Classic3 和 StandardGIZA](https://github.com/nullpomino/nullpomino/tree/4de098dd0b48d991247313d8dba30b9721e6f9d9/nullpomino-run/config/rule) 用作输入对照。charge_audit 先验证回放，再统计横移按住期间允许蓄力的样本数。Classic3 排除消行动画及 ARE 末帧，StandardGIZA 包含两者。该统计不推断实际横移次数。旋转回归覆盖 ClassicPlus 的贴地 I 踢和 StandardSymmetric 的八组 I 踢顺序。保留本地 CLASSIC 水平 I 踢优先级，未把任一配置等同于 Steam。
+- 上游许可随源码保存在 [licenses](licenses/) 中。分发二进制时一并提供 Cambridge、NullpoMino 和 NullNoname 的许可及声明。
+
+### 种子 42 离线复验
+
+同一自适应配置，选招上限 3000，无墙钟限制。每格为默认 Target 与 Poochy 的主游戏帧数，均完成卷轴并通过 verify。MASTER 使用模拟 GM 考试。每组仅一个种子，未测实机延迟或长期成功率。
+
+| 模式 | CLASSIC | WORLD | 两策略评级 |
+| --- | --- | --- | --- |
+| MASTER | 14255 / 14244 | 14081 / 14157 | GM |
+| SHIRASE | 10793 / 10429 | 10227 / 10092 | S13 |

@@ -5,6 +5,7 @@ pub mod replay;
 pub mod runtime;
 pub use controls::{Button, ButtonFrame, Controls, Recovery, recover};
 mod motion;
+mod poochy;
 mod position;
 mod search;
 mod supply;

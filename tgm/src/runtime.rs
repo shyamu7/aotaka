@@ -1,8 +1,10 @@
 //! One decision per lock boundary. The caller owns actual sampling and delivery.
 mod session;
+mod tracking;
 use crate::{Block, Button, ButtonFrame, Config, Controls, Position, Suggestion, suggest};
 pub use session::{Batch, BatchId, DeliverySession, Queue, Sample};
 use std::time::Instant;
+pub use tracking::Tracking;
 
 #[derive(Clone, Copy)]
 pub struct Observation<'a> {

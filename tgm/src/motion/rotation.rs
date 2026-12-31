@@ -111,3 +111,43 @@ impl Motion<'_> {
         None
     }
 }
+
+#[cfg(test)]
+mod nullpo {
+    use super::*;
+    use crate::{Board, Physics};
+
+    // StandardSymmetricWallkick.java, NullNoname, see licenses/NullNoname.txt.
+    // The Java field grows downwards. Keep the upstream sign in this fixture.
+    #[test]
+    fn standard_giza_i_order_matches_world() {
+        let right = [
+            [(-2, 0), (1, 0), (1, -2), (-2, 1)],
+            [(-1, 0), (2, 0), (-1, -2), (2, 1)],
+            [(2, 0), (-1, 0), (2, -1), (-1, 1)],
+            [(-2, 0), (1, 0), (-2, -1), (1, 2)],
+        ];
+        let left = [
+            [(2, 0), (-1, 0), (-1, -2), (2, 1)],
+            [(2, 0), (-1, 0), (2, -1), (-1, 2)],
+            [(-2, 0), (1, 0), (-2, -1), (1, 1)],
+            [(1, 0), (-2, 0), (1, -2), (-2, 1)],
+        ];
+        for r in 0..4 {
+            assert_eq!(WORLD_I[2 * r], right[r].map(|(x, y)| (x, -y)));
+            assert_eq!(WORLD_I[2 * r + 1], left[r].map(|(x, y)| (x, -y)));
+        }
+    }
+
+    #[test]
+    fn classic_plus_grounded_i_needs_two_rows_and_a_free_kick() {
+        let board = Board::default();
+        let motion = Motion::new(&board, Piece::I.into(), Physics::shirase(1200, Style::Ars));
+        let from = Pose { x: 4, y: 0, r: 0 };
+        assert_eq!(
+            motion.rotate(from, 1, false),
+            Some((Pose { x: 4, y: 2, r: 1 }, 1, true))
+        );
+        assert_eq!(motion.rotate(from, 1, true), None);
+    }
+}

@@ -1,7 +1,7 @@
 use std::{env, io};
 use tgm::{Config, Mode, Style, replay};
 
-const HELP: &str = "tgm run <ti-master|shirase> <ars|srs> <seed> <limit> [--gm-exam | --race]\ntgm verify < trace.json";
+const HELP: &str = "tgm run <ti-master|shirase> <ars|srs> <seed> <limit> [--gm-exam [--poochy] | --poochy | --race]\ntgm verify < trace.json";
 
 fn main() -> Result<(), String> {
     let args: Vec<_> = env::args().skip(1).collect();
@@ -52,10 +52,18 @@ fn main() -> Result<(), String> {
 
 fn scenario(mode: Mode, flags: &[String]) -> Result<(bool, Config), String> {
     let mut cfg = Config::adaptive();
+    let flags = if flags.last().is_some_and(|s| s == "--poochy") {
+        cfg.policy = tgm::Policy::Poochy;
+        &flags[..flags.len() - 1]
+    } else {
+        flags
+    };
     let exam = match flags {
         [] => false,
         [flag] if flag == "--gm-exam" && mode == Mode::TiMaster => true,
-        [flag] if flag == "--race" && mode == Mode::Shirase => {
+        [flag]
+            if flag == "--race" && mode == Mode::Shirase && cfg.policy == tgm::Policy::Target =>
+        {
             cfg.policy = tgm::Policy::Race;
             false
         }

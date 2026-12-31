@@ -76,6 +76,13 @@ impl Default for Routes {
 }
 
 impl Routes {
+    pub(crate) fn with_partial_charge() -> Self {
+        Self {
+            partial_late: Some(0),
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn iter(&self) -> impl Iterator<Item = Lock> + '_ {
         self.ends.iter().map(|v| v.0)
     }
