@@ -1,0 +1,11 @@
+seed,style,phase,grade,cools,frames,low_locks,single,double,triple,quad,low_p95_us
+853401,Ars,Complete,GM,9,14232,99,2,1,0,8,6385
+853401,Srs,Complete,GM,9,14168,99,1,0,0,9,2091
+853402,Ars,Complete,GM,9,14460,98,1,1,0,9,3205
+853402,Srs,Complete,GM,9,13832,97,1,0,0,9,2057
+853403,Ars,Complete,GM,9,14420,97,0,0,0,9,3313
+853403,Srs,Complete,GM,9,13888,101,0,2,0,8,2043
+853404,Ars,Complete,GM,9,14427,99,2,0,1,8,2797
+853404,Srs,Complete,GM,9,14015,100,1,0,1,8,2163
+853405,Ars,Complete,GM,9,14374,100,2,0,0,9,2970
+853405,Srs,Complete,GM,9,13992,100,3,0,0,8,2030

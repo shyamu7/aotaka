@@ -460,6 +460,21 @@ fn path_cost(goal: Goal, phase: Phase, event: &Event, entry: u8) -> i32 {
     active * 3
 }
 
+/// Avoid spending a clean low-gravity stack on small clears. One quad can
+/// advance six levels, so keep the original tradeoff near x70 and x99.
+fn master_clear_bonus(s: &Position, lines: u8) -> i32 {
+    let base = [0, -180, -170, -135, 410][lines as usize];
+    if lines == 0
+        || s.phase != Phase::Playing
+        || s.physics().speed.gravity >= 256
+        || matches!(s.level % 100, 64..=69 | 93..=99)
+        || s.board.0.iter().any(|&col| col >> 10 != 0)
+    {
+        return base;
+    }
+    base + [0, -240, -200, -150, 120][lines as usize]
+}
+
 fn reward(s: &Position, after: &Position, e: &Event, goal: Goal, policy: Policy) -> i32 {
     let mut score = goal.clear_reward(s, e.lines);
     if goal != Goal::Safe {
@@ -479,7 +494,7 @@ fn reward(s: &Position, after: &Position, e: &Event, goal: Goal, policy: Policy)
             };
         }
         if goal == Goal::TiMaster {
-            score += [0, -180, -170, -135, 410][e.lines as usize];
+            score += master_clear_bonus(s, e.lines);
         }
         if after.ti.cools > s.ti.cools {
             score += 500;
@@ -574,6 +589,29 @@ fn surface(board: &Board, big: bool) -> i32 {
 mod tests {
     use super::*;
     use crate::Style;
+    #[test]
+    fn master_quad_preference_respects_speed_height_and_checkpoints() {
+        let mut s = Position::new(Mode::TiMaster, Style::Ars, 63);
+        let original = [0, -180, -170, -135, 410];
+        let bonuses = |s: &Position| [0, 1, 2, 3, 4].map(|n| master_clear_bonus(s, n));
+        let low = bonuses(&s);
+        assert_eq!(low[0], 0);
+        assert!((1..4).all(|n| low[n] < original[n]));
+        assert!(low[4] > original[4]);
+        for level in [64, 69, 93, 99, 251, 500] {
+            s.level = level;
+            assert_eq!(bonuses(&s), original);
+        }
+        s.level = 151;
+        assert_eq!(bonuses(&s), low);
+        s.ti.cools = 1;
+        assert_eq!(bonuses(&s), original);
+        s.level = 150;
+        assert_eq!(bonuses(&s), low);
+        s.board.0[0] = (1 << 11) - 1;
+        assert_eq!(bonuses(&s), original);
+    }
+
     #[test]
     fn double_well_candidate_preserves_i_before_the_rise() {
         use crate::{Controls, Piece};

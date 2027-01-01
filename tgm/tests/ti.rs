@@ -264,3 +264,26 @@ fn cambridge_roll_points_per_clear_and_survival() {
         }
     }
 }
+
+#[test]
+fn master_world_opening_builds_for_a_quad_instead_of_the_early_double() -> Result<(), String> {
+    use tgm::{Config, replay};
+    // Development seed 42 used to clear two lines on the thirteenth lock.
+    let trace = replay::run(
+        Mode::TiMaster,
+        Style::Srs,
+        42,
+        20,
+        false,
+        Config::adaptive(),
+    )?;
+    trace.verify()?;
+    let first = trace
+        .turns
+        .iter()
+        .find(|t| t.event.lines > 0)
+        .ok_or("no clear")?;
+    assert_eq!(first.event.lines, 4);
+    assert_eq!(first.event.block.piece, Piece::I);
+    Ok(())
+}

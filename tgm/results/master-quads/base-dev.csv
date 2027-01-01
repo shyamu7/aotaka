@@ -1,0 +1,7 @@
+seed,style,phase,grade,cools,frames,low_locks,single,double,triple,quad,low_p95_us
+42,Ars,Complete,GM,9,14255,99,0,1,2,7,3040
+42,Srs,Complete,GM,9,14081,99,1,3,0,8,2140
+43,Ars,Complete,GM,9,14334,98,1,0,1,8,3781
+43,Srs,Complete,GM,9,14018,97,0,1,0,9,5996
+44,Ars,Complete,GM,9,14313,97,2,0,0,9,6166
+44,Srs,Complete,GM,9,14098,98,2,0,1,8,2035
